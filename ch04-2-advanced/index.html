@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[심화] 다중 조인 · 집계 결합 · 자체 조인 실전 워크시트</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --bg-code: #0F172A;
+      --text-main: #0F172A;
+      --text-sub: #334155;
+      --text-muted: #64748B;
+      --border-light: #CBD5E1;
+      --border-dark: #1E293B;
+      --primary: #1D4ED8;
+      --primary-hover: #1E40AF;
+      --success: #15803D;
+      --success-bg: #F0FDF4;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --amber: #B45309;
+      --amber-bg: #FFFBEB;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16.5px;
+      line-height: 1.65;
+      color: var(--text-main);
+      background-color: var(--bg-page);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: #FFFFFF;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .back-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+
+    .back-link:hover { text-decoration: underline; }
+
+    .mode-badge {
+      background-color: #E0E7FF;
+      color: #3730A3;
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .progress-pill {
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      background-color: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: var(--primary);
+      padding: 4px 12px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border: 1px solid var(--border-dark);
+      background-color: #FFFFFF;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) { background-color: #F1F5F9; }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      border-color: var(--border-light);
+      color: var(--text-muted);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+
+    .page-container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 24px 90px;
+    }
+
+    .doc-header { margin-bottom: 24px; }
+
+    .doc-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .help-callout {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--primary);
+      padding: 14px 18px;
+      font-size: 15px;
+      color: var(--text-sub);
+    }
+
+    .schema-panel {
+      border: 1px solid var(--border-light);
+      background-color: var(--bg-subtle);
+      padding: 16px 20px;
+      margin-bottom: 32px;
+    }
+
+    .schema-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15.5px;
+    }
+
+    .schema-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    @media (max-width: 840px) {
+      .schema-grid { grid-template-columns: 1fr; }
+    }
+
+    .schema-card {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-light);
+      padding: 12px 14px;
+    }
+
+    .schema-card h4 {
+      font-family: 'Consolas', monospace;
+      font-size: 14.5px;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .schema-card p {
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 13px;
+      color: var(--text-sub);
+      line-height: 1.5;
+    }
+
+    .part-title {
+      font-size: 19px;
+      font-weight: 700;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border-dark);
+      margin: 36px 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .part-badge {
+      background-color: var(--border-dark);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      padding: 2px 8px;
+      font-family: 'Consolas', monospace;
+    }
+
+    .mission-card {
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--border-dark);
+      background-color: #FFFFFF;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+
+    .mission-card.solved {
+      border-left-color: var(--success);
+      background-color: #FAFFFC;
+    }
+
+    .mission-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .step-label {
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .mission-card.solved .step-label { color: var(--success); }
+
+    .mission-desc {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      word-break: keep-all;
+    }
+
+    .mission-desc code {
+      background-color: #E2E8F0;
+      padding: 1px 6px;
+      font-family: 'Consolas', monospace;
+      font-size: 14.5px;
+    }
+
+    .sql-editor {
+      width: 100%;
+      min-height: 112px;
+      background-color: var(--bg-code);
+      color: #F8FAFC;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 15px;
+      line-height: 1.5;
+      padding: 12px 14px;
+      border: 1px solid var(--border-dark);
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+
+    .sql-editor:focus {
+      outline: 2px solid var(--primary);
+    }
+
+    .card-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tool-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      font-size: 13.5px;
+      padding: 6px 12px;
+    }
+
+    .feedback-box {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    .feedback-box.show { display: block; }
+    .feedback-box.ok {
+      background-color: var(--success-bg);
+      border: 1px solid #86EFAC;
+      color: var(--success);
+    }
+    .feedback-box.err {
+      background-color: var(--danger-bg);
+      border: 1px solid #FCA5A5;
+      color: var(--danger);
+    }
+
+    .hint-box, .solution-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 14px;
+      font-size: 14.5px;
+    }
+
+    .hint-box.show {
+      display: block;
+      background-color: var(--amber-bg);
+      border: 1px solid #FDE68A;
+      color: var(--amber);
+    }
+
+    .solution-box.show {
+      display: block;
+      background-color: #F1F5F9;
+      border: 1px solid var(--border-light);
+      font-family: 'Consolas', monospace;
+      color: var(--text-main);
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="mode-badge">ADVANCED WORKSHEET</span>
+      </div>
+      <div class="nav-actions">
+        <span class="progress-pill" id="progressPill">완료: 0 / 6</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <header class="doc-header">
+      <h1 class="doc-title">[심화] 다중 조인 · 집계 결합 · 자체 조인 실전 워크시트</h1>
+      <div class="help-callout">
+        3개 테이블을 연달아 연결하는 <strong>다중 조인</strong>, 외부 조인과 <code>GROUP BY</code>를 결합해 <strong>활동 0건 대상까지 0으로 집계하는 리포트 쿼리</strong>, 그리고 조직도 계층 구조를 다루는 <strong>자체 조인(SELF JOIN)</strong>을 완성해 보세요.
+      </div>
+    </header>
+
+    <section class="schema-panel">
+      <div class="schema-header" onclick="toggleSchema()">
+        <span>[참고] 심화 실습용 테이블 구조 (AI 홈 재활 서비스 · market_db · emp_table) 펼쳐보기 / 접기</span>
+        <span id="schemaToggleText">접기 ▲</span>
+      </div>
+      <div class="schema-grid" id="schemaGrid">
+        <div class="schema-card">
+          <h4>AI 홈 재활 서비스 3종 테이블</h4>
+          <p>
+            patient (P): patient_id, patient_name, rehab_part<br>
+            exercise_log (L): log_id, patient_id, exercise_id, rom_angle<br>
+            rehab_exercise (E): exercise_id, exercise_name, target_part
+          </p>
+        </div>
+        <div class="schema-card">
+          <h4>market_db (회원 &amp; 구매)</h4>
+          <p>
+            member (M): mem_id, mem_name, addr<br>
+            buy (B): num, mem_id, prod_name, price, amount
+          </p>
+        </div>
+        <div class="schema-card">
+          <h4>emp_table (회사 조직도 테이블)</h4>
+          <p>
+            emp_table: emp (직급/직원명), manager (직속상관), phone (내선연락처)
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div id="worksheetContainer"></div>
+  </main>
+
+  <script>
+    const missions = [
+      // PART 1: 3개 테이블 다중 조인
+      {
+        part: "PART 1 · 3개 테이블 연속 다중 조인 (AI 홈 재활 서비스 도메인)",
+        step: "STEP 01 (3중 INNER JOIN 리포트)",
+        desc: "<code>patient P</code>, <code>exercise_log L</code>, <code>rehab_exercise E</code> 3개 테이블을 순서대로 <code>INNER JOIN</code> 하여, 실제로 운동을 수행한 환자의 <code>P.patient_name</code>, 운동 종목명 <code>E.exercise_name</code>, 관절 가동 각도 <code>L.rom_angle</code>을 조회하세요.",
+        hint: "FROM patient P INNER JOIN exercise_log L ON P.patient_id = L.patient_id INNER JOIN rehab_exercise E ON L.exercise_id = E.exercise_id 순서로 두 번 연결합니다.",
+        solution: "SELECT P.patient_name, E.exercise_name, L.rom_angle\n  FROM patient P\n       INNER JOIN exercise_log L\n       ON P.patient_id = L.patient_id\n       INNER JOIN rehab_exercise E\n       ON L.exercise_id = E.exercise_id;",
+        validate: (sql) => /SELECT\s+P\.patient_name\s*,\s*E\.exercise_name\s*,\s*L\.rom_angle\s+FROM\s+patient(\s+AS)?\s+P\s+(INNER\s+)?JOIN\s+exercise_log(\s+AS)?\s+L\s+ON\s+(P\.patient_id\s*=\s*L\.patient_id|L\.patient_id\s*=\s*P\.patient_id)\s+(INNER\s+)?JOIN\s+rehab_exercise(\s+AS)?\s+E\s+ON\s+(L\.exercise_id\s*=\s*E\.exercise_id|E\.exercise_id\s*=\s*L\.exercise_id)\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 02 (다중 조인 + 미수행 환자 포함 리포트)",
+        desc: "운동을 아직 한 번도 수행하지 않은 환자까지 모두 포함되도록 <code>patient P</code>를 기준으로 <code>exercise_log L</code>을 <code>LEFT OUTER JOIN</code> 한 뒤, <code>WHERE L.log_id IS NULL</code> 조건을 걸어 미수행 환자의 <code>P.patient_id</code>, <code>P.patient_name</code>, <code>P.rehab_part</code>만 추출하세요.",
+        hint: "FROM patient P LEFT OUTER JOIN exercise_log L ON P.patient_id = L.patient_id WHERE L.log_id IS NULL; 형식으로 작성합니다.",
+        solution: "SELECT P.patient_id, P.patient_name, P.rehab_part\n  FROM patient P\n       LEFT OUTER JOIN exercise_log L\n       ON P.patient_id = L.patient_id\n WHERE L.log_id IS NULL;",
+        validate: (sql) => /SELECT\s+P\.patient_id\s*,\s*P\.patient_name\s*,\s*P\.rehab_part\s+FROM\s+patient(\s+AS)?\s+P\s+LEFT\s+(OUTER\s+)?JOIN\s+exercise_log(\s+AS)?\s+L\s+ON\s+(P\.patient_id\s*=\s*L\.patient_id|L\.patient_id\s*=\s*P\.patient_id)\s+WHERE\s+L\.log_id\s+IS\s+NULL\s*;?$/i.test(sql)
+      },
+
+      // PART 2: 조인 + GROUP BY 집계 결합
+      {
+        part: "PART 2 · 외부 조인 + GROUP BY 집계 결합 (실무 리포트 핵심 패턴)",
+        step: "STEP 03 (미구매 회원도 0건으로 표시하는 구매 횟수 집계)",
+        desc: "<code>member M</code>을 기준으로 <code>buy B</code>와 <code>LEFT OUTER JOIN</code> 한 뒤, <code>M.mem_id</code>와 <code>M.mem_name</code>으로 그룹화(<code>GROUP BY</code>)하여 전체 회원별 구매 건수 <code>COUNT(B.num)</code>를 조회하세요. (※ <code>COUNT(*)</code>가 아닌 <code>COUNT(B.num)</code>을 써야 미구매 회원이 0으로 집계됩니다.)",
+        hint: "SELECT M.mem_id, M.mem_name, COUNT(B.num) FROM member M LEFT OUTER JOIN buy B ON M.mem_id = B.mem_id GROUP BY M.mem_id, M.mem_name;",
+        solution: "SELECT M.mem_id, M.mem_name, COUNT(B.num)\n  FROM member M\n       LEFT OUTER JOIN buy B\n       ON M.mem_id = B.mem_id\n GROUP BY M.mem_id, M.mem_name;",
+        validate: (sql) => /SELECT\s+M\.mem_id\s*,\s*M\.mem_name\s*,\s*COUNT\(\s*B\.num\s*\)(\s+AS\s+['"]?[^'",\s]+['"]?)?\s+FROM\s+member(\s+AS)?\s+M\s+LEFT\s+(OUTER\s+)?JOIN\s+buy(\s+AS)?\s+B\s+ON\s+(M\.mem_id\s*=\s*B\.mem_id|B\.mem_id\s*=\s*M\.mem_id)\s+GROUP\s+BY\s+M\.mem_id\s*,\s*M\.mem_name\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 04 (내부 조인 + 그룹별 총 구매액 집계)",
+        desc: "<code>buy B</code>와 <code>member M</code>을 <code>INNER JOIN</code> 하여, 구매 이력이 있는 회원별(<code>M.mem_id</code>, <code>M.mem_name</code>) 총 구매 금액 <code>SUM(B.price * B.amount)</code>을 계산하고 총 구매 금액 내림차순(<code>DESC</code>)으로 정렬하세요.",
+        hint: "GROUP BY M.mem_id, M.mem_name 뒤에 ORDER BY SUM(B.price * B.amount) DESC; 를 연결하세요.",
+        solution: "SELECT M.mem_id, M.mem_name, SUM(B.price * B.amount)\n  FROM buy B\n       INNER JOIN member M\n       ON B.mem_id = M.mem_id\n GROUP BY M.mem_id, M.mem_name\n ORDER BY SUM(B.price * B.amount) DESC;",
+        validate: (sql) => /SELECT\s+M\.mem_id\s*,\s*M\.mem_name\s*,\s*SUM\(\s*(B\.price\s*\*\s*B\.amount|B\.amount\s*\*\s*B\.price)\s*\)(\s+AS\s+['"]?[^'",\s]+['"]?)?\s+FROM\s+buy(\s+AS)?\s+B\s+(INNER\s+)?JOIN\s+member(\s+AS)?\s+M\s+ON\s+(B\.mem_id\s*=\s*M\.mem_id|M\.mem_id\s*=\s*B\.mem_id)\s+GROUP\s+BY\s+M\.mem_id\s*,\s*M\.mem_name\s+ORDER\s+BY\s+SUM\(\s*(B\.price\s*\*\s*B\.amount|B\.amount\s*\*\s*B\.price)\s*\)\s+DESC\s*;?$/i.test(sql)
+      },
+
+      // PART 3: 자체 조인 (SELF JOIN)
+      {
+        part: "PART 3 · 자체 조인 (SELF JOIN) 으로 조직도 계층 구조 조회",
+        step: "STEP 05 (특정 직원의 직속 상관 및 연락처 조회)",
+        desc: "<code>emp_table</code> 하나를 직원 테이블(별칭 <code>A</code>)과 직속 상관 테이블(별칭 <code>B</code>)로 자체 조인(<code>INNER JOIN</code>)하여, <code>A.emp</code>가 <code>'경리부장'</code>인 직원의 <code>A.emp</code>, <code>B.emp</code>, <code>B.phone</code>을 조회하세요.",
+        hint: "FROM emp_table A INNER JOIN emp_table B ON A.manager = B.emp WHERE A.emp = '경리부장'; 형식으로 작성합니다.",
+        solution: "SELECT A.emp, B.emp, B.phone\n  FROM emp_table A\n       INNER JOIN emp_table B\n       ON A.manager = B.emp\n WHERE A.emp = '경리부장';",
+        validate: (sql) => /SELECT\s+A\.emp(\s+AS\s+['"]?[^'",\s]+['"]?)?\s*,\s*B\.emp(\s+AS\s+['"]?[^'",\s]+['"]?)?\s*,\s*B\.phone(\s+AS\s+['"]?[^'",\s]+['"]?)?\s+FROM\s+emp_table(\s+AS)?\s+A\s+(INNER\s+)?JOIN\s+emp_table(\s+AS)?\s+B\s+ON\s+(A\.manager\s*=\s*B\.emp|B\.emp\s*=\s*A\.manager)\s+WHERE\s+A\.emp\s*=\s*'경리부장'\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 06 (직속 상관이 없는 '대표'까지 전체 조직도 출력)",
+        desc: "직속 상관(<code>manager</code>)이 <code>NULL</code>인 최고 책임자(<code>'대표'</code>)까지 누락 없이 모든 직원의 <code>A.emp</code>, <code>B.emp</code>, <code>B.phone</code>이 출력되도록 <code>emp_table A</code> 기준 <code>LEFT OUTER JOIN</code> 자체 조인 쿼리를 작성하세요.",
+        hint: "5단계 쿼리에서 INNER JOIN만 LEFT OUTER JOIN으로 바꾸고 WHERE 절을 제거하면 대표까지 모두 출력됩니다.",
+        solution: "SELECT A.emp, B.emp, B.phone\n  FROM emp_table A\n       LEFT OUTER JOIN emp_table B\n       ON A.manager = B.emp;",
+        validate: (sql) => /SELECT\s+A\.emp(\s+AS\s+['"]?[^'",\s]+['"]?)?\s*,\s*B\.emp(\s+AS\s+['"]?[^'",\s]+['"]?)?\s*,\s*B\.phone(\s+AS\s+['"]?[^'",\s]+['"]?)?\s+FROM\s+emp_table(\s+AS)?\s+A\s+LEFT\s+(OUTER\s+)?JOIN\s+emp_table(\s+AS)?\s+B\s+ON\s+(A\.manager\s*=\s*B\.emp|B\.emp\s*=\s*A\.manager)\s*;?$/i.test(sql)
+      }
+    ];
+
+    const solvedState = new Array(missions.length).fill(false);
+    const attemptCount = new Array(missions.length).fill(0);
+    const REQUIRED_ATTEMPTS = 2;
+
+    function renderWorksheet() {
+      const container = document.getElementById('worksheetContainer');
+      container.innerHTML = missions.map((m, idx) => `
+        ${m.part ? `<h2 class="part-title"><span class="part-badge">SECTION</span>${m.part}</h2>` : ''}
+        <article class="mission-card" id="card_${idx}">
+          <div class="mission-top">
+            <span class="step-label">${m.step}</span>
+            <span id="status_${idx}" style="font-size: 13px; font-weight: 700; color: var(--text-muted);">미완료</span>
+          </div>
+          <div class="mission-desc">${m.desc}</div>
+          <textarea class="sql-editor" id="input_${idx}" placeholder="여기에 SQL 쿼리를 작성하세요..."></textarea>
+          <div class="card-toolbar">
+            <div class="tool-group">
+              <button type="button" class="btn btn-primary btn-sm" onclick="checkQuery(${idx})">쿼리 채점</button>
+              <button type="button" class="btn btn-sm" onclick="toggleBox('hint_${idx}')">힌트</button>
+              <button type="button" class="btn btn-sm" id="solBtn_${idx}" disabled onclick="toggleBox('sol_${idx}')">정답 보기 (${REQUIRED_ATTEMPTS}회 오답 후 열림)</button>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="clearInput(${idx})">지우기</button>
+          </div>
+          <div class="feedback-box" id="fb_${idx}"></div>
+          <div class="hint-box" id="hint_${idx}"><strong>[힌트]</strong> ${m.hint}</div>
+          <div class="solution-box" id="sol_${idx}"><strong>[모범 답안]</strong>\n${m.solution}</div>
+        </article>
+      `).join('');
+    }
+
+    function normalizeSql(raw) {
+      return raw
+        .replace(/--.*$/gm, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function unlockSolutionButton(idx) {
+      const solBtn = document.getElementById(`solBtn_${idx}`);
+      solBtn.disabled = false;
+      solBtn.textContent = '정답 보기';
+    }
+
+    function checkQuery(idx) {
+      const raw = document.getElementById(`input_${idx}`).value;
+      const normalized = normalizeSql(raw);
+      const fb = document.getElementById(`fb_${idx}`);
+      const card = document.getElementById(`card_${idx}`);
+      const status = document.getElementById(`status_${idx}`);
+      const solBtn = document.getElementById(`solBtn_${idx}`);
+
+      if (!normalized) {
+        fb.className = 'feedback-box show err';
+        fb.textContent = '쿼리를 먼저 입력해 주세요.';
+        return;
+      }
+
+      if (missions[idx].validate(normalized)) {
+        solvedState[idx] = true;
+        card.classList.add('solved');
+        status.textContent = '통과 ✔';
+        status.style.color = 'var(--success)';
+        fb.className = 'feedback-box show ok';
+        fb.textContent = '정확합니다! 복합 조인 구문과 조건 작성이 완벽합니다.';
+        unlockSolutionButton(idx);
+      } else {
+        solvedState[idx] = false;
+        attemptCount[idx]++;
+        card.classList.remove('solved');
+        status.textContent = '재확인 필요';
+        status.style.color = 'var(--danger)';
+
+        const remaining = REQUIRED_ATTEMPTS - attemptCount[idx];
+        if (remaining <= 0) {
+          unlockSolutionButton(idx);
+          fb.className = 'feedback-box show err';
+          fb.textContent = '구문이나 조건을 다시 확인해 보세요. (2회 시도가 완료되어 [정답 보기] 버튼이 열렸습니다.)';
+        } else {
+          solBtn.textContent = `정답 보기 (${remaining}회 남음)`;
+          fb.className = 'feedback-box show err';
+          fb.textContent = `조인 연결 열(ON), 별칭, GROUP BY 또는 정렬 조건을 다시 확인해 보세요. (${remaining}회 더 시도하면 정답 보기가 열립니다.)`;
+        }
+      }
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const count = solvedState.filter(Boolean).length;
+      document.getElementById('progressPill').textContent = `완료: ${count} / ${missions.length}`;
+    }
+
+    function toggleBox(id) {
+      document.getElementById(id).classList.toggle('show');
+    }
+
+    function clearInput(idx) {
+      document.getElementById(`input_${idx}`).value = '';
+      document.getElementById(`fb_${idx}`).classList.remove('show');
+      document.getElementById(`card_${idx}`).classList.remove('solved');
+      document.getElementById(`status_${idx}`).textContent = '미완료';
+      document.getElementById(`status_${idx}`).style.color = 'var(--text-muted)';
+      solvedState[idx] = false;
+      updateProgress();
+    }
+
+    function resetAll() {
+      if (!confirm('작성한 모든 쿼리와 진행 상태를 초기화할까요?')) return;
+      solvedState.fill(false);
+      attemptCount.fill(0);
+      updateProgress();
+      renderWorksheet();
+    }
+
+    function toggleSchema() {
+      const grid = document.getElementById('schemaGrid');
+      const label = document.getElementById('schemaToggleText');
+      if (grid.style.display === 'none') {
+        grid.style.display = 'grid';
+        label.textContent = '접기 ▲';
+      } else {
+        grid.style.display = 'none';
+        label.textContent = '펼치기 ▼';
+      }
+    }
+
+    renderWorksheet();
+  </script>
+</body>
+</html>

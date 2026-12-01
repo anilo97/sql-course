@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQL 프로그래밍 코드 흐름 추적 챌린지</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../supabase-config.js" onerror="console.log('로컬 모드로 실행됩니다.')"></script>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --accent: #b45309;
+      --accent-bg: #fef3c7;
+      --blue: #1d4ed8;
+      --blue-bg: #eff6ff;
+      --green: #047857;
+      --green-bg: #ecfdf5;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--text-main);
+      background: var(--bg);
+      padding-bottom: 60px;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 28px 20px; }
+
+    /* 헤더 */
+    header {
+      border-bottom: 2px solid var(--text-main);
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--accent-bg);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+    h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { color: var(--text-sub); font-size: 15px; margin-top: 4px; }
+    .home-link {
+      text-decoration: none;
+      color: var(--text-sub);
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 8px;
+    }
+    .home-link:hover { background: var(--surface); color: var(--text-main); }
+
+    /* 시작 및 상태 바 */
+    .control-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .player-input {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .player-input input {
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      width: 170px;
+    }
+    .btn {
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: 0.15s;
+    }
+    .btn-primary { background: var(--text-main); color: #fff; }
+    .btn-primary:hover { background: #334155; }
+    .btn-next { background: var(--blue); color: #fff; }
+    .btn-next:hover { background: #1e40af; }
+    .hud {
+      display: flex;
+      gap: 16px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .hud span {
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+
+    /* 스테이지 카드 */
+    .stage-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .stage-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .level-tag {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--blue-bg);
+      color: var(--blue);
+    }
+    .question-text {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+    pre.code-box {
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      line-height: 1.65;
+      padding: 18px 20px;
+      border-radius: 10px;
+      overflow-x: auto;
+      margin-bottom: 20px;
+    }
+    .kw { color: #38bdf8; font-weight: 600; }
+    .num { color: #fbbf24; }
+    .str { color: #4ade80; }
+    .cmt { color: #94a3b8; }
+
+    /* 선택지 버튼 */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 640px) { .options-grid { grid-template-columns: 1fr; } }
+    .option-btn {
+      text-align: left;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--blue);
+      background: var(--blue-bg);
+    }
+    .option-btn.correct {
+      border-color: var(--green);
+      background: var(--green-bg);
+      color: var(--green);
+    }
+    .option-btn.wrong {
+      border-color: var(--red);
+      background: var(--red-bg);
+      color: var(--red);
+    }
+    .option-btn:disabled { cursor: default; }
+
+    /* 해설 박스 */
+    .feedback-box {
+      margin-top: 18px;
+      padding: 16px 18px;
+      border-radius: 10px;
+      display: none;
+      font-size: 15px;
+    }
+    .feedback-box.ok { background: var(--green-bg); border: 1px solid #a7f3d0; color: #065f46; }
+    .feedback-box.no { background: var(--red-bg); border: 1px solid #fecaca; color: #991b1b; }
+    .feedback-actions { margin-top: 12px; display: flex; justify-content: flex-end; }
+
+    /* 결과 및 랭킹 */
+    .result-box {
+      display: none;
+      text-align: center;
+      padding: 32px 20px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+    }
+    .result-score { font-size: 36px; font-weight: 800; color: var(--blue); margin: 10px 0; }
+    .ranking-section { margin-top: 28px; text-align: left; }
+    .ranking-section h3 { font-size: 17px; margin-bottom: 10px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; }
+    th, td { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 14px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <span class="badge">스피드 게임 · 코드 흐름 추적</span>
+      <h1>SQL 프로그래밍 코드 흐름 추적 챌린지</h1>
+      <p class="subtitle">긴 프로시저 껍데기 없이 IF · CASE · WHILE 코드의 실행 결과와 문법 짝꿍을 눈으로 추적해 맞혀보세요.</p>
+    </div>
+    <a href="../index.html" class="home-link">← 목록으로 돌아가기</a>
+  </header>
+
+  <div class="control-bar">
+    <div class="player-input">
+      <input type="text" id="nickname" placeholder="이름 또는 별명 입력" maxlength="12" />
+      <button class="btn btn-primary" id="startBtn" onclick="startGame()">새 게임 시작</button>
+    </div>
+    <div class="hud">
+      <span>진행: <strong id="hudStage">0 / 10</strong></span>
+      <span>점수: <strong id="hudScore">0점</strong></span>
+      <span>시간: <strong id="hudTime">0초</strong></span>
+    </div>
+  </div>
+
+  <!-- 게임 스테이지 영역 -->
+  <div class="stage-card" id="gameArea">
+    <div class="stage-meta">
+      <span class="level-tag" id="levelTag">기초 워밍업</span>
+      <span style="color:var(--text-sub); font-size:14px;" id="stageNum">STAGE 1</span>
+    </div>
+    <div class="question-text" id="questionText">상단의 [새 게임 시작] 버튼을 눌러 도전을 시작하세요!</div>
+    <pre class="code-box" id="codeBox">-- 아래에 IF, CASE, WHILE 코드가 표시됩니다.
+-- 변수 값이 위에서 아래로 어떻게 변하는지 천천히 따라가 보세요!</pre>
+    <div class="options-grid" id="optionsGrid"></div>
+    <div class="feedback-box" id="feedbackBox">
+      <div id="feedbackMsg"></div>
+      <div class="feedback-actions">
+        <button class="btn btn-next" id="nextBtn" onclick="nextStage()">다음 단계로 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 최종 결과 영역 -->
+  <div class="result-box" id="resultArea">
+    <h2>🎉 모든 스테이지 완료!</h2>
+    <div class="result-score" id="finalScore">0점</div>
+    <p id="finalSummary" style="color:var(--text-sub); margin-bottom:18px;"></p>
+    <button class="btn btn-primary" onclick="startGame()">다시 도전하기 (문제 섞기)</button>
+
+    <div class="ranking-section">
+      <h3>🏆 실시간 Top 10 기록</h3>
+      <table>
+        <thead>
+          <tr><th>순위</th><th>이름</th><th>점수</th><th>소요 시간</th></tr>
+        </thead>
+        <tbody id="rankingBody">
+          <tr><td colspan="4">기록을 불러오는 중입니다...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  const QUESTIONS = [
+    // [기초 1~7] 입문자용 아주 쉬운 개념 및 흐름 문제
+    {
+      level: "기초 · 변수 규칙",
+      q: "스토어드 프로시저(BEGIN ~ END) 안에서 정수형 지역 변수 'myNum'을 새로 만들 때 올바른 명령은?",
+      code: `BEGIN
+    [  빈칸  ]
+    SET myNum = 100;
+END`,
+      options: [
+        "DECLARE myNum INT;",
+        "SET @myNum INT;",
+        "CREATE myNum INT;",
+        "SELECT myNum INT;"
+      ],
+      answer: 0,
+      explain: "프로시저 내부에서 쓰는 지역 변수는 반드시 'DECLARE 변수명 데이터형식;'으로 빈 상자를 먼저 선언한 뒤 SET으로 값을 넣습니다."
+    },
+    {
+      level: "기초 · 닫는 키워드 짝짓기",
+      q: "프로시저 내부에서 IF 문과 CASE 문을 각각 끝낼 때 사용하는 올바른 닫기 키워드 짝은?",
+      code: `IF point >= 90 THEN
+    SELECT '합격';
+[  ①  ]
+
+CASE
+    WHEN point >= 90 THEN SET grade = 'A';
+[  ②  ]`,
+      options: [
+        "① END IF;   /  ② END CASE;",
+        "① END;      /  ② END;",
+        "① ENDIF;    /  ② ENDCASE;",
+        "① CLOSE IF; /  ② CLOSE CASE;"
+      ],
+      answer: 0,
+      explain: "프로시저 내부에서는 IF는 'END IF;', CASE는 'END CASE;'로 띄어쓰기하여 닫습니다. (단, 일반 SELECT 문 안의 CASE는 'END'로 닫습니다.)"
+    },
+    {
+      level: "기초 · IF ~ ELSE 흐름",
+      q: "아래 코드를 실행했을 때 화면에 출력되는 결과는 무엇일까요?",
+      code: `DECLARE score INT;
+SET score = 75;
+
+IF score >= 80 THEN
+    SELECT '우수 등급입니다.';
+ELSE
+    SELECT '일반 등급입니다.';
+END IF;`,
+      options: [
+        "일반 등급입니다.",
+        "우수 등급입니다.",
+        "두 문장 모두 출력된다.",
+        "아무것도 출력되지 않는다."
+      ],
+      answer: 0,
+      explain: "score가 75이므로 'score >= 80' 조건이 거짓(False)이 되어 ELSE 아래의 '일반 등급입니다.'가 실행됩니다."
+    },
+    {
+      level: "기초 · SELECT ~ INTO",
+      q: "테이블에서 조회한 생년월일 값을 화면에 출력하지 않고 'birthDate' 변수에 바로 저장하려면 빈칸에 무엇을 넣을까요?",
+      code: `DECLARE birthDate DATE;
+
+SELECT birth_date [  빈칸  ] birthDate
+  FROM member
+ WHERE mem_id = 'MOM';`,
+      options: [
+        "INTO",
+        "SET",
+        "AS",
+        "VALUES"
+      ],
+      answer: 0,
+      explain: "'SELECT 열_이름 INTO 변수명' 구문을 사용하면 조회 결과를 화면에 띄우지 않고 변수에 직접 대입할 수 있습니다."
+    },
+    {
+      level: "기초 · CASE 다중 분기",
+      q: "point가 85일 때 최종적으로 credit 변수에 저장되는 학점은 무엇일까요?",
+      code: `DECLARE point INT;
+DECLARE credit CHAR(1);
+SET point = 85;
+
+CASE
+    WHEN point >= 90 THEN SET credit = 'A';
+    WHEN point >= 80 THEN SET credit = 'B';
+    WHEN point >= 70 THEN SET credit = 'C';
+    ELSE SET credit = 'F';
+END CASE;`,
+      options: [
+        "B",
+        "A",
+        "C",
+        "F"
+      ],
+      answer: 0,
+      explain: "CASE 문은 위에서부터 차례대로 검사합니다. 90 이상은 거짓이고, 두 번째 조건 'point >= 80'이 참이므로 'B'를 저장하고 CASE 문을 빠져나옵니다."
+    },
+    {
+      level: "기초 · WHILE 반복 횟수",
+      q: "아래 WHILE 문이 모두 끝난 후 변수 'i'에 들어 있는 최종 값은 얼마일까요?",
+      code: `DECLARE i INT;
+SET i = 1;
+
+WHILE (i <= 3) DO
+    SET i = i + 1;
+END WHILE;`,
+      options: [
+        "4",
+        "3",
+        "2",
+        "1"
+      ],
+      answer: 0,
+      explain: "i가 1→2→3일 때까지 조건(i <= 3)이 참이라 실행되고, i가 4가 되는 순간 조건이 거짓(False)이 되어 반복을 종료합니다."
+    },
+    {
+      level: "기초 · 동적 SQL 순서",
+      q: "동적 SQL을 처리하는 3단계 명령어의 올바른 실행 순서는 무엇일까요?",
+      code: `SET @id = 'MOM';
+[ 1단계 ] myQuery FROM 'SELECT * FROM member WHERE mem_id = ?';
+[ 2단계 ] myQuery USING @id;
+[ 3단계 ] PREPARE myQuery;`,
+      options: [
+        "PREPARE → EXECUTE → DEALLOCATE",
+        "EXECUTE → PREPARE → DEALLOCATE",
+        "DECLARE → EXECUTE → DROP",
+        "PREPARE → CALL → DELETE"
+      ],
+      answer: 0,
+      explain: "동적 SQL은 'PREPARE(준비) → EXECUTE(실행) → DEALLOCATE PREPARE(메모리 해제)' 3단계 순서로 진행합니다."
+    },
+    // [응용 8~10] 반복 제어 및 함수 결합
+    {
+      level: "응용 · WHILE 합계 계산",
+      q: "아래 코드가 종료된 후 'hap' 변수에 누적된 최종 합계는 얼마일까요?",
+      code: `DECLARE i INT DEFAULT 1;
+DECLARE hap INT DEFAULT 0;
+
+WHILE (i <= 4) DO
+    SET hap = hap + i;
+    SET i = i + 1;
+END WHILE;`,
+      options: [
+        "10 (1 + 2 + 3 + 4)",
+        "6 (1 + 2 + 3)",
+        "15 (1 + 2 + 3 + 4 + 5)",
+        "4"
+      ],
+      answer: 0,
+      explain: "i가 1, 2, 3, 4일 때 각각 hap에 더해지므로 1 + 2 + 3 + 4 = 10이 누적됩니다."
+    },
+    {
+      level: "응용 · ITERATE vs LEAVE",
+      q: "반복문 안에서 '4의 배수만 건너뛰고 다음 숫자로 계속 진행'하게 만드는 명령어는 무엇일까요?",
+      code: `myWhile:
+WHILE (i <= 10) DO
+    IF (i % 4 = 0) THEN
+        SET i = i + 1;
+        [  빈칸  ] myWhile;
+    END IF;
+    SET hap = hap + i;
+    SET i = i + 1;
+END WHILE;`,
+      options: [
+        "ITERATE",
+        "LEAVE",
+        "EXIT",
+        "RETURN"
+      ],
+      answer: 0,
+      explain: "ITERATE는 아래 코드를 건너뛰고 지정한 레이블(myWhile)의 처음으로 돌아가 다음 반복을 계속합니다. (LEAVE는 반복문을 완전히 종료합니다.)"
+    },
+    {
+      level: "응용 · 일반 SELECT 안의 CASE",
+      q: "한 번도 구매 이력이 없는 유령고객까지 포함해 등급을 나누려면 어떤 조인을 써야 할까요?",
+      code: `SELECT M.mem_id, M.mem_name,
+       CASE
+           WHEN SUM(price * amount) >= 1500 THEN '최우수'
+           ELSE '일반/유령'
+       END "등급"
+  FROM buy B
+       [   빈칸   ] member M
+       ON B.mem_id = M.mem_id
+ GROUP BY M.mem_id;`,
+      options: [
+        "RIGHT OUTER JOIN",
+        "INNER JOIN",
+        "CROSS JOIN",
+        "SELF JOIN"
+      ],
+      answer: 0,
+      explain: "구매 기록(buy)이 없는 회원(member)까지 모두 출력하려면 오른쪽 member 테이블을 기준으로 삼는 RIGHT OUTER JOIN을 사용해야 합니다."
+    }
+  ];
+
+  let deck = [];
+  let currentIdx = 0;
+  let score = 0;
+  let timer = null;
+  let seconds = 0;
+  let answered = false;
+
+  function shuffle(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function startGame() {
+    // 기초 7문제 먼저 섞고, 응용 3문제 뒤에 배치하여 초급자가 쉽게 적응하도록 구성
+    const basics = shuffle(QUESTIONS.slice(0, 7));
+    const advs = shuffle(QUESTIONS.slice(7));
+    deck = [...basics, ...advs];
+
+    currentIdx = 0;
+    score = 0;
+    seconds = 0;
+    clearInterval(timer);
+    timer = setInterval(() => {
+      seconds++;
+      document.getElementById("hudTime").textContent = seconds + "초";
+    }, 1000);
+
+    document.getElementById("resultArea").style.display = "none";
+    document.getElementById("gameArea").style.display = "block";
+    renderStage();
+  }
+
+  function renderStage() {
+    answered = false;
+    const item = deck[currentIdx];
+    document.getElementById("hudStage").textContent = `${currentIdx + 1} / ${deck.length}`;
+    document.getElementById("hudScore").textContent = `${score}점`;
+    document.getElementById("levelTag").textContent = item.level;
+    document.getElementById("stageNum").textContent = `STAGE ${currentIdx + 1}`;
+    document.getElementById("questionText").textContent = item.q;
+    document.getElementById("codeBox").textContent = item.code;
+
+    const fb = document.getElementById("feedbackBox");
+    fb.style.display = "none";
+
+    // 보기 섞기
+    const indexedOpts = item.options.map((text, idx) => ({ text, isAnswer: idx === item.answer }));
+    const mixedOpts = shuffle(indexedOpts);
+
+    const grid = document.getElementById("optionsGrid");
+    grid.innerHTML = "";
+    mixedOpts.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.textContent = opt.text;
+      btn.onclick = () => selectOption(btn, opt.isAnswer, mixedOpts);
+      grid.appendChild(btn);
+    });
+  }
+
+  function selectOption(clickedBtn, isCorrect, mixedOpts) {
+    if (answered) return;
+    answered = true;
+
+    const buttons = document.querySelectorAll(".option-btn");
+    buttons.forEach((b, idx) => {
+      b.disabled = true;
+      if (mixedOpts[idx].isAnswer) b.classList.add("correct");
+    });
+
+    const fb = document.getElementById("feedbackBox");
+    const msg = document.getElementById("feedbackMsg");
+    if (isCorrect) {
+      score += 10;
+      document.getElementById("hudScore").textContent = `${score}점`;
+      fb.className = "feedback-box ok";
+      msg.innerHTML = `<strong>⭕ 정답입니다! (+10점)</strong><br>${deck[currentIdx].explain}`;
+    } else {
+      clickedBtn.classList.add("wrong");
+      fb.className = "feedback-box no";
+      msg.innerHTML = `<strong>❌ 아쉽습니다!</strong><br>${deck[currentIdx].explain}`;
+    }
+    document.getElementById("nextBtn").textContent =
+      currentIdx === deck.length - 1 ? "최종 결과 보기 →" : "다음 단계로 →";
+    fb.style.display = "block";
+  }
+
+  function nextStage() {
+    currentIdx++;
+    if (currentIdx < deck.length) {
+      renderStage();
+    } else {
+      finishGame();
+    }
+  }
+
+  async function finishGame() {
+    clearInterval(timer);
+    document.getElementById("gameArea").style.display = "none";
+    document.getElementById("resultArea").style.display = "block";
+    document.getElementById("finalScore").textContent = `${score}점 / 100점`;
+    document.getElementById("finalSummary").textContent =
+      `총 ${deck.length}문제 중 ${score / 10}문제를 맞혔으며, 소요 시간은 ${seconds}초입니다.`;
+
+    const name = document.getElementById("nickname").value.trim() || "익명 교육생";
+    await saveAndLoadRanking(name, score, seconds);
+  }
+
+  async function saveAndLoadRanking(name, finalScore, elapsed) {
+    const tbody = document.getElementById("rankingBody");
+    if (window.APP_CONFIG && window.supabase) {
+      try {
+        const client = window.supabase.createClient(window.APP_CONFIG.SUPABASE_URL, window.APP_CONFIG.SUPABASE_ANON_KEY);
+        await client.from("ch04_3_flow_results").insert([
+          { student_name: name, score: finalScore, elapsed_seconds: elapsed }
+        ]);
+        const { data } = await client
+          .from("ch04_3_flow_results")
+          .select("*")
+          .order("score", { ascending: false })
+          .order("elapsed_seconds", { ascending: true })
+          .limit(10);
+
+        if (data && data.length > 0) {
+          tbody.innerHTML = data.map((r, i) =>
+            `<tr><td>${i + 1}위</td><td>${r.student_name}</td><td>${r.score}점</td><td>${r.elapsed_seconds}초</td></tr>`
+          ).join("");
+          return;
+        }
+      } catch (e) {
+        console.log("Supabase 연결 생략:", e);
+      }
+    }
+    tbody.innerHTML = `<tr><td>1위</td><td>${name} (현재 기록)</td><td>${finalScore}점</td><td>${elapsed}초</td></tr>`;
+  }
+</script>
+</body>
+</html>

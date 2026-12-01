@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[초급 필수] SQL 프로그래밍 기초 SQL 실습</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --blue: #1d4ed8;
+      --blue-bg: #dbeafe;
+      --green: #047857;
+      --green-bg: #d1fae5;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--text-main);
+      background: var(--bg);
+      padding-bottom: 80px;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 28px 20px; }
+
+    header {
+      border-bottom: 2px solid var(--text-main);
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+    h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { color: var(--text-sub); font-size: 15px; margin-top: 4px; }
+    .home-link {
+      text-decoration: none;
+      color: var(--text-sub);
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 8px;
+    }
+
+    /* 상단 고정 진행 바 */
+    .sticky-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .progress-info { font-weight: 700; font-size: 15px; }
+    .progress-info span { color: var(--blue); }
+
+    /* 참고 공식 박스 */
+    details.ref-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 28px;
+    }
+    details.ref-box summary {
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+    .ref-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    @media (max-width: 700px) { .ref-grid { grid-template-columns: 1fr; } }
+    .ref-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 14px;
+    }
+    .ref-item pre {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      background: #f1f5f9;
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-top: 6px;
+      overflow-x: auto;
+    }
+
+    /* 파트 구분 */
+    .part-title {
+      font-size: 19px;
+      font-weight: 800;
+      margin: 32px 0 14px;
+      padding-left: 10px;
+      border-left: 4px solid var(--blue);
+    }
+
+    /* 문제 카드 */
+    .step-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      background: #fff;
+    }
+    .step-card.passed { border-color: #6ee7b7; background: #fafffd; }
+    .step-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+    .step-title { font-weight: 700; font-size: 17px; }
+    .status-pill {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+    .status-pill.done { background: var(--green-bg); color: var(--green); }
+    .step-desc { font-size: 15px; color: var(--text-sub); margin-bottom: 12px; }
+
+    textarea.sql-input {
+      width: 100%;
+      min-height: 110px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14.5px;
+      line-height: 1.55;
+      padding: 12px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      resize: vertical;
+      background: #fcfdfe;
+    }
+    textarea.sql-input:focus { outline: none; border-color: var(--blue); background: #fff; }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn {
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn-check { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn-check:hover { background: #1e40af; }
+    .btn-hint:hover { background: #f1f5f9; }
+    .btn-ans:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-ans:not(:disabled) { border-color: #f59e0b; color: #b45309; background: #fffbeb; }
+
+    .msg-box {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+    }
+    .msg-box.ok { background: var(--green-bg); color: var(--green); font-weight: 600; }
+    .msg-box.err { background: var(--red-bg); color: var(--red); }
+    .msg-box.hint { background: #eff6ff; color: #1e40af; }
+    .msg-box.ans { background: #f8fafc; border: 1px solid var(--border); color: var(--text-main); }
+    .msg-box pre {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13.5px;
+      margin-top: 6px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <span class="badge">SQL 실습 · 초급 필수</span>
+      <h1>[초급 필수] SQL 프로그래밍 기초 SQL 실습</h1>
+      <p class="subtitle">아주 짧은 스토어드 프로시저 구조부터 변수 선언, IF · CASE · WHILE · 동적 SQL 기초까지 단계별로 익힙니다.</p>
+    </div>
+    <a href="../index.html" class="home-link">← 목록으로 돌아가기</a>
+  </header>
+
+  <div class="sticky-bar">
+    <div class="progress-info">완료 현황: <span id="doneCount">0</span> / <span id="totalCount">14</span> 단계 통과</div>
+    <button class="btn" onclick="resetAll()">전체 초기화</button>
+  </div>
+
+  <details class="ref-box" open>
+    <summary>📌 [참고] SQL 프로그래밍 필수 문법 틀 한눈에 보기 (클릭하여 접기/펴기)</summary>
+    <div class="ref-grid">
+      <div class="ref-item">
+        <strong>1. 스토어드 프로시저 기본 구조</strong>
+        <pre>DELIMITER $$
+CREATE PROCEDURE 프로시저명()
+BEGIN
+    -- 여기에 변수 선언 및 IF/CASE/WHILE 작성
+END $$
+DELIMITER ;
+CALL 프로시저명();</pre>
+      </div>
+      <div class="ref-item">
+        <strong>2. 지역 변수 & 조건 · 반복 닫기 짝꿍</strong>
+        <pre>DECLARE 변수명 INT;      -- 변수 선언(타입 필수)
+SET 변수명 = 100;        -- 값 대입
+IF 조건 THEN ... ELSE ... END IF;
+CASE WHEN 조건 THEN ... ELSE ... END CASE;
+WHILE (조건) DO ... END WHILE;</pre>
+      </div>
+    </div>
+  </details>
+
+  <div id="quizContainer"></div>
+</div>
+
+<script>
+  const STEPS = [
+    // PART 1: 프로시저 기본과 변수 워밍업 (아주 쉬운 단계)
+    {
+      part: "PART 1. 스토어드 프로시저 뼈대와 지역 변수 워밍업 (STEP 01 ~ 04)",
+      title: "STEP 01. 만들어 둔 스토어드 프로시저 실행하기 (CALL)",
+      desc: "이미 데이터베이스에 생성되어 있는 <code>helloProc</code> 스토어드 프로시저를 호출하여 실행하는 한 줄 명령어를 작성하세요.",
+      starter: "",
+      hint: "프로시저를 실행할 때는 CALL 키워드 뒤에 프로시저 이름과 괄호()를 붙입니다.",
+      answer: "CALL helloProc();",
+      validate: (sql) => /^call\s+helloproc\s*\(\s*\)\s*;?$/i.test(sql)
+    },
+    {
+      part: null,
+      title: "STEP 02. 기존 스토어드 프로시저 안전하게 삭제하기 (DROP)",
+      desc: "<code>testProc</code>라는 이름의 스토어드 프로시저가 이미 존재한다면 삭제하는 쿼리를 작성하세요.",
+      starter: "",
+      hint: "DROP PROCEDURE IF EXISTS 프로시저_이름; 형식을 사용합니다.",
+      answer: "DROP PROCEDURE IF EXISTS testProc;",
+      validate: (sql) => /^drop\s+procedure\s+if\s+exists\s+testproc\s*;?$/i.test(sql)
+    },
+    {
+      part: null,
+      title: "STEP 03. 가장 짧은 스토어드 프로시저 만들기",
+      desc: "구분 문자를 <code>$$</code>로 변경한 뒤, 실행 시 <code>SELECT '안녕하세요';</code>만 출력하는 <code>greetProc</code> 프로시저를 생성하고 구분 문자를 <code>;</code>로 복구하세요.",
+      starter: "DELIMITER $$\nCREATE PROCEDURE greetProc()\nBEGIN\n    -- 여기에 SELECT 문을 작성하세요\nEND $$\nDELIMITER ;",
+      hint: "BEGIN과 END $$ 사이에 SELECT '안녕하세요'; 한 줄만 넣으면 완성됩니다.",
+      answer: "DELIMITER $$\nCREATE PROCEDURE greetProc()\nBEGIN\n    SELECT '안녕하세요';\nEND $$\nDELIMITER ;",
+      validate: (sql) =>
+        /delimiter\s*\$\$/i.test(sql) &&
+        /create\s+procedure\s+greetproc\s*\(\s*\)/i.test(sql) &&
+        /begin[\s\S]*select\s+['"]안녕하세요['"]\s*;[\s\S]*end\s*\$\$/i.test(sql) &&
+        /delimiter\s*;/i.test(sql)
+    },
+    {
+      part: null,
+      title: "STEP 04. 프로시저 내부에서 지역 변수 선언(DECLARE)과 값 대입(SET)",
+      desc: "<code>varProc</code> 프로시저의 <code>BEGIN ~ END</code> 안에 정수형(<code>INT</code>) 지역 변수 <code>myAge</code>를 선언하고, <code>25</code>를 대입한 뒤 <code>SELECT myAge;</code>로 출력하세요.",
+      starter: "DELIMITER $$\nCREATE PROCEDURE varProc()\nBEGIN\n    -- 1. 변수 선언 (DECLARE)\n    -- 2. 값 대입 (SET)\n    -- 3. 조회 (SELECT)\nEND $$\nDELIMITER ;",
+      hint: "DECLARE myAge INT; 로 선언한 뒤 SET myAge = 25; 로 값을 넣습니다.",
+      answer: "DELIMITER $$\nCREATE PROCEDURE varProc()\nBEGIN\n    DECLARE myAge INT;\n    SET myAge = 25;\n    SELECT myAge;\nEND $$\nDELIMITER ;",
+      validate: (sql) =>
+        /create\s+procedure\s+varproc/i.test(sql) &&
+        /declare\s+myage\s+int\s*;/i.test(sql) &&
+        /set\s+myage\s*=\s*25\s*;/i.test(sql) &&
+        /select\s+myage\s*;/i.test(sql)
+    },
+
+    // PART 2: 기초 조건문 IF & CASE
+    {
+      part: "PART 2. 조건에 따라 분기하는 IF 문과 CASE 문 기초 (STEP 05 ~ 08)",
+      title: "STEP 05. 단일 IF 문으로 숫자 비교하기",
+      desc: "<code>ifBasic1</code> 프로시저 내부에 <code>50 = 50</code>이 참이면 <code>SELECT '같습니다';</code>를 출력하는 단일 <code>IF ~ END IF;</code> 문을 작성하세요.",
+      starter: "DELIMITER $$\nCREATE PROCEDURE ifBasic1()\nBEGIN\n    -- IF 조건식 THEN ... END IF; 작성\nEND $$\nDELIMITER ;",
+      hint: "IF 50 = 50 THEN SELECT '같습니다'; END IF; 형태로 작성합니다.",
+      answer: "DELIMITER $$\nCREATE PROCEDURE ifBasic1()\nBEGIN\n    IF 50 = 50 THEN\n        SELECT '같습니다';\n    END IF;\nEND $$\nDELIMITER ;",
+      validate: (sql) =>
+        /create\s+procedure\s+ifbasic1/i.test(sql) &&
+        /if\s*\(?\s*50\s*=\s*50\s*\)?\s*then[\s\S]*select\s+['"]같습니다['"]\s*;[\s\S]*end\s+if\s*;/i.test(sql)
+    },
+    {
+      part: null,
+      title: "STEP 06. IF ~ ELSE 문으로 합격 / 불합격 판정하기",
+      desc: "<code>passProc</code> 프로시저에서 정수형 변수 <code>score</code>를 선언해 <code>72</code>를 대입한 뒤, <code>score >= 80</code>이면 <code>SELECT '합격';</code>, 아니면 <code>SELECT '불합격';</code>을 출력하세요.",
+      starter: "DELIMITER $$\nCREATE PROCEDURE passProc()\nBEGIN\n    DECLARE score INT;\n    SET score = 72;\n    -- 아래에 IF ~ ELSE ~ END IF; 작성\nEND $$\nDELIMITER ;",
+      hint: "IF score >= 80 THEN SELECT '합격'; ELSE SELECT '불합격'; END IF; 순서로 작성합니다.",
+      answer: "DELIMITER $$\nCREATE PROCEDURE passProc()\nBEGIN\n    DECLARE score INT;\n    SET score = 72;\n    IF score >= 80 THEN\n        SELECT '합격';\n    ELSE\n        SELECT '불합격';\n    END IF;\nEND $$\nDELIMITER ;",
+      validate: (sql) =>
+        /declare\s+score\s+int\s*;/i.test(sql) &&
+        /set\s+score\s*=\s*72\s*;/i.test(sql) &&
+        /if\s*\(?\s*score\s*>=\s*80\s*\)?\s*then[\s\S]*select\s+['"]합격['"]\s*;[\s\S]*else[\s\S]*select\s+['"]불합격['"]\s*;[\s\S]*end\s+if\s*;/i.test(sql)
+    },
+    {
+      part: null,
+      title: "STEP 07. CASE 문으로 3단계 등급 나누기 (프로시저 내부)",
+      desc: "<code>gradeProc</code> 프로시저에서 <code>point</code>가 <code>90</code> 이상이면 <code>'상'</code>, <code>70</code> 이상이면 <code>'중'</code>, 그 외에는 <code>'하'</code>를 <code>grade</code> 변수(<code>CHAR(1)</code>)에 저장하는 <code>CASE</code> 문을 완성하세요.",
+      starter: "DELIMITER $$\nCREATE PROCEDURE gradeProc()\nBEGIN\n    DECLARE point INT DEFAULT 85;\n    DECLARE grade CHAR(1);\n    -- CASE ~ WHEN ~ THEN ~ ELSE ~ END CASE; 작성\n    SELECT grade;\nEND $$\nDELIMITER ;",
+      hint: "CASE WHEN point >= 90 THEN SET grade = '상'; WHEN point >= 70 THEN SET grade = '중'; ELSE SET grade = '하'; END CASE;",
+      answer: "DELIMITER $$\nCREATE PROCEDURE gradeProc()\nBEGIN\n    DECLARE point INT DEFAULT 85;\n    DECLARE grade CHAR(1);\n    CASE\n        WHEN point >= 90 THEN SET grade = '상';\n        WHEN point >= 70 THEN SET grade = '중';\n        ELSE SET grade = '하';\n    END CASE;\n    SELECT grade;\nEND $$\nDELIMITER ;",
+      validate: (sql) =>
+        /case[\s\S]*when\s*\(?\s*point\s*>=\s*90\s*\)?\s*then\s+set\s+grade\s*=\s*['"]상['"]\s*;[\s\S]*when\s*\(?\s*point\s*>=\s*70\s*\)?\s*then\s+set\s+grade\s*=\s*['"]중['"]\s*;[\s\S]*else\s+set\s+grade\s*=\s*['"]하['"]\s*;[\s\S]*end\s+case\s*;/i.test(sql)
+    },
+    {
+      part: null,
+      title: "STEP 08. 일반 SELECT 문 안에서 CASE ~ END 사용하기",
+      desc: "프로시저 밖의 일반 <code>SELECT</code> 문입니다. <code>member</code> 테이블에서 <code>mem_name</code>과 함께, 키(<code>height</code>)가 <code>170</code> 이상이면 <code>'장신'</code>, 아니면 <code>'평균'</code>으로 표시하는 열을 <code>CASE ~ END</code>로 조회하세요.",
+      starter: "SELECT mem_name,\n       -- 여기에 CASE ~ WHEN ~ ELSE ~ END 작성\n  FROM member;",
+      hint: "일반 SELECT 안에서는 'END CASE'가 아니라 'END'로 닫습니다.",
+      answer: "SELECT mem_name,\n       CASE\n           WHEN height >= 170 THEN '장신'\n           ELSE '평균'\n       END\n  FROM member;",
+      validate: (sql) =>
+        /select\s+mem_name\s*,[\s\S]*case[\s\S]*when\s*\(?\s*height\s*>=\s*170\s*\)?\s*then\s+['"]장신['"][\s\S]*else\s+['"]평균['"][\s\S]*end[\s\S]*from\s+member/i.test(sql) &&
+        !/end\s+case/i.test(sql)
+    },
+
+    // PART 3: 날짜 계산 · 기초 WHILE · 동적 SQL
+    {
+      part: "PART 3. 날짜 함수 · 기초 WHILE 반복문 · 동적 SQL 맛보기 (STEP 09 ~ 12)",
+      title: "STEP 09. SELECT ~ INTO로 조회 결과 변수에 담기",
+      desc: "<code>member</code> 테이블에서 아이디가 <code>'APN'</code>인 회원의 키(<code>height</code>)를 조회하여 화면 출력 대신 <code>mHeight</code> 변수에 저장하는 <code>SELECT ~ INTO</code> 한 문장을 작성하세요.",
+      starter: "",
+      hint: "SELECT height INTO mHeight FROM member WHERE mem_id = 'APN'; 형태로 작성합니다.",
+      answer: "SELECT height INTO mHeight FROM member WHERE mem_id = 'APN';",
+      validate: (sql) =>
+        /^select\s+height\s+into\s+mheight\s+from\s+member\s+where\s+mem_id\s*=\s*['"]apn['"]\s*;?$/i.test(sql)
+    },
+    {
+      part: null,
+      title: "STEP 10. WHILE 반복문으로 1부터 10까지 합계 구하기",
+      desc: "<code>while10Proc</code> 프로시저에서 <code>i</code>가 <code>10</code> 이하인 동안 <code>hap</code>에 <code>i</code>를 더하고 <code>i</code>를 1씩 증가시키는 <code>WHILE ~ DO ~ END WHILE;</code> 문을 완성하세요.",
+      starter: "DELIMITER $$\nCREATE PROCEDURE while10Proc()\nBEGIN\n    DECLARE i INT DEFAULT 1;\n    DECLARE hap INT DEFAULT 0;\n    -- WHILE (i <= 10) DO ... END WHILE; 작성\n    SELECT hap;\nEND $$\nDELIMITER ;",
+      hint: "WHILE (i <= 10) DO SET hap = hap + i; SET i = i + 1; END WHILE; 순서로 작성합니다.",
+      answer: "DELIMITER $$\nCREATE PROCEDURE while10Proc()\nBEGIN\n    DECLARE i INT DEFAULT 1;\n    DECLARE hap INT DEFAULT 0;\n    WHILE (i <= 10) DO\n        SET hap = hap + i;\n        SET i = i + 1;\n    END WHILE;\n    SELECT hap;\nEND $$\nDELIMITER ;",
+      validate: (sql) =>
+        /while\s*\(?\s*i\s*<=\s*10\s*\)?\s*do[\s\S]*set\s+hap\s*=\s*hap\s*\+\s*i\s*;[\s\S]*set\s+i\s*=\s*i\s*\+\s*1\s*;[\s\S]*end\s+while\s*;/i.test(sql)
+    },
+    {
+      part: null,
+      title: "STEP 11. 동적 SQL 3단계 기본 실행 (PREPARE · EXECUTE · DEALLOCATE)",
+      desc: "<code>myQ</code>라는 이름으로 <code>'SELECT * FROM buy'</code> 쿼리를 준비(<code>PREPARE</code>)하고, 실행(<code>EXECUTE</code>)한 뒤, 메모리에서 해제(<code>DEALLOCATE PREPARE</code>)하는 3줄을 작성하세요.",
+      starter: "",
+      hint: "1) PREPARE myQ FROM 'SELECT * FROM buy';  2) EXECUTE myQ;  3) DEALLOCATE PREPARE myQ;",
+      answer: "PREPARE myQ FROM 'SELECT * FROM buy';\nEXECUTE myQ;\nDEALLOCATE PREPARE myQ;",
+      validate: (sql) =>
+        /prepare\s+myq\s+from\s+['"]select\s+\*\s+from\s+buy['"]\s*;/i.test(sql) &&
+        /execute\s+myq\s*;/i.test(sql) &&
+        /deallocate\s+prepare\s+myq\s*;/i.test(sql)
+    },
+    {
+      part: null,
+      title: "STEP 12. 물음표(?)와 USING을 활용한 동적 SQL 실행하기",
+      desc: "<code>@targetId</code> 변수에 <code>'BLK'</code>를 대입한 뒤, <code>'SELECT * FROM member WHERE mem_id = ?'</code>를 <code>findMem</code>으로 준비하고 <code>USING @targetId</code>로 실행 후 해제하세요.",
+      starter: "SET @targetId = 'BLK';\n-- 아래에 PREPARE, EXECUTE ~ USING, DEALLOCATE PREPARE 작성",
+      hint: "EXECUTE findMem USING @targetId; 로 물음표(?) 자리에 변수 값을 전달합니다.",
+      answer: "SET @targetId = 'BLK';\nPREPARE findMem FROM 'SELECT * FROM member WHERE mem_id = ?';\nEXECUTE findMem USING @targetId;\nDEALLOCATE PREPARE findMem;",
+      validate: (sql) =>
+        /set\s+@targetid\s*=\s*['"]blk['"]\s*;/i.test(sql) &&
+        /prepare\s+findmem\s+from\s+['"]select\s+\*\s+from\s+member\s+where\s+mem_id\s*=\s*\?['"]\s*;/i.test(sql) &&
+        /execute\s+findmem\s+using\s+@targetid\s*;/i.test(sql) &&
+        /deallocate\s+prepare\s+findmem\s*;/i.test(sql)
+    },
+
+    // PART 4: 초급 단골 실수 디버깅
+    {
+      part: "PART 4. 초급 단골 문법 오류 고치기 (DEBUG 13 ~ 14)",
+      title: "DEBUG 13. 지역 변수 선언 누락 및 IF 닫기 오류 수정하기",
+      desc: "아래 프로시저에는 <strong>① 변수 선언(<code>DECLARE</code>)이 빠진 오류</strong>와 <strong>② <code>IF</code> 문 닫기 키워드 오류</strong>가 있습니다. 올바르게 고치세요.",
+      starter: "DELIMITER $$\nCREATE PROCEDURE fixProc1()\nBEGIN\n    SET num = 10;\n    IF num = 10 THEN\n        SELECT '십입니다';\n    END;\nEND $$\nDELIMITER ;",
+      hint: "SET num = 10; 위에 DECLARE num INT; 를 추가하고, END; 를 END IF; 로 고치세요.",
+      answer: "DELIMITER $$\nCREATE PROCEDURE fixProc1()\nBEGIN\n    DECLARE num INT;\n    SET num = 10;\n    IF num = 10 THEN\n        SELECT '십입니다';\n    END IF;\nEND $$\nDELIMITER ;",
+      validate: (sql) =>
+        /declare\s+num\s+int\s*;/i.test(sql) &&
+        /set\s+num\s*=\s*10\s*;/i.test(sql) &&
+        /end\s+if\s*;/i.test(sql)
+    },
+    {
+      part: null,
+      title: "DEBUG 14. 일반 SELECT 문 안의 CASE 닫기 오류 수정하기",
+      desc: "일반 <code>SELECT</code> 문 안에서 <code>CASE</code> 문을 잘못 닫아 문법 에러가 발생합니다. 올바르게 수정하세요.",
+      starter: "SELECT prod_name, price,\n       CASE\n           WHEN price >= 100 THEN '고가'\n           ELSE '일반'\n       END CASE\n  FROM buy;",
+      hint: "스토어드 프로시저 밖의 일반 SELECT 문에서는 END CASE 대신 END만 씁니다.",
+      answer: "SELECT prod_name, price,\n       CASE\n           WHEN price >= 100 THEN '고가'\n           ELSE '일반'\n       END\n  FROM buy;",
+      validate: (sql) =>
+        /select\s+prod_name\s*,\s*price\s*,[\s\S]*case[\s\S]*when\s+price\s*>=\s*100\s+then\s+['"]고가['"][\s\S]*else\s+['"]일반['"][\s\S]*end[\s\S]*from\s+buy/i.test(sql) &&
+        !/end\s+case/i.test(sql)
+    }
+  ];
+
+  const STORAGE_KEY = "sql_prog_basic_state_v1";
+  let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function render() {
+    const container = document.getElementById("quizContainer");
+    container.innerHTML = "";
+    document.getElementById("totalCount").textContent = STEPS.length;
+
+    STEPS.forEach((step, idx) => {
+      if (!state[idx]) state[idx] = { code: step.starter, passed: false, attempts: 0 };
+
+      if (step.part) {
+        const h2 = document.createElement("h2");
+        h2.className = "part-title";
+        h2.textContent = step.part;
+        container.appendChild(h2);
+      }
+
+      const card = document.createElement("div");
+      card.className = "step-card" + (state[idx].passed ? " passed" : "");
+      card.id = `card-${idx}`;
+
+      const unlockAns = state[idx].attempts >= 2 || state[idx].passed;
+      card.innerHTML = `
+        <div class="step-header">
+          <div class="step-title">${step.title}</div>
+          <span class="status-pill ${state[idx].passed ? "done" : ""}" id="pill-${idx}">
+            ${state[idx].passed ? "통과 ✔" : "미완료"}
+          </span>
+        </div>
+        <p class="step-desc">${step.desc}</p>
+        <textarea class="sql-input" id="input-${idx}" placeholder="여기에 SQL 쿼리를 작성하세요...">${state[idx].code}</textarea>
+        <div class="btn-row">
+          <button class="btn btn-check" onclick="checkStep(${idx})">쿼리 채점</button>
+          <button class="btn btn-hint" onclick="toggleBox(${idx}, 'hint')">힌트 보기</button>
+          <button class="btn btn-ans" id="ansBtn-${idx}" ${unlockAns ? "" : "disabled"} onclick="toggleBox(${idx}, 'ans')">
+            ${unlockAns ? "정답 보기" : `정답 보기 (${2 - state[idx].attempts}회 시도 후 열림)`}
+          </button>
+          <button class="btn" onclick="clearStep(${idx})">초기화</button>
+        </div>
+        <div class="msg-box" id="result-${idx}"></div>
+        <div class="msg-box hint" id="hint-${idx}">💡 <strong>힌트:</strong> ${step.hint}</div>
+        <div class="msg-box ans" id="ans-${idx}">✅ <strong>모범 정답:</strong><pre>${step.answer}</pre></div>
+      `;
+      container.appendChild(card);
+
+      const ta = card.querySelector(`#input-${idx}`);
+      ta.addEventListener("input", () => {
+        state[idx].code = ta.value;
+        saveState();
+      });
+    });
+
+    updateProgress();
+  }
+
+  function normalize(str) {
+    return str.replace(/--.*$/gm, "").trim();
+  }
+
+  function checkStep(idx) {
+    const raw = document.getElementById(`input-${idx}`).value;
+    const cleaned = normalize(raw);
+    const resBox = document.getElementById(`result-${idx}`);
+    resBox.style.display = "block";
+
+    if (!cleaned) {
+      resBox.className = "msg-box err";
+      resBox.textContent = "⚠️ 쿼리를 먼저 입력해 주세요.";
+      return;
+    }
+
+    if (STEPS[idx].validate(cleaned)) {
+      state[idx].passed = true;
+      resBox.className = "msg-box ok";
+      resBox.textContent = "🎉 정답입니다! 구문이 정확하게 작성되었습니다.";
+      document.getElementById(`card-${idx}`).classList.add("passed");
+      const pill = document.getElementById(`pill-${idx}`);
+      pill.className = "status-pill done";
+      pill.textContent = "통과 ✔";
+    } else {
+      state[idx].attempts++;
+      resBox.className = "msg-box err";
+      resBox.textContent = "❌ 다시 한 번 확인해 보세요. 철자, 세미콜론(;), 닫는 키워드(END IF / END CASE / END WHILE)를 점검해 주세요.";
+    }
+
+    const ansBtn = document.getElementById(`ansBtn-${idx}`);
+    if (state[idx].attempts >= 2 || state[idx].passed) {
+      ansBtn.disabled = false;
+      ansBtn.textContent = "정답 보기";
+    } else {
+      ansBtn.textContent = `정답 보기 (${2 - state[idx].attempts}회 시도 후 열림)`;
+    }
+
+    saveState();
+    updateProgress();
+  }
+
+  function toggleBox(idx, type) {
+    const el = document.getElementById(`${type}-${idx}`);
+    el.style.display = el.style.display === "block" ? "none" : "block";
+  }
+
+  function clearStep(idx) {
+    state[idx] = { code: STEPS[idx].starter, passed: false, attempts: 0 };
+    saveState();
+    render();
+  }
+
+  function resetAll() {
+    if (!confirm("모든 작성 내용과 진행 기록을 초기화할까요?")) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state = {};
+    render();
+  }
+
+  function updateProgress() {
+    const done = STEPS.filter((_, i) => state[i] && state[i].passed).length;
+    document.getElementById("doneCount").textContent = done;
+  }
+
+  render();
+</script>
+</body>
+</html>

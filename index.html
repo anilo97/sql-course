@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>데이터베이스와 SQL 실습 아카이브 | 디지털 재활 헬스케어 AI 개발자 양성 과정</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --font-sans: 'Noto Sans KR', 'Noto Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -19,13 +21,30 @@
       background-color: #FFFFFF;
       color: #111827;
       font-family: var(--font-sans);
-      font-size: 17px;
-      line-height: 1.65;
+      font-size: 16.5px;
+      line-height: 1.6;
       -webkit-font-smoothing: antialiased;
     }
 
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* 유형별 5색 배지 시스템 */
+    .type-pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .type-quiz { background-color: #FEF3C7; color: #92400E; }     /* 스피드 퀴즈 · 게임형 (앰버 골드) */
+    .type-sql { background-color: #DBEAFE; color: #1E40AF; }      /* SQL 실습 · 초급/심화 공통 (로열 블루) */
+    .type-model { background-color: #D1FAE5; color: #065F46; }    /* 모델링 · 튜닝 실습 (에메랄드 그린) */
+    .type-debug { background-color: #FEE2E2; color: #991B1B; }    /* 트러블슈팅 (크림슨 레드) */
+    .type-safety { background-color: #EDE9FE; color: #5B21B6; }   /* 안전 시뮬레이터 (바이올렛 퍼플) */
+
+    .quiz-trigger {
+      cursor: pointer;
     }
 
     .syllabus-link {
@@ -48,14 +67,14 @@
       transition: background-color 0.12s ease;
     }
 
-    .syllabus-row.is-active:hover {
+    .syllabus-row:hover {
       background-color: #F9FAFB;
     }
   </style>
 </head>
 <body class="bg-white text-[#111827] min-h-screen flex flex-col">
 
-  <div class="max-w-[980px] w-full mx-auto px-5 sm:px-8 pt-12 pb-16 flex-1">
+  <div class="max-w-[1040px] w-full mx-auto px-5 sm:px-8 pt-12 pb-16 flex-1">
 
     <!-- 상단 강의 헤더 -->
     <header class="pb-8 border-b-2 border-[#111827]">
@@ -66,14 +85,24 @@
         데이터베이스와 SQL 실습 아카이브
       </h1>
       <p class="text-[#4B5563] mt-2 text-base">
-        교재 《혼자 공부하는 SQL with AI》 기반 단계별 퀴즈 및 실전 SQL 실습 목록입니다.
+        교재 《혼자 공부하는 SQL with AI》 기반 단계별 퀴즈, 모델링 및 실전 SQL 실습 목록입니다.
       </p>
+
+      <!-- 유형별 컬러 범례 -->
+      <div class="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-[#E5E7EB] text-xs text-[#4B5563]">
+        <span class="font-bold text-[#111827] mr-1">실습 유형 분류:</span>
+        <span class="type-pill type-quiz">스피드 퀴즈</span>
+        <span class="type-pill type-sql">SQL 실습</span>
+        <span class="type-pill type-model">모델링 실습</span>
+        <span class="type-pill type-debug">트러블슈팅</span>
+        <span class="type-pill type-safety">안전 시뮬레이터</span>
+      </div>
     </header>
 
     <!-- 실라버스 인덱스 테이블 영역 -->
     <main class="mt-2">
       <div class="hidden sm:grid sm:grid-cols-12 gap-4 py-3.5 px-2 border-b border-[#E5E7EB] text-xs font-bold uppercase tracking-wider text-[#6B7280]">
-        <div class="col-span-2">챕터</div>
+        <div class="col-span-2">챕터 · 유형</div>
         <div class="col-span-7">실습 주제 및 학습 내용</div>
         <div class="col-span-1 text-right">소요시간</div>
         <div class="col-span-2 text-right">실습 링크</div>
@@ -83,198 +112,324 @@
     </main>
 
     <footer class="mt-10 text-sm text-[#6B7280]">
-      모든 SQL 실습 페이지의 작성 내용은 브라우저에 자동 저장되며, 스피드 퀴즈 및 챌린지 점수는 실시간 명예의 전당에 기록됩니다.
+      모든 SQL 실습 페이지의 작성 내용은 브라우저에 자동 저장되며, 스피드 퀴즈 점수는 실시간 명예의 전당에 기록됩니다.
     </footer>
 
   </div>
 
+  <!-- 관리자 전용 순위 초기화 모달 (스피드 퀴즈 배지 3회 연속 클릭 시 오픈) -->
+  <div id="adminModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white border-2 border-[#111827] max-w-md w-full p-6">
+      <div class="flex justify-between items-center pb-3 border-b border-[#E5E7EB]">
+        <h3 class="text-lg font-bold text-[#111827]">관리자 순위표 초기화</h3>
+        <button type="button" onclick="closeAdminModal()" class="text-[#6B7280] hover:text-[#111827] font-bold text-xl">&times;</button>
+      </div>
+      <div class="mt-4">
+        <p class="text-sm text-[#4B5563] mb-3">
+          선택된 대상: <strong id="adminTargetTitle" class="text-[#0052CC]"></strong>
+        </p>
+        <label class="block text-sm font-bold text-[#111827] mb-1">관리자 PIN 번호 입력</label>
+        <input type="password" id="adminPinInput" placeholder="PIN 번호 입력" class="w-full border border-[#CBD5E1] px-3 py-2 text-base focus:outline-none focus:border-[#0052CC]" />
+        <p id="adminStatusMsg" class="text-xs mt-2 text-[#B91C1C] font-semibold"></p>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" onclick="closeAdminModal()" class="px-4 py-2 border border-[#CBD5E1] text-sm font-bold text-[#374151] hover:bg-[#F3F4F6]">취소</button>
+        <button type="button" onclick="executeResetRanking()" class="px-4 py-2 bg-[#B91C1C] text-white text-sm font-bold hover:bg-[#991B1B]">순위 데이터 초기화</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    const ADMIN_PIN = '2026';
+    const TABLE_NAME = 'sql_course_rankings';
+
+    const SUPABASE_URL = window.APP_CONFIG?.SUPABASE_URL || '';
+    const SUPABASE_ANON_KEY = window.APP_CONFIG?.SUPABASE_ANON_KEY || '';
+    let supabaseClient = null;
+    if (SUPABASE_URL.startsWith('http') && window.supabase) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
     const curriculumItems = [
       // ================= CH 02-1 =================
       {
         chapter: 'CH 02-1',
+        typeLabel: '스피드 퀴즈',
+        typeClass: 'type-quiz',
+        quizId: 'ch02-db-terms',
         title: '1. 데이터베이스 핵심 용어 스피드 퀴즈',
         desc: '테이블, 열(Column), 행(Row), 기본 키(PK), DBMS 등 필수 개념 9가지를 직접 입력하며 익히고 실시간 순위표에 도전합니다.',
         time: '약 10분',
         href: './ch02-db-terms/',
-        linkText: '퀴즈 시작',
-        active: true
+        linkText: '퀴즈 시작'
       },
       {
         chapter: 'CH 02-1',
+        typeLabel: '모델링 실습',
+        typeClass: 'type-model',
         title: '2. AI 홈 재활 서비스 데이터베이스 모델링 실습',
         desc: '업무 분석부터 테이블·열 정의, 기본 키(PK) 검증, MySQL Workbench EER 다이어그램 구현까지 단계별로 진행합니다.',
         time: '약 35분',
         href: './ch02-db-modeling/',
-        linkText: '실습 시작',
-        active: true
+        linkText: '실습 시작'
       },
 
       // ================= CH 02-2 =================
       {
         chapter: 'CH 02-2',
+        typeLabel: '스피드 퀴즈',
+        typeClass: 'type-quiz',
+        quizId: 'ch02-2-quiz',
         title: '1. 실전 용어 & 데이터 형식 스피드 퀴즈',
         desc: '스키마, 문자형(CHAR), 정수형(INT), NN, Null과 CRUD 핵심 SQL 명령어 12문항을 2열 한 화면에서 빠르게 복습합니다.',
         time: '약 10분',
         href: './ch02-2-quiz/',
-        linkText: '퀴즈 시작',
-        active: true
+        linkText: '퀴즈 시작'
       },
       {
         chapter: 'CH 02-2',
+        typeLabel: '트러블슈팅',
+        typeClass: 'type-debug',
         title: '2. SQL 에러 5대장 트러블슈팅 실습',
         desc: 'DB 미선택, CHAR 길이 초과, INT 형식 불일치, PK 중복, 세미콜론 누락 등 대표 에러 5가지를 직접 일으키고 해결합니다.',
         time: '약 20분',
         href: './ch02-2-debug/',
-        linkText: '실습 시작',
-        active: true
+        linkText: '실습 시작'
       },
 
       // ================= CH 03-1 =================
       {
         chapter: 'CH 03-1',
+        typeLabel: 'SQL 실습',
+        typeClass: 'type-sql',
         title: '1. 기본 조회(SELECT · WHERE) SQL 실습',
         desc: 'SELECT ~ FROM ~ WHERE 기본 골격과 관계·논리 연산자(BETWEEN, IN, LIKE), 서브쿼리 기초를 단계별로 실습합니다.',
         time: '약 25분',
         href: './ch03-1-select/',
-        linkText: '실습 시작',
-        active: true
+        linkText: '실습 시작'
       },
 
       // ================= CH 03-2 =================
       {
         chapter: 'CH 03-2',
+        typeLabel: '스피드 퀴즈',
+        typeClass: 'type-quiz',
+        quizId: 'ch03-2-speed',
         title: '1. 정렬·그룹화·집계 핵심 문법 스피드 퀴즈',
         desc: 'ORDER BY, LIMIT, DISTINCT, GROUP BY, HAVING 및 주요 집계 함수 12개 키워드를 빠르게 떠올리며 순위에 도전합니다.',
         time: '약 10분',
         href: './ch03-2-speed/',
-        linkText: '퀴즈 시작',
-        active: true
+        linkText: '퀴즈 시작'
       },
       {
         chapter: 'CH 03-2',
+        typeLabel: '스피드 퀴즈',
+        typeClass: 'type-quiz',
+        quizId: 'ch03-2-quiz',
         title: '2. SQL 쿼리 파이프라인 디펜스',
         desc: 'SQL 절 블록을 올바른 실행 순서대로 조립하고 WHERE vs HAVING 함정을 피해 데이터를 추출하는 구조 조립 게임입니다.',
         time: '약 15분',
         href: './ch03-2-quiz/',
-        linkText: '게임 시작',
-        active: true
+        linkText: '게임 시작'
       },
       {
         chapter: 'CH 03-2',
+        typeLabel: 'SQL 실습',
+        typeClass: 'type-sql',
         title: '3. 정렬 · 그룹화 · 집계 함수 SQL 실습',
         desc: 'ORDER BY, GROUP BY, HAVING 복합 쿼리 작성과 절 작성 순서 오류 디버깅까지 14단계로 마스터합니다.',
         time: '약 35분',
         href: './ch03-2-group/',
-        linkText: '실습 시작',
-        active: true
+        linkText: '실습 시작'
       },
 
       // ================= CH 03-3 =================
       {
         chapter: 'CH 03-3',
+        typeLabel: '스피드 퀴즈',
+        typeClass: 'type-quiz',
+        quizId: 'ch03-3-speed',
         title: '1. 데이터 변경(INSERT · UPDATE · DELETE) 스피드 퀴즈',
         desc: 'AUTO_INCREMENT, INSERT INTO ~ SELECT, 안전한 UPDATE/DELETE 조건 지정 등 핵심 개념을 빠르게 점검합니다.',
         time: '약 10분',
         href: './ch03-3-speed/',
-        linkText: '퀴즈 시작',
-        active: true
+        linkText: '퀴즈 시작'
       },
       {
         chapter: 'CH 03-3',
+        typeLabel: '안전 시뮬레이터',
+        typeClass: 'type-safety',
+        quizId: 'ch03-3-safety',
         title: '2. 실전 데이터 변경 안전 시뮬레이터',
         desc: 'WHERE 절 누락 대참사를 예방하고 상황별로 DELETE · TRUNCATE · DROP 중 최적의 명령을 판별하는 시뮬레이터입니다.',
         time: '약 15분',
         href: './ch03-3-safety/',
-        linkText: '게임 시작',
-        active: true
+        linkText: '시뮬레이터 시작'
       },
       {
         chapter: 'CH 03-3',
+        typeLabel: 'SQL 실습',
+        typeClass: 'type-sql',
         title: '3. 데이터 변경(INSERT · UPDATE · DELETE) SQL 실습',
         desc: '기초 데이터 입력부터 대량 적재, 조건부 수정·삭제, Safe Updates 오류 디버깅까지 15단계로 실습합니다.',
         time: '약 30분',
         href: './ch03-3-dml/',
-        linkText: '실습 시작',
-        active: true
+        linkText: '실습 시작'
       },
 
       // ================= CH 04-1 =================
       {
         chapter: 'CH 04-1',
-        title: '1. 데이터 형식과 형 변환 SQL 실습 (초급 필수)',
-        desc: '정수형 최적화(UNSIGNED), 전화번호 문자형 설계, CAST/CONVERT 명시적 형 변환과 암시적 변환 함정 수정을 실습합니다.',
-        time: '약 25분',
-        href: './ch04-1-basic/',
-        linkText: '실습 시작',
-        active: true
+        typeLabel: '모델링 실습',
+        typeClass: 'type-model',
+        title: '1. 헬스케어 DB 스키마 설계 & 데이터 타입 튜닝 챌린지',
+        desc: '비효율적인 테이블 컬럼을 TINYINT UNSIGNED, CHAR, FLOAT, DATETIME, LONGBLOB 등 최적 형식으로 튜닝합니다.',
+        time: '약 15분',
+        href: './ch04-1-tuning/',
+        linkText: '실습 시작'
       },
       {
         chapter: 'CH 04-1',
-        title: '2. SQL 변수 · 동적 쿼리 · 대량 데이터 SQL 실습 (심화)',
+        typeLabel: 'SQL 실습',
+        typeClass: 'type-sql',
+        title: '2. 데이터 형식과 형 변환 SQL 실습 (초급 필수)',
+        desc: '정수형 최적화(UNSIGNED), 전화번호 문자형 설계, CAST/CONVERT 명시적 형 변환과 암시적 변환 함정 수정을 실습합니다.',
+        time: '약 25분',
+        href: './ch04-1-basic/',
+        linkText: '실습 시작'
+      },
+      {
+        chapter: 'CH 04-1',
+        typeLabel: 'SQL 실습',
+        typeClass: 'type-sql',
+        title: '3. SQL 변수 · 동적 쿼리 · 대량 데이터 SQL 실습 (심화)',
         desc: '@사용자 변수 활용, PREPARE ~ EXECUTE 동적 LIMIT 쿼리, 대량 데이터 적재 패턴을 심화 학습합니다.',
         time: '약 20분',
         href: './ch04-1-advanced/',
-        linkText: '실습 시작',
-        active: true
+        linkText: '실습 시작'
       },
 
-      // ================= CH 04-2 (신규) =================
+      // ================= CH 04-2 =================
       {
         chapter: 'CH 04-2',
+        typeLabel: '스피드 퀴즈',
+        typeClass: 'type-quiz',
+        quizId: 'ch04-2-visual',
         title: '1. 두 테이블을 묶는 조인 결과 예측 챌린지',
         desc: 'INNER · LEFT/RIGHT OUTER · CROSS · SELF JOIN 실행 시 살아남는 행 수와 NULL 위치를 예측하는 워밍업 챌린지입니다.',
         time: '약 15분',
         href: './ch04-2-visual/',
-        linkText: '챌린지 시작',
-        active: true
+        linkText: '챌린지 시작'
       },
       {
         chapter: 'CH 04-2',
+        typeLabel: 'SQL 실습',
+        typeClass: 'type-sql',
         title: '2. 두 테이블을 묶는 조인 SQL 실습 (초급 필수)',
         desc: '기본 INNER JOIN과 테이블 별칭, 중복 열 오류 해결, LEFT OUTER JOIN을 활용한 미구매 회원(IS NULL) 추출을 13단계로 익힙니다.',
         time: '약 30분',
         href: './ch04-2-basic/',
-        linkText: '실습 시작',
-        active: true
+        linkText: '실습 시작'
       },
       {
         chapter: 'CH 04-2',
+        typeLabel: 'SQL 실습',
+        typeClass: 'type-sql',
         title: '3. 다중 조인 · 집계 결합 · 자체 조인 SQL 실습 (심화)',
         desc: '3개 테이블 연속 다중 조인, LEFT OUTER JOIN + GROUP BY 0건 포함 집계, 조직도 자체 조인(SELF JOIN)을 완성합니다.',
         time: '약 25분',
         href: './ch04-2-advanced/',
-        linkText: '실습 시작',
-        active: true
+        linkText: '실습 시작'
       }
     ];
 
     const listEl = document.getElementById('syllabusList');
-    listEl.innerHTML = curriculumItems.map(item => `
-      <div class="syllabus-row ${item.active ? 'is-active' : ''} py-5 px-2 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-baseline">
-        <div class="sm:col-span-2 font-mono text-sm font-bold ${item.active ? 'text-[#0052CC]' : 'text-[#9CA3AF]'} tabular-nums">
-          ${item.chapter}
+    listEl.innerHTML = curriculumItems.map((item, idx) => `
+      <div class="syllabus-row py-5 px-2 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-baseline">
+        <div class="sm:col-span-2 flex sm:flex-col items-start gap-1.5">
+          <span class="font-mono text-sm font-bold text-[#0052CC] tabular-nums">${item.chapter}</span>
+          <span class="type-pill ${item.typeClass} ${item.quizId ? 'quiz-trigger' : ''}"
+                ${item.quizId ? `onclick="handleBadgeClick('${item.quizId}', '${item.title}')" title="관리자용: 3회 연속 클릭 시 순위 초기화"` : ''}>
+            ${item.typeLabel}
+          </span>
         </div>
         <div class="sm:col-span-7">
-          ${item.active
-            ? `<a href="${item.href}" class="text-lg font-bold text-[#111827] hover:text-[#0052CC] transition-colors">${item.title}</a>`
-            : `<span class="text-lg font-bold text-[#6B7280]">${item.title}</span>`
-          }
-          <p class="text-[0.95rem] ${item.active ? 'text-[#4B5563]' : 'text-[#9CA3AF]'} mt-1">
+          <a href="${item.href}" class="text-lg font-bold text-[#111827] hover:text-[#0052CC] transition-colors">
+            ${item.title}
+          </a>
+          <p class="text-[0.95rem] text-[#4B5563] mt-1">
             ${item.desc}
           </p>
         </div>
-        <div class="sm:col-span-1 text-sm ${item.active ? 'text-[#4B5563]' : 'text-[#9CA3AF]'} sm:text-right tabular-nums mt-1 sm:mt-0 whitespace-nowrap">
+        <div class="sm:col-span-1 text-sm text-[#4B5563] sm:text-right tabular-nums mt-1 sm:mt-0 whitespace-nowrap">
           ${item.time}
         </div>
         <div class="sm:col-span-2 sm:text-right mt-2 sm:mt-0">
-          ${item.active
-            ? `<a href="${item.href}" class="syllabus-link text-base"><span>${item.linkText}</span><span aria-hidden="true">&rarr;</span></a>`
-            : `<span class="text-sm font-medium text-[#9CA3AF]">준비 중</span>`
-          }
+          <a href="${item.href}" class="syllabus-link text-base">
+            <span>${item.linkText}</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
         </div>
       </div>
     `).join('');
+
+    // 이스터에그 관리자 PIN 순위 초기화 로직
+    let clickTracker = { id: null, count: 0, timer: null };
+    let selectedQuizId = null;
+
+    function handleBadgeClick(quizId, title) {
+      if (clickTracker.id !== quizId) {
+        clickTracker.id = quizId;
+        clickTracker.count = 0;
+      }
+      clickTracker.count++;
+      clearTimeout(clickTracker.timer);
+      clickTracker.timer = setTimeout(() => { clickTracker.count = 0; }, 1200);
+
+      if (clickTracker.count >= 3) {
+        clickTracker.count = 0;
+        selectedQuizId = quizId;
+        document.getElementById('adminTargetTitle').textContent = `${title} (${quizId})`;
+        document.getElementById('adminPinInput').value = '';
+        document.getElementById('adminStatusMsg').textContent = '';
+        document.getElementById('adminModal').classList.remove('hidden');
+        document.getElementById('adminPinInput').focus();
+      }
+    }
+
+    function closeAdminModal() {
+      document.getElementById('adminModal').classList.add('hidden');
+      selectedQuizId = null;
+    }
+
+    async function executeResetRanking() {
+      const pin = document.getElementById('adminPinInput').value.trim();
+      const msgEl = document.getElementById('adminStatusMsg');
+
+      if (pin !== ADMIN_PIN) {
+        msgEl.textContent = '관리자 PIN 번호가 일치하지 않습니다.';
+        return;
+      }
+
+      if (!supabaseClient) {
+        msgEl.textContent = 'Supabase 연결 설정(supabase-config.js)을 확인해 주세요.';
+        return;
+      }
+
+      if (!confirm(`정말 [${selectedQuizId}]의 모든 순위 데이터를 삭제하시겠습니까?`)) return;
+
+      const { error } = await supabaseClient
+        .from(TABLE_NAME)
+        .delete()
+        .eq('chapter_id', selectedQuizId);
+
+      if (error) {
+        msgEl.textContent = '초기화 실패: ' + error.message;
+      } else {
+        alert('순위 데이터가 정상적으로 초기화되었습니다.');
+        closeAdminModal();
+      }
+    }
   </script>
 
 </body>

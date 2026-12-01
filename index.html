@@ -47,34 +47,44 @@
       cursor: pointer;
     }
 
-    .syllabus-link {
+    /* 2단 그리드 카드 스타일 */
+    .grid-card {
+      border: 1px solid #CBD5E1;
+      border-top: 3px solid #1E293B;
+      background-color: #FFFFFF;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .grid-card:hover {
+      background-color: #F8FAFC;
+      border-color: #94A3B8;
+      border-top-color: #0052CC;
+    }
+
+    .card-link {
       color: #0052CC;
       font-weight: 700;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      white-space: nowrap;
+      font-size: 15px;
     }
 
-    .syllabus-link:hover {
+    .card-link:hover {
       color: #003E99;
       text-decoration: underline;
       text-underline-offset: 4px;
-    }
-
-    .syllabus-row {
-      transition: background-color 0.12s ease;
-    }
-
-    .syllabus-row:hover {
-      background-color: #F9FAFB;
     }
   </style>
 </head>
 <body class="bg-white text-[#111827] min-h-screen flex flex-col">
 
-  <div class="max-w-[1040px] w-full mx-auto px-5 sm:px-8 pt-12 pb-16 flex-1">
+  <div class="max-w-[1080px] w-full mx-auto px-5 sm:px-8 pt-12 pb-16 flex-1">
 
     <!-- 상단 강의 헤더 -->
     <header class="pb-8 border-b-2 border-[#111827]">
@@ -99,19 +109,12 @@
       </div>
     </header>
 
-    <!-- 실라버스 인덱스 테이블 영역 -->
-    <main class="mt-2">
-      <div class="hidden sm:grid sm:grid-cols-12 gap-4 py-3.5 px-2 border-b border-[#E5E7EB] text-xs font-bold uppercase tracking-wider text-[#6B7280]">
-        <div class="col-span-2">챕터 · 유형</div>
-        <div class="col-span-7">실습 주제 및 학습 내용</div>
-        <div class="col-span-1 text-right">소요시간</div>
-        <div class="col-span-2 text-right">실습 링크</div>
-      </div>
-
-      <div id="syllabusList" class="divide-y divide-[#E5E7EB] border-b border-[#E5E7EB]"></div>
+    <!-- 2단 그리드 카드 리스트 영역 -->
+    <main class="mt-8">
+      <div id="syllabusGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
     </main>
 
-    <footer class="mt-10 text-sm text-[#6B7280]">
+    <footer class="mt-12 pt-6 border-t border-[#E5E7EB] text-sm text-[#6B7280]">
       모든 SQL 실습 페이지의 작성 내용은 브라우저에 자동 저장되며, 스피드 퀴즈 점수는 실시간 명예의 전당에 기록됩니다.
     </footer>
 
@@ -343,34 +346,37 @@
       }
     ];
 
-    const listEl = document.getElementById('syllabusList');
-    listEl.innerHTML = curriculumItems.map((item, idx) => `
-      <div class="syllabus-row py-5 px-2 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4 items-baseline">
-        <div class="sm:col-span-2 flex sm:flex-col items-start gap-1.5">
-          <span class="font-mono text-sm font-bold text-[#0052CC] tabular-nums">${item.chapter}</span>
-          <span class="type-pill ${item.typeClass} ${item.quizId ? 'quiz-trigger' : ''}"
-                ${item.quizId ? `onclick="handleBadgeClick('${item.quizId}', '${item.title}')" title="관리자용: 3회 연속 클릭 시 순위 초기화"` : ''}>
-            ${item.typeLabel}
-          </span>
-        </div>
-        <div class="sm:col-span-7">
-          <a href="${item.href}" class="text-lg font-bold text-[#111827] hover:text-[#0052CC] transition-colors">
-            ${item.title}
-          </a>
-          <p class="text-[0.95rem] text-[#4B5563] mt-1">
+    const gridEl = document.getElementById('syllabusGrid');
+    gridEl.innerHTML = curriculumItems.map(item => `
+      <article class="grid-card">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-sm font-bold text-[#0052CC] tabular-nums">${item.chapter}</span>
+              <span class="type-pill ${item.typeClass} ${item.quizId ? 'quiz-trigger' : ''}"
+                    ${item.quizId ? `onclick="handleBadgeClick('${item.quizId}', '${item.title}')" title="관리자용: 3회 연속 클릭 시 순위 초기화"` : ''}>
+                ${item.typeLabel}
+              </span>
+            </div>
+            <span class="text-xs font-semibold text-[#6B7280] tabular-nums">${item.time}</span>
+          </div>
+
+          <h2 class="text-lg font-bold text-[#111827] leading-snug mb-2">
+            <a href="${item.href}" class="hover:text-[#0052CC] transition-colors">${item.title}</a>
+          </h2>
+
+          <p class="text-[0.92rem] text-[#4B5563] leading-relaxed">
             ${item.desc}
           </p>
         </div>
-        <div class="sm:col-span-1 text-sm text-[#4B5563] sm:text-right tabular-nums mt-1 sm:mt-0 whitespace-nowrap">
-          ${item.time}
-        </div>
-        <div class="sm:col-span-2 sm:text-right mt-2 sm:mt-0">
-          <a href="${item.href}" class="syllabus-link text-base">
+
+        <div class="mt-4 pt-3 border-t border-[#E5E7EB] flex justify-end">
+          <a href="${item.href}" class="card-link">
             <span>${item.linkText}</span>
             <span aria-hidden="true">&rarr;</span>
           </a>
         </div>
-      </div>
+      </article>
     `).join('');
 
     // 이스터에그 관리자 PIN 순위 초기화 로직

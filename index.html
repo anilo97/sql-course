@@ -743,7 +743,9 @@
       }
     ];
 
-    let activeFilter = 'ALL';
+    // 1) 페이지 로드 시 이전에 선택해 둔 필터가 있으면 복원, 없으면 'ALL'
+    const FILTER_STORAGE_KEY = 'sql_archive_active_filter';
+    let activeFilter = sessionStorage.getItem(FILTER_STORAGE_KEY) || 'ALL';
     let selectedQuizId = null;
     let selectedTitle = '';
 
@@ -769,9 +771,11 @@
 
     function setFilter(groupId) {
       activeFilter = groupId;
+      sessionStorage.setItem(FILTER_STORAGE_KEY, groupId); // 선택한 필터 기억
       renderFilterBar();
       renderChapters();
     }
+    
 
     function buildCardHtml(item) {
       if (!item.active) {

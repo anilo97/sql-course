@@ -3,181 +3,49 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SQL 프로그래밍 코드 흐름 추적 챌린지</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <title>CH 04-3 SQL 프로그래밍 코드 흐름 추적 챌린지</title>
+  <link rel="stylesheet" href="../assets/css/common.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../supabase-config.js" onerror="console.log('로컬 모드로 실행됩니다.')"></script>
-  <script src="../assets/js/supabase-service.js" onerror="console.log('로컬 모드로 실행됩니다.')"></script>
+  <script src="../supabase-config.js"></script>
+  <script src="../assets/js/supabase-service.js"></script>
   <style>
-    :root {
-      --bg-page: #FFFFFF;
-      --bg-subtle: #F8FAFC;
-      --bg-code: #0F172A;
-      --text-main: #0F172A;
-      --text-sub: #334155;
-      --text-muted: #64748B;
-      --border-light: #CBD5E1;
-      --border-dark: #1E293B;
-      --primary: #1D4ED8;
-      --primary-hover: #1E40AF;
-      --success: #15803D;
-      --success-bg: #F0FDF4;
-      --danger: #B91C1C;
-      --danger-bg: #FEF2F2;
-      --amber: #92400E;
-      --amber-bg: #FEF3C7;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 16.5px;
-      line-height: 1.65;
-      color: var(--text-main);
-      background-color: var(--bg-page);
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* 공통 상단 네비게이션 */
-    .top-nav {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background-color: #FFFFFF;
-      border-bottom: 1px solid var(--border-light);
-    }
-
-    .nav-inner {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 12px 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .nav-left {
+    .hud-bar {
       display: flex;
       align-items: center;
-      gap: 14px;
-    }
-
-    .back-link {
-      color: var(--primary);
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 14.5px;
-    }
-
-    .back-link:hover { text-decoration: underline; }
-
-    .mode-badge {
-      background-color: var(--amber-bg);
-      color: var(--amber);
-      font-family: 'Consolas', monospace;
-      font-size: 13.5px;
-      font-weight: 700;
-      padding: 2px 8px;
-    }
-
-    .nav-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .hud-pill {
+      gap: 16px;
       font-family: 'Consolas', 'Noto Sans KR', monospace;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 700;
+    }
+
+    .hud-stage { color: var(--text-sub); }
+    .hud-score { color: var(--primary); }
+    .hud-timer {
       background-color: #EFF6FF;
       border: 1px solid #BFDBFE;
       color: var(--primary);
-      padding: 4px 12px;
+      padding: 2px 10px;
     }
 
-    .btn {
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 700;
-      padding: 8px 16px;
-      border: 1px solid var(--border-dark);
-      background-color: #FFFFFF;
-      color: var(--text-main);
-      cursor: pointer;
-    }
-
-    .btn:hover:not(:disabled) { background-color: #F1F5F9; }
-
-    .btn-primary {
-      background-color: var(--primary);
-      border-color: var(--primary);
-      color: #FFFFFF;
-    }
-
-    .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
-
-    .page-container {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 32px 24px 80px;
-    }
-
-    .doc-header { margin-bottom: 20px; }
-
-    .doc-title {
-      font-size: 24px;
-      font-weight: 700;
-      margin-bottom: 10px;
-      letter-spacing: -0.02em;
-    }
-
-    .help-callout {
-      background-color: var(--bg-subtle);
-      border: 1px solid var(--border-light);
-      border-left: 4px solid var(--primary);
-      padding: 14px 18px;
-      font-size: 15px;
-      color: var(--text-sub);
-    }
-
-    /* 플레이어 시작 바 */
-    .player-bar {
-      background-color: var(--bg-subtle);
-      border: 1px solid var(--border-light);
-      padding: 14px 18px;
-      margin-bottom: 24px;
+    .start-panel {
       display: flex;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
-    }
-
-    .player-bar label {
-      font-weight: 700;
-      font-size: 15px;
-    }
-
-    .player-bar input {
-      font-family: inherit;
-      font-size: 15px;
-      padding: 7px 12px;
+      background-color: var(--bg-subtle);
       border: 1px solid var(--border-light);
-      width: 180px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
     }
 
-    /* 스테이지 카드 */
+    .start-panel label { font-weight: 700; font-size: 15.5px; }
+    .start-panel input { width: 220px; }
+
     .stage-card {
-      border: 1px solid var(--border-light);
-      border-top: 3px solid var(--border-dark);
+      border: 2px solid var(--border-dark);
       background-color: #FFFFFF;
       padding: 22px 24px;
+      margin-bottom: 32px;
     }
 
     .stage-meta {
@@ -285,39 +153,47 @@
       justify-content: flex-end;
     }
 
-    /* 결과 및 랭킹 */
-    .result-box {
+    .gameover-panel {
       display: none;
-      border: 1px solid var(--border-light);
-      border-top: 3px solid var(--primary);
-      padding: 28px 24px;
-      background-color: #FFFFFF;
+      border: 2px solid var(--border-dark);
+      background-color: var(--bg-subtle);
+      padding: 24px;
+      margin-bottom: 32px;
     }
 
-    .result-header {
-      text-align: center;
-      padding-bottom: 20px;
-      border-bottom: 1px solid var(--border-light);
-      margin-bottom: 20px;
-    }
+    .gameover-panel.show { display: block; }
 
-    .result-score {
-      font-size: 32px;
+    .gameover-title {
+      font-size: 22px;
       font-weight: 700;
-      color: var(--primary);
-      margin: 8px 0;
+      margin-bottom: 8px;
     }
+
+    .leaderboard-section {
+      border-top: 2px solid var(--border-dark);
+      padding-top: 24px;
+    }
+
+    .lb-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .lb-title { font-size: 19px; font-weight: 700; }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 10px;
+      font-size: 14.5px;
     }
 
     th, td {
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border-light);
-      font-size: 14.5px;
+      border: 1px solid var(--border-light);
+      padding: 8px 12px;
       text-align: left;
     }
 
@@ -333,12 +209,12 @@
     <div class="nav-inner">
       <div class="nav-left">
         <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
-        <span class="mode-badge">FLOW CHALLENGE</span>
+        <span class="chapter-badge">CH 04-3 GAME</span>
       </div>
-      <div class="nav-actions">
-        <span class="hud-pill" id="hudStage">진행: 0 / 10</span>
-        <span class="hud-pill" id="hudScore">0 PTS</span>
-        <span class="hud-pill" id="hudTime">00:00</span>
+      <div class="hud-bar">
+        <span class="hud-stage" id="hudStage">진행: 0 / 10</span>
+        <span class="hud-score" id="hudScore">0 PTS</span>
+        <span class="hud-timer" id="hudTime">00:00</span>
       </div>
     </div>
   </nav>
@@ -351,16 +227,16 @@
       </div>
     </header>
 
-    <div class="player-bar">
+    <div class="start-panel" id="startPanel">
       <label for="nickname">플레이어 이름</label>
-      <input type="text" id="nickname" placeholder="예: 홍길동" maxlength="12" />
+      <input type="text" id="nickname" placeholder="예: 홍길동" maxlength="12" onkeydown="if(event.key==='Enter') startGame()" />
       <button type="button" class="btn btn-primary" onclick="startGame()">게임 시작 (총 10스테이지)</button>
     </div>
 
     <section class="stage-card" id="gameArea">
       <div class="stage-meta">
         <span class="level-tag" id="levelTag">기초 워밍업</span>
-        <span class="stage-num" id="stageNum">STAGE 1</span>
+        <span class="stage-num" id="stageNum">STAGE 1 / 10</span>
       </div>
       <div class="question-text" id="questionText">상단의 [게임 시작] 버튼을 눌러 도전을 시작하세요!</div>
       <pre class="code-box" id="codeBox">-- 아래에 IF, CASE, WHILE 코드가 표시됩니다.
@@ -374,26 +250,39 @@
       </div>
     </section>
 
-    <section class="result-box" id="resultArea">
-      <div class="result-header">
-        <h2>모든 스테이지 완료!</h2>
-        <div class="result-score" id="finalScore">0점</div>
-        <p id="finalSummary" style="color: var(--text-sub); margin-bottom: 14px;"></p>
-        <button type="button" class="btn btn-primary" onclick="startGame()">다시 도전하기 (문제 섞기)</button>
+    <section class="gameover-panel" id="gameoverPanel">
+      <div class="gameover-title" id="gameoverTitle"></div>
+      <p id="gameoverDesc" style="margin-bottom: 12px; font-size: 16px;"></p>
+      <p id="dbSaveStatus" style="font-size: 14.5px; color: var(--text-sub); margin-bottom: 16px;"></p>
+      <button type="button" class="btn btn-primary" onclick="location.reload()">처음부터 다시 도전하기</button>
+    </section>
+
+    <section class="leaderboard-section">
+      <div class="lb-header">
+        <h2 class="lb-title">실시간 명예의 전당 (TOP 15)</h2>
+        <button type="button" class="btn btn-sm" onclick="loadLeaderboard()">새로고침</button>
       </div>
-      <h3 style="font-size: 17px; margin-bottom: 8px;">실시간 Top 10 순위표</h3>
+
       <table>
         <thead>
-          <tr><th>순위</th><th>이름</th><th>점수</th><th>소요 시간</th></tr>
+          <tr>
+            <th style="width: 70px;">순위</th>
+            <th>이름</th>
+            <th style="width: 130px;">최종 점수</th>
+            <th style="width: 120px;">정답 수</th>
+            <th style="width: 120px;">소요 시간</th>
+          </tr>
         </thead>
-        <tbody id="rankingBody">
-          <tr><td colspan="4">기록을 불러오는 중입니다...</td></tr>
+        <tbody id="leaderboardBody">
+          <tr><td colspan="5">순위 데이터를 불러오는 중...</td></tr>
         </tbody>
       </table>
     </section>
   </main>
 
   <script>
+    const CHAPTER_ID = 'ch04-3-flow';
+
     const QUESTIONS = [
       {
         level: "기초 · 변수 규칙",
@@ -527,9 +416,11 @@
       }
     ];
 
+    let playerName = "";
     let deck = [];
     let currentIdx = 0;
     let score = 0;
+    let correctCount = 0;
     let timer = null;
     let seconds = 0;
     let answered = false;
@@ -550,21 +441,33 @@
     }
 
     function startGame() {
+      const inputName = document.getElementById("nickname").value.trim();
+      if (!inputName) {
+        alert("플레이어 이름을 먼저 입력해 주세요.");
+        document.getElementById("nickname").focus();
+        return;
+      }
+      playerName = inputName;
+      document.getElementById("startPanel").style.display = "none";
+
       const basics = shuffle(QUESTIONS.slice(0, 7));
       const advs = shuffle(QUESTIONS.slice(7));
       deck = [...basics, ...advs];
 
       currentIdx = 0;
       score = 0;
+      correctCount = 0;
       seconds = 0;
       clearInterval(timer);
       document.getElementById("hudTime").textContent = "00:00";
-      timer = setInterval(() => {
-        seconds++;
-        document.getElementById("hudTime").textContent = formatTime(seconds);
-      }, 1000);
 
-      document.getElementById("resultArea").style.display = "none";
+      const startTime = Date.now();
+      timer = setInterval(() => {
+        seconds = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById("hudTime").textContent = formatTime(seconds);
+      }, 250);
+
+      document.getElementById("gameoverPanel").classList.remove("show");
       document.getElementById("gameArea").style.display = "block";
       renderStage();
     }
@@ -575,10 +478,9 @@
       document.getElementById("hudStage").textContent = `진행: ${currentIdx + 1} / ${deck.length}`;
       document.getElementById("hudScore").textContent = `${score} PTS`;
       document.getElementById("levelTag").textContent = item.level;
-      document.getElementById("stageNum").textContent = `STAGE ${currentIdx + 1}`;
+      document.getElementById("stageNum").textContent = `STAGE ${currentIdx + 1} / ${deck.length}`;
       document.getElementById("questionText").textContent = item.q;
       document.getElementById("codeBox").textContent = item.code;
-
       document.getElementById("feedbackBox").style.display = "none";
 
       const indexedOpts = item.options.map((text, idx) => ({ text, isAnswer: idx === item.answer }));
@@ -608,17 +510,18 @@
       const fb = document.getElementById("feedbackBox");
       const msg = document.getElementById("feedbackMsg");
       if (isCorrect) {
-        score += 10;
+        correctCount++;
+        score += 100;
         document.getElementById("hudScore").textContent = `${score} PTS`;
         fb.className = "feedback-box ok";
-        msg.innerHTML = `<strong>정답입니다! (+10점)</strong><br>${deck[currentIdx].explain}`;
+        msg.innerHTML = `<strong>정답입니다! (+100 PTS)</strong><br>${deck[currentIdx].explain}`;
       } else {
         clickedBtn.classList.add("wrong");
         fb.className = "feedback-box no";
         msg.innerHTML = `<strong>아쉽습니다!</strong><br>${deck[currentIdx].explain}`;
       }
       document.getElementById("nextBtn").innerHTML =
-        currentIdx === deck.length - 1 ? "최종 결과 보기 &rarr;" : "다음 단계로 &rarr;";
+        currentIdx === deck.length - 1 ? "최종 결과 확인하기" : "다음 단계로 &rarr;";
       fb.style.display = "block";
     }
 
@@ -634,30 +537,69 @@
     async function finishGame() {
       clearInterval(timer);
       document.getElementById("gameArea").style.display = "none";
-      document.getElementById("resultArea").style.display = "block";
-      document.getElementById("finalScore").textContent = `${score}점 / 100점`;
-      document.getElementById("finalSummary").textContent =
-        `총 ${deck.length}문제 중 ${score / 10}문제를 맞혔으며, 소요 시간은 ${seconds}초입니다.`;
+      const panel = document.getElementById("gameoverPanel");
+      panel.classList.add("show");
 
-      const name = document.getElementById("nickname").value.trim() || "익명 교육생";
-      const tbody = document.getElementById("rankingBody");
+      document.getElementById("gameoverTitle").textContent =
+        `수고하셨습니다! ${playerName}님, 전 스테이지 완료!`;
+      document.getElementById("gameoverDesc").textContent =
+        `정답 수: ${correctCount} / ${deck.length} | 최종 점수: ${score} PTS | 소요 시간: ${seconds}초`;
 
-      if (window.SqlCourseDB && typeof window.SqlCourseDB.submitScore === "function") {
-        try {
-          await window.SqlCourseDB.submitScore("ch04-3-flow", name, score, seconds);
-          const list = await window.SqlCourseDB.getLeaderboard("ch04-3-flow");
-          if (list && list.length > 0) {
-            tbody.innerHTML = list.slice(0, 10).map((r, i) =>
-              `<tr><td>${i + 1}위</td><td>${r.student_name}</td><td>${r.score}점</td><td>${r.elapsed_seconds}초</td></tr>`
-            ).join("");
-            return;
-          }
-        } catch (e) {
-          console.log("순위표 연동 생략:", e);
-        }
-      }
-      tbody.innerHTML = `<tr><td>1위</td><td>${name} (현재 기록)</td><td>${score}점</td><td>${seconds}초</td></tr>`;
+      const res = await window.SqlCourseDB.submitScore({
+        chapterId: CHAPTER_ID,
+        nickname: playerName,
+        score: score,
+        totalQuestions: correctCount,
+        elapsedSec: seconds
+      });
+
+      document.getElementById("dbSaveStatus").textContent = res.ok
+        ? "명예의 전당 순위표에 최종 점수가 등록되었습니다."
+        : "순위표 기록 저장 중 안내: " + res.error;
+
+      loadLeaderboard();
     }
+
+    async function loadLeaderboard() {
+      const tbody = document.getElementById("leaderboardBody");
+      const res = await window.SqlCourseDB.fetchLeaderboard({
+        chapterId: CHAPTER_ID,
+        limit: 15,
+        sortBy: "score"
+      });
+
+      if (res.noConfig) {
+        tbody.innerHTML = '<tr><td colspan="5">루트 폴더의 supabase-config.js 설정을 확인해 주세요.</td></tr>';
+        return;
+      }
+
+      if (!res.ok) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:#B91C1C;">DB 오류: ${res.error}</td></tr>`;
+        return;
+      }
+
+      if (res.data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5">아직 등록된 기록이 없습니다. 첫 번째 도전자가 되어 보세요!</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = res.data.map((row, idx) => {
+        const sec = Math.floor(Number(row.elapsed_sec));
+        const m = String(Math.floor(sec / 60)).padStart(2, "0");
+        const s = String(sec % 60).padStart(2, "0");
+        return `
+          <tr>
+            <td><strong>${idx + 1}위</strong></td>
+            <td>${window.SqlCourseDB.escapeHtml(row.nickname)}</td>
+            <td><strong>${row.score} PTS</strong></td>
+            <td>${row.total_questions} / 10</td>
+            <td>${m}:${s}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    loadLeaderboard();
   </script>
 </body>
 </html>

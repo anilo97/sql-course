@@ -3,341 +3,483 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>[심화] 조건 분기 · 반복 제어 · 동적 SQL 실습</title>
+  <title>3. 조건 분기 · 반복 제어 · 동적 SQL 실습 (심화)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #ffffff;
-      --surface: #f8fafc;
-      --border: #e2e8f0;
-      --text-main: #0f172a;
-      --text-sub: #475569;
-      --blue: #1d4ed8;
-      --blue-bg: #dbeafe;
-      --green: #047857;
-      --green-bg: #d1fae5;
-      --red: #b91c1c;
-      --red-bg: #fee2e2;
+      --bg-page: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --bg-code: #0F172A;
+      --text-main: #0F172A;
+      --text-sub: #334155;
+      --text-muted: #64748B;
+      --border-light: #CBD5E1;
+      --border-dark: #1E293B;
+      --primary: #1D4ED8;
+      --primary-hover: #1E40AF;
+      --success: #15803D;
+      --success-bg: #F0FDF4;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --amber: #B45309;
+      --amber-bg: #FFFBEB;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: 'Noto Sans KR', sans-serif;
-      font-size: 16px;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16.5px;
       line-height: 1.65;
       color: var(--text-main);
-      background: var(--bg);
-      padding-bottom: 80px;
+      background-color: var(--bg-page);
+      -webkit-font-smoothing: antialiased;
     }
-    .container { max-width: 960px; margin: 0 auto; padding: 28px 20px; }
-    header {
-      border-bottom: 2px solid var(--text-main);
-      padding-bottom: 18px;
-      margin-bottom: 20px;
+
+    /* 공통 상단 네비게이션 */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: #FFFFFF;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 24px;
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
+      align-items: center;
       flex-wrap: wrap;
       gap: 12px;
     }
-    .badge {
-      display: inline-block;
-      background: var(--blue-bg);
-      color: var(--blue);
-      font-weight: 700;
-      font-size: 13px;
-      padding: 4px 10px;
-      border-radius: 6px;
-      margin-bottom: 8px;
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
-    h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
-    .subtitle { color: var(--text-sub); font-size: 15px; margin-top: 4px; }
-    .home-link {
+
+    .back-link {
+      color: var(--primary);
       text-decoration: none;
-      color: var(--text-sub);
-      font-size: 14px;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      padding: 7px 14px;
-      border-radius: 8px;
-    }
-    .sticky-bar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(6px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 0;
-      margin-bottom: 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .progress-info { font-weight: 700; font-size: 15px; }
-    .progress-info span { color: var(--blue); }
-    .step-card {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px 22px;
-      margin-bottom: 20px;
-      background: #fff;
-    }
-    .step-card.passed { border-color: #6ee7b7; background: #fafffd; }
-    .step-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      gap: 10px;
-    }
-    .step-title { font-weight: 700; font-size: 17px; }
-    .status-pill {
-      font-size: 13px;
       font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: #f1f5f9;
-      color: var(--text-sub);
-      white-space: nowrap;
-    }
-    .status-pill.done { background: var(--green-bg); color: var(--green); }
-    .step-desc { font-size: 15px; color: var(--text-sub); margin-bottom: 12px; }
-    textarea.sql-input {
-      width: 100%;
-      min-height: 150px;
-      font-family: 'JetBrains Mono', monospace;
       font-size: 14.5px;
-      line-height: 1.55;
-      padding: 12px 14px;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 8px;
-      resize: vertical;
-      background: #fcfdfe;
     }
-    textarea.sql-input:focus { outline: none; border-color: var(--blue); background: #fff; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .btn {
-      padding: 7px 14px;
-      border-radius: 7px;
+
+    .back-link:hover { text-decoration: underline; }
+
+    .mode-badge {
+      background-color: #E0E7FF;
+      color: #3730A3;
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .progress-pill {
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
       font-size: 14px;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      background: #fff;
-      cursor: pointer;
-      font-family: inherit;
+      font-weight: 700;
+      background-color: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: var(--primary);
+      padding: 4px 12px;
     }
-    .btn-check { background: var(--blue); color: #fff; border-color: var(--blue); }
-    .btn-ans:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-ans:not(:disabled) { border-color: #f59e0b; color: #b45309; background: #fffbeb; }
-    .msg-box {
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border: 1px solid var(--border-dark);
+      background-color: #FFFFFF;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) { background-color: #F1F5F9; }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      border-color: var(--border-light);
+      color: var(--text-muted);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+
+    .page-container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 24px 90px;
+    }
+
+    .doc-header { margin-bottom: 24px; }
+
+    .doc-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .help-callout {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--primary);
+      padding: 14px 18px;
+      font-size: 15px;
+      color: var(--text-sub);
+    }
+
+    .mission-card {
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--border-dark);
+      background-color: #FFFFFF;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+
+    .mission-card.solved {
+      border-left-color: var(--success);
+      background-color: #FAFFFC;
+    }
+
+    .mission-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .step-label {
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .mission-card.solved .step-label { color: var(--success); }
+
+    .mission-desc {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      word-break: keep-all;
+    }
+
+    .mission-desc code {
+      background-color: #E2E8F0;
+      padding: 1px 6px;
+      font-family: 'Consolas', monospace;
+      font-size: 14.5px;
+    }
+
+    .sql-editor {
+      width: 100%;
+      min-height: 140px;
+      background-color: var(--bg-code);
+      color: #F8FAFC;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 15px;
+      line-height: 1.5;
+      padding: 12px 14px;
+      border: 1px solid var(--border-dark);
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+
+    .sql-editor:focus { outline: 2px solid var(--primary); }
+
+    .card-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tool-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      font-size: 13.5px;
+      padding: 6px 12px;
+    }
+
+    .feedback-box {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    .feedback-box.show { display: block; }
+    .feedback-box.ok {
+      background-color: var(--success-bg);
+      border: 1px solid #86EFAC;
+      color: var(--success);
+    }
+    .feedback-box.err {
+      background-color: var(--danger-bg);
+      border: 1px solid #FCA5A5;
+      color: var(--danger);
+    }
+
+    .hint-box, .solution-box {
+      display: none;
       margin-top: 10px;
       padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 14px;
-      display: none;
+      font-size: 14.5px;
     }
-    .msg-box.ok { background: var(--green-bg); color: var(--green); font-weight: 600; }
-    .msg-box.err { background: var(--red-bg); color: var(--red); }
-    .msg-box.hint { background: #eff6ff; color: #1e40af; }
-    .msg-box.ans { background: #f8fafc; border: 1px solid var(--border); color: var(--text-main); }
-    .msg-box pre { font-family: 'JetBrains Mono', monospace; font-size: 13.5px; margin-top: 6px; white-space: pre-wrap; }
+
+    .hint-box.show {
+      display: block;
+      background-color: var(--amber-bg);
+      border: 1px solid #FDE68A;
+      color: var(--amber);
+    }
+
+    .solution-box.show {
+      display: block;
+      background-color: #F1F5F9;
+      border: 1px solid var(--border-light);
+      font-family: 'Consolas', monospace;
+      color: var(--text-main);
+      white-space: pre-wrap;
+    }
   </style>
 </head>
 <body>
-<div class="container">
-  <header>
-    <div>
-      <span class="badge">SQL 실습 · 심화 응용</span>
-      <h1>[심화] 조건 분기 · 반복 제어 · 동적 SQL 실습</h1>
-      <p class="subtitle">날짜 경과일 판별, 외부 조인과 CASE를 결합한 고객 등급 분류, ITERATE·LEAVE 반복 제어, 동적 로그 적재를 구현합니다.</p>
+
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="mode-badge">SQL 실습 · 심화</span>
+      </div>
+      <div class="nav-actions">
+        <span class="progress-pill" id="progressPill">완료: 0 / 6</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
     </div>
-    <a href="../index.html" class="home-link">← 목록으로 돌아가기</a>
-  </header>
+  </nav>
 
-  <div class="sticky-bar">
-    <div class="progress-info">완료 현황: <span id="doneCount">0</span> / <span id="totalCount">6</span> 단계 통과</div>
-    <button class="btn" onclick="resetAll()">전체 초기화</button>
-  </div>
+  <main class="page-container">
+    <header class="doc-header">
+      <h1 class="doc-title">3. 조건 분기 · 반복 제어 · 동적 SQL 실습 (심화)</h1>
+      <div class="help-callout">
+        날짜 경과일 판별(<code>DATEDIFF</code>), 외부 조인과 <code>CASE</code>를 결합한 고객 등급 분류, <code>ITERATE</code> · <code>LEAVE</code> 반복 제어, 동적 로그 적재를 구현해 보세요. <strong>2회 이상 시도(오답)</strong>하면 <strong>[정답 보기]</strong> 버튼이 열립니다.
+      </div>
+    </header>
 
-  <div id="quizContainer"></div>
-</div>
+    <div id="worksheetContainer"></div>
+  </main>
 
-<script>
-  const STEPS = [
-    {
-      title: "STEP 01. DATEDIFF()와 IF ~ ELSE로 회원 경과일 판별하기",
-      desc: "<code>member</code> 테이블에서 아이디가 <code>'MOM'</code>인 회원의 <code>birth_date</code>를 <code>birthDate</code> 변수에 저장한 뒤, 오늘 날짜(<code>CURRENT_DATE()</code>)와의 차이(<code>DATEDIFF</code>)를 365로 나눈 값이 <code>25</code> 이상이면 <code>SELECT '성인';</code>, 아니면 <code>SELECT '미성년';</code>을 출력하는 <code>ageCheckProc</code> 프로시저를 완성하세요.",
-      starter: "DELIMITER $$\nCREATE PROCEDURE ageCheckProc()\nBEGIN\n    DECLARE birthDate DATE;\n    DECLARE curDate DATE;\n    DECLARE days INT;\n\n    -- 1. SELECT ~ INTO 로 birthDate 조회\n    -- 2. curDate, days 계산\n    -- 3. IF (days / 365) >= 25 THEN ... ELSE ... END IF;\nEND $$\nDELIMITER ;",
-      hint: "SELECT birth_date INTO birthDate FROM member WHERE mem_id = 'MOM'; 후 SET curDate = CURRENT_DATE(); SET days = DATEDIFF(curDate, birthDate); 를 작성하세요.",
-      answer: "DELIMITER $$\nCREATE PROCEDURE ageCheckProc()\nBEGIN\n    DECLARE birthDate DATE;\n    DECLARE curDate DATE;\n    DECLARE days INT;\n\n    SELECT birth_date INTO birthDate FROM member WHERE mem_id = 'MOM';\n    SET curDate = CURRENT_DATE();\n    SET days = DATEDIFF(curDate, birthDate);\n\n    IF (days / 365) >= 25 THEN\n        SELECT '성인';\n    ELSE\n        SELECT '미성년';\n    END IF;\nEND $$\nDELIMITER ;",
-      validate: (sql) =>
-        /select\s+birth_date\s+into\s+birthdate\s+from\s+member/i.test(sql) &&
-        /current_date\s*\(\s*\)/i.test(sql) &&
-        /datediff\s*\(\s*curdate\s*,\s*birthdate\s*\)/i.test(sql) &&
-        /if\s*\(?\s*days\s*\/\s*365\s*\)?\s*>=\s*25\s*then[\s\S]*else[\s\S]*end\s+if\s*;/i.test(sql)
-    },
-    {
-      title: "STEP 02. ELSEIF를 활용한 다중 조건 분기 작성하기",
-      desc: "<code>painProc</code> 프로시저에서 환자의 통증 점수 <code>vas</code>(<code>INT</code>)가 <code>7</code> 이상이면 <code>SELECT '휴식 권장';</code>, <code>4</code> 이상이면 <code>SELECT '가벼운 스트레칭';</code>, 그 외에는 <code>SELECT '정상 재활';</code>을 출력하는 <code>IF ~ ELSEIF ~ ELSE ~ END IF;</code> 문을 작성하세요.",
-      starter: "DELIMITER $$\nCREATE PROCEDURE painProc()\nBEGIN\n    DECLARE vas INT DEFAULT 5;\n    -- IF ~ ELSEIF ~ ELSE ~ END IF; 작성\nEND $$\nDELIMITER ;",
-      hint: "MySQL에서는 띄어쓰기 없이 붙여 쓰는 'ELSEIF' 키워드를 사용합니다.",
-      answer: "DELIMITER $$\nCREATE PROCEDURE painProc()\nBEGIN\n    DECLARE vas INT DEFAULT 5;\n    IF vas >= 7 THEN\n        SELECT '휴식 권장';\n    ELSEIF vas >= 4 THEN\n        SELECT '가벼운 스트레칭';\n    ELSE\n        SELECT '정상 재활';\n    END IF;\nEND $$\nDELIMITER ;",
-      validate: (sql) =>
-        /if\s*\(?\s*vas\s*>=\s*7\s*\)?\s*then[\s\S]*elseif\s*\(?\s*vas\s*>=\s*4\s*\)?\s*then[\s\S]*else[\s\S]*end\s+if\s*;/i.test(sql)
-    },
-    {
-      title: "STEP 03. RIGHT OUTER JOIN + CASE 문으로 전체 회원 등급 분류하기",
-      desc: "<code>buy B</code>와 <code>member M</code>을 <code>RIGHT OUTER JOIN</code>으로 연결해 구매 이력이 없는 회원까지 모두 출력하되, 회원별(<code>GROUP BY M.mem_id</code>) 총 구매액 <code>SUM(price * amount)</code>이 <code>1500</code> 이상이면 <code>'최우수고객'</code>, <code>1000</code> 이상이면 <code>'우수고객'</code>, <code>1</code> 이상이면 <code>'일반고객'</code>, 그 외는 <code>'유령고객'</code>으로 분류하는 <code>SELECT</code> 문을 작성하세요.",
-      starter: "SELECT M.mem_id, M.mem_name, SUM(price * amount) \"총구매액\",\n       -- 여기에 CASE ~ END \"회원등급\" 작성\n  FROM buy B\n       RIGHT OUTER JOIN member M\n       ON B.mem_id = M.mem_id\n GROUP BY M.mem_id;",
-      hint: "CASE WHEN SUM(price * amount) >= 1500 THEN '최우수고객' ... ELSE '유령고객' END \"회원등급\" 형태로 작성합니다.",
-      answer: "SELECT M.mem_id, M.mem_name, SUM(price * amount) \"총구매액\",\n       CASE\n           WHEN SUM(price * amount) >= 1500 THEN '최우수고객'\n           WHEN SUM(price * amount) >= 1000 THEN '우수고객'\n           WHEN SUM(price * amount) >= 1 THEN '일반고객'\n           ELSE '유령고객'\n       END \"회원등급\"\n  FROM buy B\n       RIGHT OUTER JOIN member M\n       ON B.mem_id = M.mem_id\n GROUP BY M.mem_id;",
-      validate: (sql) =>
-        /case[\s\S]*when\s*\(?\s*sum\s*\(\s*price\s*\*\s*amount\s*\)\s*>=\s*1500\s*\)?\s*then\s+['"]최우수고객['"][\s\S]*when\s*\(?\s*sum\s*\(\s*price\s*\*\s*amount\s*\)\s*>=\s*1000\s*\)?\s*then\s+['"]우수고객['"][\s\S]*when\s*\(?\s*sum\s*\(\s*price\s*\*\s*amount\s*\)\s*>=\s*1\s*\)?\s*then\s+['"]일반고객['"][\s\S]*else\s+['"]유령고객['"][\s\S]*end/i.test(sql) &&
-        /right\s+outer\s+join\s+member/i.test(sql)
-    },
-    {
-      title: "STEP 04. ITERATE와 LEAVE로 반복 흐름 정밀 제어하기",
-      desc: "<code>myWhile:</code> 레이블을 붙인 <code>WHILE (i <= 100) DO</code> 반복문에서, <code>i</code>가 4의 배수(<code>i % 4 = 0</code>)면 <code>i</code>를 1 증가시키고 <code>ITERATE myWhile;</code>로 건너뛰며, 누적 합계 <code>hap</code>이 <code>1000</code>을 초과하면 <code>LEAVE myWhile;</code>로 즉시 종료하는 코드를 완성하세요.",
-      starter: "DELIMITER $$\nCREATE PROCEDURE loopCtrlProc()\nBEGIN\n    DECLARE i INT DEFAULT 1;\n    DECLARE hap INT DEFAULT 0;\n    myWhile:\n    WHILE (i <= 100) DO\n        -- 1) 4의 배수 건너뛰기 (ITERATE)\n        -- 2) hap 누적 및 1000 초과 시 탈출 (LEAVE)\n        SET i = i + 1;\n    END WHILE;\n    SELECT hap;\nEND $$\nDELIMITER ;",
-      hint: "IF (i % 4 = 0) THEN SET i = i + 1; ITERATE myWhile; END IF; 와 IF (hap > 1000) THEN LEAVE myWhile; END IF; 를 배치합니다.",
-      answer: "DELIMITER $$\nCREATE PROCEDURE loopCtrlProc()\nBEGIN\n    DECLARE i INT DEFAULT 1;\n    DECLARE hap INT DEFAULT 0;\n    myWhile:\n    WHILE (i <= 100) DO\n        IF (i % 4 = 0) THEN\n            SET i = i + 1;\n            ITERATE myWhile;\n        END IF;\n        SET hap = hap + i;\n        IF (hap > 1000) THEN\n            LEAVE myWhile;\n        END IF;\n        SET i = i + 1;\n    END WHILE;\n    SELECT hap;\nEND $$\nDELIMITER ;",
-      validate: (sql) =>
-        /mywhile\s*:/i.test(sql) &&
-        /i\s*%\s*4\s*=\s*0/i.test(sql) &&
-        /iterate\s+mywhile\s*;/i.test(sql) &&
-        /hap\s*>\s*1000/i.test(sql) &&
-        /leave\s+mywhile\s*;/i.test(sql)
-    },
-    {
-      title: "STEP 05. CURRENT_TIMESTAMP()와 동적 SQL로 출입 시각 기록하기",
-      desc: "현재 날짜와 시각(<code>CURRENT_TIMESTAMP()</code>)을 <code>@curDate</code> 변수에 저장한 뒤, <code>'INSERT INTO gate_table VALUES(NULL, ?)'</code>를 <code>gateQuery</code>로 준비하고 <code>USING @curDate</code>로 실행 후 해제하세요.",
-      starter: "SET @curDate = CURRENT_TIMESTAMP();\n-- 아래에 PREPARE, EXECUTE ~ USING, DEALLOCATE PREPARE 작성",
-      hint: "PREPARE gateQuery FROM 'INSERT INTO gate_table VALUES(NULL, ?)'; 후 EXECUTE gateQuery USING @curDate; 로 실행합니다.",
-      answer: "SET @curDate = CURRENT_TIMESTAMP();\nPREPARE gateQuery FROM 'INSERT INTO gate_table VALUES(NULL, ?)';\nEXECUTE gateQuery USING @curDate;\nDEALLOCATE PREPARE gateQuery;",
-      validate: (sql) =>
-        /set\s+@curdate\s*=\s*current_timestamp\s*\(\s*\)\s*;/i.test(sql) &&
-        /prepare\s+gatequery\s+from\s+['"]insert\s+into\s+gate_table\s+values\s*\(\s*null\s*,\s*\?\s*\)['"]\s*;/i.test(sql) &&
-        /execute\s+gatequery\s+using\s+@curdate\s*;/i.test(sql) &&
-        /deallocate\s+prepare\s+gatequery\s*;/i.test(sql)
-    },
-    {
-      title: "STEP 06. [종합] 헬스케어 환자별 평균 각도(ROM) 등급 판정 쿼리",
-      desc: "<code>rehab_log</code> 테이블에서 환자별(<code>GROUP BY patient_id</code>) 평균 관절 각도(<code>AVG(rom)</code>)가 <code>120</code> 이상이면 <code>'정상 회복'</code>, <code>90</code> 이상이면 <code>'재활 중'</code>, 그 외에는 <code>'집중 관리'</code>로 출력하는 <code>SELECT</code> 문을 작성하세요.",
-      starter: "SELECT patient_id, AVG(rom),\n       -- CASE ~ END \"회복상태\" 작성\n  FROM rehab_log\n GROUP BY patient_id;",
-      hint: "SELECT 문 내부이므로 CASE ~ WHEN AVG(rom) >= 120 THEN '정상 회복' ... ELSE '집중 관리' END \"회복상태\" 로 작성합니다.",
-      answer: "SELECT patient_id, AVG(rom),\n       CASE\n           WHEN AVG(rom) >= 120 THEN '정상 회복'\n           WHEN AVG(rom) >= 90 THEN '재활 중'\n           ELSE '집중 관리'\n       END \"회복상태\"\n  FROM rehab_log\n GROUP BY patient_id;",
-      validate: (sql) =>
-        /select\s+patient_id\s*,\s*avg\s*\(\s*rom\s*\)\s*,[\s\S]*case[\s\S]*when\s+avg\s*\(\s*rom\s*\)\s*>=\s*120\s+then\s+['"]정상 회복['"][\s\S]*when\s+avg\s*\(\s*rom\s*\)\s*>=\s*90\s+then\s+['"]재활 중['"][\s\S]*else\s+['"]집중 관리['"][\s\S]*end[\s\S]*from\s+rehab_log[\s\S]*group\s+by\s+patient_id/i.test(sql)
-    }
-  ];
+  <script>
+    const missions = [
+      {
+        step: "STEP 01 (DATEDIFF()와 IF ~ ELSE로 회원 경과일 판별)",
+        desc: "<code>member</code> 테이블에서 아이디가 <code>'MOM'</code>인 회원의 <code>birth_date</code>를 <code>birthDate</code> 변수에 저장한 뒤, 오늘 날짜(<code>CURRENT_DATE()</code>)와의 차이(<code>DATEDIFF</code>)를 365로 나눈 값이 <code>25</code> 이상이면 <code>SELECT '성인';</code>, 아니면 <code>SELECT '미성년';</code>을 출력하는 <code>ageCheckProc</code> 프로시저를 완성하세요.",
+        starter: "DELIMITER $$\nCREATE PROCEDURE ageCheckProc()\nBEGIN\n    DECLARE birthDate DATE;\n    DECLARE curDate DATE;\n    DECLARE days INT;\n\n    -- 1. SELECT ~ INTO 로 birthDate 조회\n    -- 2. curDate, days 계산\n    -- 3. IF (days / 365) >= 25 THEN ... ELSE ... END IF;\nEND $$\nDELIMITER ;",
+        hint: "SELECT birth_date INTO birthDate FROM member WHERE mem_id = 'MOM'; 후 SET curDate = CURRENT_DATE(); SET days = DATEDIFF(curDate, birthDate); 를 작성하세요.",
+        solution: "DELIMITER $$\nCREATE PROCEDURE ageCheckProc()\nBEGIN\n    DECLARE birthDate DATE;\n    DECLARE curDate DATE;\n    DECLARE days INT;\n\n    SELECT birth_date INTO birthDate FROM member WHERE mem_id = 'MOM';\n    SET curDate = CURRENT_DATE();\n    SET days = DATEDIFF(curDate, birthDate);\n\n    IF (days / 365) >= 25 THEN\n        SELECT '성인';\n    ELSE\n        SELECT '미성년';\n    END IF;\nEND $$\nDELIMITER ;",
+        validate: (sql) =>
+          /select\s+birth_date\s+into\s+birthdate\s+from\s+member/i.test(sql) &&
+          /current_date\s*\(\s*\)/i.test(sql) &&
+          /datediff\s*\(\s*curdate\s*,\s*birthdate\s*\)/i.test(sql) &&
+          /if\s*\(?\s*days\s*\/\s*365\s*\)?\s*>=\s*25\s*then[\s\S]*else[\s\S]*end\s+if\s*;/i.test(sql)
+      },
+      {
+        step: "STEP 02 (ELSEIF를 활용한 다중 조건 분기)",
+        desc: "<code>painProc</code> 프로시저에서 환자의 통증 점수 <code>vas</code>(<code>INT</code>)가 <code>7</code> 이상이면 <code>SELECT '휴식 권장';</code>, <code>4</code> 이상이면 <code>SELECT '가벼운 스트레칭';</code>, 그 외에는 <code>SELECT '정상 재활';</code>을 출력하는 <code>IF ~ ELSEIF ~ ELSE ~ END IF;</code> 문을 작성하세요.",
+        starter: "DELIMITER $$\nCREATE PROCEDURE painProc()\nBEGIN\n    DECLARE vas INT DEFAULT 5;\n    -- IF ~ ELSEIF ~ ELSE ~ END IF; 작성\nEND $$\nDELIMITER ;",
+        hint: "MySQL에서는 띄어쓰기 없이 붙여 쓰는 'ELSEIF' 키워드를 사용합니다.",
+        solution: "DELIMITER $$\nCREATE PROCEDURE painProc()\nBEGIN\n    DECLARE vas INT DEFAULT 5;\n    IF vas >= 7 THEN\n        SELECT '휴식 권장';\n    ELSEIF vas >= 4 THEN\n        SELECT '가벼운 스트레칭';\n    ELSE\n        SELECT '정상 재활';\n    END IF;\nEND $$\nDELIMITER ;",
+        validate: (sql) =>
+          /if\s*\(?\s*vas\s*>=\s*7\s*\)?\s*then[\s\S]*elseif\s*\(?\s*vas\s*>=\s*4\s*\)?\s*then[\s\S]*else[\s\S]*end\s+if\s*;/i.test(sql)
+      },
+      {
+        step: "STEP 03 (RIGHT OUTER JOIN + CASE 문으로 전체 회원 등급 분류)",
+        desc: "<code>buy B</code>와 <code>member M</code>을 <code>RIGHT OUTER JOIN</code>으로 연결해 구매 이력이 없는 회원까지 모두 출력하되, 회원별(<code>GROUP BY M.mem_id</code>) 총 구매액 <code>SUM(price * amount)</code>이 <code>1500</code> 이상이면 <code>'최우수고객'</code>, <code>1000</code> 이상이면 <code>'우수고객'</code>, <code>1</code> 이상이면 <code>'일반고객'</code>, 그 외는 <code>'유령고객'</code>으로 분류하는 <code>SELECT</code> 문을 작성하세요.",
+        starter: "SELECT M.mem_id, M.mem_name, SUM(price * amount) \"총구매액\",\n       -- 여기에 CASE ~ END \"회원등급\" 작성\n  FROM buy B\n       RIGHT OUTER JOIN member M\n       ON B.mem_id = M.mem_id\n GROUP BY M.mem_id;",
+        hint: "CASE WHEN SUM(price * amount) >= 1500 THEN '최우수고객' ... ELSE '유령고객' END \"회원등급\" 형태로 작성합니다.",
+        solution: "SELECT M.mem_id, M.mem_name, SUM(price * amount) \"총구매액\",\n       CASE\n           WHEN SUM(price * amount) >= 1500 THEN '최우수고객'\n           WHEN SUM(price * amount) >= 1000 THEN '우수고객'\n           WHEN SUM(price * amount) >= 1 THEN '일반고객'\n           ELSE '유령고객'\n       END \"회원등급\"\n  FROM buy B\n       RIGHT OUTER JOIN member M\n       ON B.mem_id = M.mem_id\n GROUP BY M.mem_id;",
+        validate: (sql) =>
+          /case[\s\S]*when\s*\(?\s*sum\s*\(\s*price\s*\*\s*amount\s*\)\s*>=\s*1500\s*\)?\s*then\s+['"]최우수고객['"][\s\S]*when\s*\(?\s*sum\s*\(\s*price\s*\*\s*amount\s*\)\s*>=\s*1000\s*\)?\s*then\s+['"]우수고객['"][\s\S]*when\s*\(?\s*sum\s*\(\s*price\s*\*\s*amount\s*\)\s*>=\s*1\s*\)?\s*then\s+['"]일반고객['"][\s\S]*else\s+['"]유령고객['"][\s\S]*end/i.test(sql) &&
+          /right\s+outer\s+join\s+member/i.test(sql)
+      },
+      {
+        step: "STEP 04 (ITERATE와 LEAVE로 반복 흐름 정밀 제어)",
+        desc: "<code>myWhile:</code> 레이블을 붙인 <code>WHILE (i <= 100) DO</code> 반복문에서, <code>i</code>가 4의 배수(<code>i % 4 = 0</code>)면 <code>i</code>를 1 증가시키고 <code>ITERATE myWhile;</code>로 건너뛰며, 누적 합계 <code>hap</code>이 <code>1000</code>을 초과하면 <code>LEAVE myWhile;</code>로 즉시 종료하는 코드를 완성하세요.",
+        starter: "DELIMITER $$\nCREATE PROCEDURE loopCtrlProc()\nBEGIN\n    DECLARE i INT DEFAULT 1;\n    DECLARE hap INT DEFAULT 0;\n    myWhile:\n    WHILE (i <= 100) DO\n        -- 1) 4의 배수 건너뛰기 (ITERATE)\n        -- 2) hap 누적 및 1000 초과 시 탈출 (LEAVE)\n        SET i = i + 1;\n    END WHILE;\n    SELECT hap;\nEND $$\nDELIMITER ;",
+        hint: "IF (i % 4 = 0) THEN SET i = i + 1; ITERATE myWhile; END IF; 와 IF (hap > 1000) THEN LEAVE myWhile; END IF; 를 배치합니다.",
+        solution: "DELIMITER $$\nCREATE PROCEDURE loopCtrlProc()\nBEGIN\n    DECLARE i INT DEFAULT 1;\n    DECLARE hap INT DEFAULT 0;\n    myWhile:\n    WHILE (i <= 100) DO\n        IF (i % 4 = 0) THEN\n            SET i = i + 1;\n            ITERATE myWhile;\n        END IF;\n        SET hap = hap + i;\n        IF (hap > 1000) THEN\n            LEAVE myWhile;\n        END IF;\n        SET i = i + 1;\n    END WHILE;\n    SELECT hap;\nEND $$\nDELIMITER ;",
+        validate: (sql) =>
+          /mywhile\s*:/i.test(sql) &&
+          /i\s*%\s*4\s*=\s*0/i.test(sql) &&
+          /iterate\s+mywhile\s*;/i.test(sql) &&
+          /hap\s*>\s*1000/i.test(sql) &&
+          /leave\s+mywhile\s*;/i.test(sql)
+      },
+      {
+        step: "STEP 05 (CURRENT_TIMESTAMP()와 동적 SQL로 출입 시각 기록)",
+        desc: "현재 날짜와 시각(<code>CURRENT_TIMESTAMP()</code>)을 <code>@curDate</code> 변수에 저장한 뒤, <code>'INSERT INTO gate_table VALUES(NULL, ?)'</code>를 <code>gateQuery</code>로 준비하고 <code>USING @curDate</code>로 실행 후 해제하세요.",
+        starter: "SET @curDate = CURRENT_TIMESTAMP();\n-- 아래에 PREPARE, EXECUTE ~ USING, DEALLOCATE PREPARE 작성",
+        hint: "PREPARE gateQuery FROM 'INSERT INTO gate_table VALUES(NULL, ?)'; 후 EXECUTE gateQuery USING @curDate; 로 실행합니다.",
+        solution: "SET @curDate = CURRENT_TIMESTAMP();\nPREPARE gateQuery FROM 'INSERT INTO gate_table VALUES(NULL, ?)';\nEXECUTE gateQuery USING @curDate;\nDEALLOCATE PREPARE gateQuery;",
+        validate: (sql) =>
+          /set\s+@curdate\s*=\s*current_timestamp\s*\(\s*\)\s*;/i.test(sql) &&
+          /prepare\s+gatequery\s+from\s+['"]insert\s+into\s+gate_table\s+values\s*\(\s*null\s*,\s*\?\s*\)['"]\s*;/i.test(sql) &&
+          /execute\s+gatequery\s+using\s+@curdate\s*;/i.test(sql) &&
+          /deallocate\s+prepare\s+gatequery\s*;/i.test(sql)
+      },
+      {
+        step: "STEP 06 ([종합] 헬스케어 환자별 평균 각도(ROM) 등급 판정)",
+        desc: "<code>rehab_log</code> 테이블에서 환자별(<code>GROUP BY patient_id</code>) 평균 관절 각도(<code>AVG(rom)</code>)가 <code>120</code> 이상이면 <code>'정상 회복'</code>, <code>90</code> 이상이면 <code>'재활 중'</code>, 그 외에는 <code>'집중 관리'</code>로 출력하는 <code>SELECT</code> 문을 작성하세요.",
+        starter: "SELECT patient_id, AVG(rom),\n       -- CASE ~ END \"회복상태\" 작성\n  FROM rehab_log\n GROUP BY patient_id;",
+        hint: "SELECT 문 내부이므로 CASE ~ WHEN AVG(rom) >= 120 THEN '정상 회복' ... ELSE '집중 관리' END \"회복상태\" 로 작성합니다.",
+        solution: "SELECT patient_id, AVG(rom),\n       CASE\n           WHEN AVG(rom) >= 120 THEN '정상 회복'\n           WHEN AVG(rom) >= 90 THEN '재활 중'\n           ELSE '집중 관리'\n       END \"회복상태\"\n  FROM rehab_log\n GROUP BY patient_id;",
+        validate: (sql) =>
+          /select\s+patient_id\s*,\s*avg\s*\(\s*rom\s*\)\s*,[\s\S]*case[\s\S]*when\s+avg\s*\(\s*rom\s*\)\s*>=\s*120\s+then\s+['"]정상 회복['"][\s\S]*when\s+avg\s*\(\s*rom\s*\)\s*>=\s*90\s+then\s+['"]재활 중['"][\s\S]*else\s+['"]집중 관리['"][\s\S]*end[\s\S]*from\s+rehab_log[\s\S]*group\s+by\s+patient_id/i.test(sql)
+      }
+    ];
 
-  const STORAGE_KEY = "sql_prog_adv_state_v1";
-  let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const solvedState = new Array(missions.length).fill(false);
+    const attemptCount = new Array(missions.length).fill(0);
+    const REQUIRED_ATTEMPTS = 2;
 
-  function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-
-  function render() {
-    const container = document.getElementById("quizContainer");
-    container.innerHTML = "";
-    document.getElementById("totalCount").textContent = STEPS.length;
-
-    STEPS.forEach((step, idx) => {
-      if (!state[idx]) state[idx] = { code: step.starter, passed: false, attempts: 0 };
-      const card = document.createElement("div");
-      card.className = "step-card" + (state[idx].passed ? " passed" : "");
-      card.id = `card-${idx}`;
-
-      const unlockAns = state[idx].attempts >= 2 || state[idx].passed;
-      card.innerHTML = `
-        <div class="step-header">
-          <div class="step-title">${step.title}</div>
-          <span class="status-pill ${state[idx].passed ? "done" : ""}" id="pill-${idx}">
-            ${state[idx].passed ? "통과 ✔" : "미완료"}
-          </span>
-        </div>
-        <p class="step-desc">${step.desc}</p>
-        <textarea class="sql-input" id="input-${idx}">${state[idx].code}</textarea>
-        <div class="btn-row">
-          <button class="btn btn-check" onclick="checkStep(${idx})">쿼리 채점</button>
-          <button class="btn" onclick="toggleBox(${idx}, 'hint')">힌트 보기</button>
-          <button class="btn btn-ans" id="ansBtn-${idx}" ${unlockAns ? "" : "disabled"} onclick="toggleBox(${idx}, 'ans')">
-            ${unlockAns ? "정답 보기" : `정답 보기 (${2 - state[idx].attempts}회 시도 후 열림)`}
-          </button>
-          <button class="btn" onclick="clearStep(${idx})">초기화</button>
-        </div>
-        <div class="msg-box" id="result-${idx}"></div>
-        <div class="msg-box hint" id="hint-${idx}">💡 <strong>힌트:</strong> ${step.hint}</div>
-        <div class="msg-box ans" id="ans-${idx}">✅ <strong>모범 정답:</strong><pre>${step.answer}</pre></div>
-      `;
-      container.appendChild(card);
-
-      const ta = card.querySelector(`#input-${idx}`);
-      ta.addEventListener("input", () => {
-        state[idx].code = ta.value;
-        saveState();
-      });
-    });
-
-    updateProgress();
-  }
-
-  function checkStep(idx) {
-    const cleaned = document.getElementById(`input-${idx}`).value.replace(/--.*$/gm, "").trim();
-    const resBox = document.getElementById(`result-${idx}`);
-    resBox.style.display = "block";
-
-    if (STEPS[idx].validate(cleaned)) {
-      state[idx].passed = true;
-      resBox.className = "msg-box ok";
-      resBox.textContent = "🎉 정답입니다! 실전 응용 쿼리를 정확히 완성했습니다.";
-      document.getElementById(`card-${idx}`).classList.add("passed");
-      const pill = document.getElementById(`pill-${idx}`);
-      pill.className = "status-pill done";
-      pill.textContent = "통과 ✔";
-    } else {
-      state[idx].attempts++;
-      resBox.className = "msg-box err";
-      resBox.textContent = "❌ 다시 한 번 확인해 보세요. 조건식, 조인 방식, 닫는 키워드를 점검해 주세요.";
+    function renderWorksheet() {
+      const container = document.getElementById('worksheetContainer');
+      container.innerHTML = missions.map((m, idx) => `
+        <article class="mission-card" id="card_${idx}">
+          <div class="mission-top">
+            <span class="step-label">${m.step}</span>
+            <span id="status_${idx}" style="font-size: 13px; font-weight: 700; color: var(--text-muted);">미완료</span>
+          </div>
+          <div class="mission-desc">${m.desc}</div>
+          <textarea class="sql-editor" id="input_${idx}" placeholder="여기에 SQL 쿼리를 작성하세요...">${m.starter || ''}</textarea>
+          <div class="card-toolbar">
+            <div class="tool-group">
+              <button type="button" class="btn btn-primary btn-sm" onclick="checkQuery(${idx})">쿼리 채점</button>
+              <button type="button" class="btn btn-sm" onclick="toggleBox('hint_${idx}')">힌트</button>
+              <button type="button" class="btn btn-sm" id="solBtn_${idx}" disabled onclick="toggleBox('sol_${idx}')">정답 보기 (${REQUIRED_ATTEMPTS}회 오답 후 열림)</button>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="clearInput(${idx})">지우기</button>
+          </div>
+          <div class="feedback-box" id="fb_${idx}"></div>
+          <div class="hint-box" id="hint_${idx}"><strong>[힌트]</strong> ${m.hint}</div>
+          <div class="solution-box" id="sol_${idx}"><strong>[모범 답안]</strong>\n${m.solution}</div>
+        </article>
+      `).join('');
     }
 
-    const ansBtn = document.getElementById(`ansBtn-${idx}`);
-    if (state[idx].attempts >= 2 || state[idx].passed) {
-      ansBtn.disabled = false;
-      ansBtn.textContent = "정답 보기";
-    } else {
-      ansBtn.textContent = `정답 보기 (${2 - state[idx].attempts}회 시도 후 열림)`;
+    function normalizeSql(raw) {
+      return raw.replace(/--.*$/gm, '').trim();
     }
 
-    saveState();
-    updateProgress();
-  }
+    function unlockSolutionButton(idx) {
+      const solBtn = document.getElementById(`solBtn_${idx}`);
+      solBtn.disabled = false;
+      solBtn.textContent = '정답 보기';
+    }
 
-  function toggleBox(idx, type) {
-    const el = document.getElementById(`${type}-${idx}`);
-    el.style.display = el.style.display === "block" ? "none" : "block";
-  }
+    function checkQuery(idx) {
+      const raw = document.getElementById(`input_${idx}`).value;
+      const normalized = normalizeSql(raw);
+      const fb = document.getElementById(`fb_${idx}`);
+      const card = document.getElementById(`card_${idx}`);
+      const status = document.getElementById(`status_${idx}`);
+      const solBtn = document.getElementById(`solBtn_${idx}`);
 
-  function clearStep(idx) {
-    state[idx] = { code: STEPS[idx].starter, passed: false, attempts: 0 };
-    saveState();
-    render();
-  }
+      if (!normalized) {
+        fb.className = 'feedback-box show err';
+        fb.textContent = '쿼리를 먼저 입력해 주세요.';
+        return;
+      }
 
-  function resetAll() {
-    if (!confirm("모든 작성 내용과 진행 기록을 초기화할까요?")) return;
-    localStorage.removeItem(STORAGE_KEY);
-    state = {};
-    render();
-  }
+      if (missions[idx].validate(normalized)) {
+        solvedState[idx] = true;
+        card.classList.add('solved');
+        status.textContent = '통과 ✔';
+        status.style.color = 'var(--success)';
+        fb.className = 'feedback-box show ok';
+        fb.textContent = '정확합니다! 실전 응용 쿼리를 정확히 완성했습니다.';
+        unlockSolutionButton(idx);
+      } else {
+        solvedState[idx] = false;
+        attemptCount[idx]++;
+        card.classList.remove('solved');
+        status.textContent = '재확인 필요';
+        status.style.color = 'var(--danger)';
 
-  function updateProgress() {
-    const done = STEPS.filter((_, i) => state[i] && state[i].passed).length;
-    document.getElementById("doneCount").textContent = done;
-  }
+        const remaining = REQUIRED_ATTEMPTS - attemptCount[idx];
+        if (remaining <= 0) {
+          unlockSolutionButton(idx);
+          fb.className = 'feedback-box show err';
+          fb.textContent = '구문이나 조건을 다시 확인해 보세요. (2회 시도가 완료되어 [정답 보기] 버튼이 열렸습니다.)';
+        } else {
+          solBtn.textContent = `정답 보기 (${remaining}회 남음)`;
+          fb.className = 'feedback-box show err';
+          fb.textContent = `조건식, 조인 방식, 닫는 키워드를 다시 확인해 보세요. (${remaining}회 더 시도하면 정답 보기가 열립니다.)`;
+        }
+      }
+      updateProgress();
+    }
 
-  render();
-</script>
+    function updateProgress() {
+      const count = solvedState.filter(Boolean).length;
+      document.getElementById('progressPill').textContent = `완료: ${count} / ${missions.length}`;
+    }
+
+    function toggleBox(id) {
+      document.getElementById(id).classList.toggle('show');
+    }
+
+    function clearInput(idx) {
+      document.getElementById(`input_${idx}`).value = missions[idx].starter || '';
+      document.getElementById(`fb_${idx}`).classList.remove('show');
+      document.getElementById(`card_${idx}`).classList.remove('solved');
+      document.getElementById(`status_${idx}`).textContent = '미완료';
+      document.getElementById(`status_${idx}`).style.color = 'var(--text-muted)';
+      solvedState[idx] = false;
+      updateProgress();
+    }
+
+    function resetAll() {
+      if (!confirm('작성한 모든 쿼리와 진행 상태를 초기화할까요?')) return;
+      solvedState.fill(false);
+      attemptCount.fill(0);
+      updateProgress();
+      renderWorksheet();
+    }
+
+    renderWorksheet();
+  </script>
 </body>
 </html>

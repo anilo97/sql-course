@@ -438,8 +438,8 @@ WHILE (조건) DO ... END WHILE;</pre>
         part: null,
         step: "STEP 03 (가장 짧은 스토어드 프로시저 생성)",
         isDebug: false,
-        desc: "구분 문자를 <code>$$</code>로 변경한 뒤, 실행 시 <code>SELECT '안녕하세요';</code>만 출력하는 <code>greetProc</code> 프로시저를 생성하고 구분 문자를 <code>;</code>로 복구하세요.",
-        starter: "DELIMITER $$\nCREATE PROCEDURE greetProc()\nBEGIN\n    -- 여기에 SELECT 문을 작성하세요\nEND $$\nDELIMITER ;",
+        desc: "프로시저 내부의 세미콜론(<code>;</code>)과 구분하기 위해 <strong>임시 구분 문자를 <code>$$</code>로 변경(<code>DELIMITER $$</code>)</strong>한 뒤, 실행 시 <code>SELECT '안녕하세요';</code>만 출력하는 <code>greetProc</code> 프로시저를 생성하고 <strong>다시 원래 기본 구분 문자인 <code>;</code>로 되돌려 놓으세요(<code>DELIMITER ;</code>)</strong>.",
+        starter: "-- 1. 구분 문자를 $$로 변경\nDELIMITER $$\nCREATE PROCEDURE greetProc()\nBEGIN\n    -- 2. 여기에 SELECT 문을 작성하세요\nEND $$\n-- 3. 기본 구분 문자(;)로 되돌리기\nDELIMITER ;",
         hint: "BEGIN과 END $$ 사이에 SELECT '안녕하세요'; 한 줄만 넣으면 완성됩니다.",
         solution: "DELIMITER $$\nCREATE PROCEDURE greetProc()\nBEGIN\n    SELECT '안녕하세요';\nEND $$\nDELIMITER ;",
         validate: (sql) =>

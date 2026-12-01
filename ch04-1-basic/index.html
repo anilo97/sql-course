@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CH 04-1 데이터 형식과 형 변환 SQL 실습 (초급 필수)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --bg-code: #0F172A;
+      --text-main: #0F172A;
+      --text-sub: #334155;
+      --text-muted: #64748B;
+      --border-light: #CBD5E1;
+      --border-dark: #1E293B;
+      --primary: #1D4ED8;
+      --primary-hover: #1E40AF;
+      --success: #15803D;
+      --success-bg: #F0FDF4;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --amber: #B45309;
+      --amber-bg: #FFFBEB;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16.5px;
+      line-height: 1.65;
+      color: var(--text-main);
+      background-color: var(--bg-page);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: #FFFFFF;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .back-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+
+    .back-link:hover { text-decoration: underline; }
+
+    .chapter-badge {
+      background-color: #DBEAFE;
+      color: var(--primary);
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .progress-pill {
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      background-color: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: var(--primary);
+      padding: 4px 12px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border: 1px solid var(--border-dark);
+      background-color: #FFFFFF;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) { background-color: #F1F5F9; }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      border-color: var(--border-light);
+      color: var(--text-muted);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+
+    .page-container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 24px 90px;
+    }
+
+    .doc-header { margin-bottom: 24px; }
+
+    .doc-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .help-callout {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--primary);
+      padding: 14px 18px;
+      font-size: 15px;
+      color: var(--text-sub);
+    }
+
+    .schema-panel {
+      border: 1px solid var(--border-light);
+      background-color: var(--bg-subtle);
+      padding: 16px 20px;
+      margin-bottom: 32px;
+    }
+
+    .schema-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15.5px;
+    }
+
+    .schema-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    @media (max-width: 768px) {
+      .schema-grid { grid-template-columns: 1fr; }
+    }
+
+    .schema-card {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-light);
+      padding: 12px 14px;
+    }
+
+    .schema-card h4 {
+      font-family: 'Consolas', monospace;
+      font-size: 15px;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .schema-card p {
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 13.5px;
+      color: var(--text-sub);
+      line-height: 1.55;
+    }
+
+    .part-title {
+      font-size: 19px;
+      font-weight: 700;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border-dark);
+      margin: 36px 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .part-badge {
+      background-color: var(--border-dark);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      padding: 2px 8px;
+      font-family: 'Consolas', monospace;
+    }
+
+    .mission-card {
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--border-dark);
+      background-color: #FFFFFF;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+
+    .mission-card.solved {
+      border-left-color: var(--success);
+      background-color: #FAFFFC;
+    }
+
+    .mission-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .step-label {
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .mission-card.solved .step-label { color: var(--success); }
+
+    .mission-desc {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      word-break: keep-all;
+    }
+
+    .mission-desc code {
+      background-color: #E2E8F0;
+      padding: 1px 6px;
+      font-family: 'Consolas', monospace;
+      font-size: 14.5px;
+    }
+
+    .sql-editor {
+      width: 100%;
+      min-height: 92px;
+      background-color: var(--bg-code);
+      color: #F8FAFC;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 15px;
+      line-height: 1.5;
+      padding: 12px 14px;
+      border: 1px solid var(--border-dark);
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+
+    .sql-editor:focus {
+      outline: 2px solid var(--primary);
+    }
+
+    .card-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tool-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      font-size: 13.5px;
+      padding: 6px 12px;
+    }
+
+    .feedback-box {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    .feedback-box.show { display: block; }
+    .feedback-box.ok {
+      background-color: var(--success-bg);
+      border: 1px solid #86EFAC;
+      color: var(--success);
+    }
+    .feedback-box.err {
+      background-color: var(--danger-bg);
+      border: 1px solid #FCA5A5;
+      color: var(--danger);
+    }
+
+    .hint-box, .solution-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 14px;
+      font-size: 14.5px;
+    }
+
+    .hint-box.show {
+      display: block;
+      background-color: var(--amber-bg);
+      border: 1px solid #FDE68A;
+      color: var(--amber);
+    }
+
+    .solution-box.show {
+      display: block;
+      background-color: #F1F5F9;
+      border: 1px solid var(--border-light);
+      font-family: 'Consolas', monospace;
+      color: var(--text-main);
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CH 04-1 초급 필수</span>
+      </div>
+      <div class="nav-actions">
+        <span class="progress-pill" id="progressPill">완료: 0 / 10</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <header class="doc-header">
+      <h1 class="doc-title">CH 04-1 데이터 형식과 형 변환 SQL 실습 (초급 필수)</h1>
+      <div class="help-callout">
+        데이터의 성격과 크기에 맞는 최적의 데이터 형식(<code>TINYINT UNSIGNED</code>, <code>CHAR</code>, <code>FLOAT</code>, <code>DATE</code>, <code>DATETIME</code>)을 지정하고, 명시적·암시적 형 변환(<code>CAST</code>, <code>CONVERT</code>, <code>CONCAT</code>)을 정확히 다루는 초급 핵심 실습입니다. 직접 채점을 <strong>2회 이상 시도(오답)</strong>하면 <strong>[정답 보기]</strong> 버튼이 자동으로 열립니다.
+      </div>
+    </header>
+
+    <section class="schema-panel">
+      <div class="schema-header" onclick="toggleSchema()">
+        <span>[참고] 핵심 데이터 형식 요약 및 market_db 구조 펼쳐보기 / 접기</span>
+        <span id="schemaToggleText">접기 ▲</span>
+      </div>
+      <div class="schema-grid" id="schemaGrid">
+        <div class="schema-card">
+          <h4>데이터 형식별 주요 크기 & 특징</h4>
+          <p>
+            • 정수형: TINYINT(1B, -128~127), TINYINT UNSIGNED(0~255), INT(4B)<br>
+            • 문자형: CHAR(n) 고정 길이 / VARCHAR(n) 가변 길이<br>
+            • 실수형: FLOAT(4B, 소수점 7자리) / DOUBLE(8B)<br>
+            • 날짜형: DATE('YYYY-MM-DD') / DATETIME('YYYY-MM-DD HH:MM:SS')
+          </p>
+        </div>
+        <div class="schema-card">
+          <h4>buy 테이블 (형 변환 실습용)</h4>
+          <p>
+            num (순번), mem_id (회원 아이디), prod_name (제품명),<br>
+            group_name (분류), price (단가), amount (수량)<br>
+            ※ CAST/CONVERT 정수 변환 시에는 INT 대신 SIGNED 또는 UNSIGNED 사용
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div id="worksheetContainer"></div>
+  </main>
+
+  <script>
+    const missions = [
+      // PART 1: 데이터 형식 최적화 & 선택
+      {
+        part: "PART 1 · 데이터 성격과 크기에 맞는 데이터 형식 선택",
+        step: "STEP 01",
+        desc: "<code>member</code> 테이블의 몸무게(<code>mem_weight</code>) 열이 불필요하게 큰 <code>INT</code>로 설정되어 있습니다. 음수(-) 입력을 막고 0~255 범위만 1바이트로 효율 저장하도록 <code>ALTER TABLE member MODIFY ...</code> 문을 작성해 <code>TINYINT UNSIGNED</code>로 변경하세요.",
+        hint: "기존 열의 데이터 형식을 바꿀 때는 ALTER TABLE member MODIFY mem_weight TINYINT UNSIGNED; 형태로 작성합니다.",
+        solution: "ALTER TABLE member\nMODIFY mem_weight TINYINT UNSIGNED;",
+        validate: (sql) => /ALTER\s+TABLE\s+member\s+MODIFY(\s+COLUMN)?\s+mem_weight\s+TINYINT\s+UNSIGNED\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 02",
+        desc: "전화번호 국번(<code>'010'</code>, <code>'02'</code>)을 숫자형(<code>INT</code>)으로 저장하면 맨 앞자리 <code>0</code>이 사라집니다. <code>member</code> 테이블의 <code>phone1</code> 열을 최대 3글자 고정 길이 문자형으로 변경하는 <code>ALTER TABLE</code> 문을 작성하세요.",
+        hint: "고정 길이 문자형은 CHAR(글자수)입니다. ALTER TABLE member MODIFY phone1 CHAR(3); 형태로 작성합니다.",
+        solution: "ALTER TABLE member\nMODIFY phone1 CHAR(3);",
+        validate: (sql) => /ALTER\s+TABLE\s+member\s+MODIFY(\s+COLUMN)?\s+phone1\s+CHAR\s*\(\s*3\s*\)\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 03",
+        desc: "소수점이 포함된 평균 관절 가동범위(<code>avg_rom</code>, 예: <code>145.5</code>)를 저장하기 위해, <code>rehab_log</code> 테이블의 <code>avg_rom</code> 열을 4바이트 일반 실수형으로 수정하는 <code>ALTER TABLE</code> 문을 작성하세요.",
+        hint: "일반적인 소수점 데이터는 4바이트 실수형인 FLOAT를 사용합니다.",
+        solution: "ALTER TABLE rehab_log\nMODIFY avg_rom FLOAT;",
+        validate: (sql) => /ALTER\s+TABLE\s+rehab_log\s+MODIFY(\s+COLUMN)?\s+avg_rom\s+FLOAT\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 04",
+        desc: "운동 수행 기록을 남길 때 날짜(연-월-일)와 시각(시:분:초)을 함께 저장하려고 합니다. <code>rehab_log</code> 테이블의 <code>performed_at</code> 열을 날짜·시간 통합 형식으로 지정하는 <code>ALTER TABLE</code> 문을 작성하세요.",
+        hint: "날짜만 저장할 때는 DATE, 날짜와 시간(YYYY-MM-DD HH:MM:SS)을 함께 저장할 때는 DATETIME을 사용합니다.",
+        solution: "ALTER TABLE rehab_log\nMODIFY performed_at DATETIME;",
+        validate: (sql) => /ALTER\s+TABLE\s+rehab_log\s+MODIFY(\s+COLUMN)?\s+performed_at\s+DATETIME\s*;?$/i.test(sql)
+      },
+
+      // PART 2: 명시적 형 변환 (CAST / CONVERT)
+      {
+        part: "PART 2 · 명시적 형 변환 (CAST & CONVERT)",
+        step: "STEP 05",
+        desc: "<code>CAST()</code> 함수를 사용하여 <code>buy</code> 테이블의 평균 단가(<code>AVG(price)</code>)를 소수점 없이 반올림된 <strong>부호 있는 정수(<code>SIGNED</code>)</strong>로 변환해 조회하세요. (별칭 생략 가능)",
+        hint: "SELECT CAST(AVG(price) AS SIGNED) FROM buy; 형태로 작성합니다. 정수형 변환 시 INT 대신 SIGNED를 씁니다.",
+        solution: "SELECT CAST(AVG(price) AS SIGNED)\nFROM buy;",
+        validate: (sql) => /SELECT\s+CAST\s*\(\s*AVG\s*\(\s*price\s*\)\s+AS\s+SIGNED\s*\)(\s+(AS\s+)?["']?[가-힣a-zA-Z0-9_\s]+["']?)?\s+FROM\s+buy\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 06",
+        desc: "이번에는 <code>CONVERT()</code> 함수를 사용하여 <code>buy</code> 테이블의 평균 단가(<code>AVG(price)</code>)를 <strong>부호 없는 정수(<code>UNSIGNED</code>)</strong>로 변환해 조회하세요.",
+        hint: "CONVERT() 함수는 괄호 안에 AS 대신 쉼표(,)를 사용합니다. SELECT CONVERT(AVG(price), UNSIGNED) FROM buy;",
+        solution: "SELECT CONVERT(AVG(price), UNSIGNED)\nFROM buy;",
+        validate: (sql) => /SELECT\s+CONVERT\s*\(\s*AVG\s*\(\s*price\s*\)\s*,\s*UNSIGNED\s*\)(\s+(AS\s+)?["']?[가-힣a-zA-Z0-9_\s]+["']?)?\s+FROM\s+buy\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 07",
+        desc: "<code>CAST()</code> 함수를 사용하여 슬래시(<code>/</code>)로 구분된 문자열 <code>'2026/12/01'</code>을 표준 날짜 형식(<code>DATE</code>)으로 변환해 출력하는 <code>SELECT</code> 문을 작성하세요.",
+        hint: "SELECT CAST('2026/12/01' AS DATE); 형태로 작성합니다.",
+        solution: "SELECT CAST('2026/12/01' AS DATE);",
+        validate: (sql) => /SELECT\s+CAST\s*\(\s*'2026\/12\/01'\s+AS\s+DATE\s*\)\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 08",
+        desc: "<code>buy</code> 테이블에서 단가(<code>price</code>)와 수량(<code>amount</code>)을 각각 <code>CAST(... AS CHAR)</code>로 문자 변환한 뒤, <code>CONCAT()</code>으로 이어 붙여 <code>'15X2='</code> 형태의 수식 문자열과 총 구매액(<code>price * amount</code>)을 함께 조회하세요.",
+        hint: "SELECT CONCAT(CAST(price AS CHAR), 'X', CAST(amount AS CHAR), '='), price * amount FROM buy; 형태로 작성합니다.",
+        solution: "SELECT CONCAT(CAST(price AS CHAR), 'X', CAST(amount AS CHAR), '='), price * amount\nFROM buy;",
+        validate: (sql) => /SELECT\s+(num\s*,\s*)?CONCAT\s*\(\s*CAST\s*\(\s*price\s+AS\s+CHAR\s*\)\s*,\s*'X'\s*,\s*CAST\s*\(\s*amount\s+AS\s+CHAR\s*\)\s*,\s*'='\s*\)(\s+(AS\s+)?["']?[가-힣a-zA-Z0-9_\s]+["']?)?\s*,\s*price\s*\*\s*amount(\s+(AS\s+)?["']?[가-힣a-zA-Z0-9_\s]+["']?)?\s+FROM\s+buy\s*;?$/i.test(sql)
+      },
+
+      // PART 3: 암시적 형 변환 함정 & 디버깅
+      {
+        part: "PART 3 · 암시적 형 변환 규칙 및 오류 쿼리 수정",
+        step: "STEP 09",
+        desc: "<code>SELECT '100' + '200';</code>을 실행하면 암시적 형 변환 때문에 숫자 <code>300</code>이 출력됩니다. 두 값을 이어 붙여 문자 <code>'100200'</code>이 출력되도록 올바른 함수를 사용해 수정하세요.",
+        hint: "문자열을 하나로 이어 붙일 때는 + 연산자 대신 CONCAT('100', '200') 함수를 사용합니다.",
+        solution: "SELECT CONCAT('100', '200');",
+        validate: (sql) => /SELECT\s+CONCAT\s*\(\s*'100'\s*,\s*'200'\s*\)\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 10",
+        desc: "아래 쿼리는 정수형 변환 키워드를 잘못 적어 구문 오류가 발생합니다. 올바른 정수 변환 키워드(<code>SIGNED</code>)로 고쳐 정상 실행되도록 수정하세요.<br><code>SELECT CAST(AVG(amount) AS INT) FROM buy;</code>",
+        hint: "CAST()와 CONVERT() 안에서는 INT를 사용할 수 없으며 SIGNED 또는 UNSIGNED를 적어야 합니다.",
+        solution: "SELECT CAST(AVG(amount) AS SIGNED)\nFROM buy;",
+        validate: (sql) => /SELECT\s+CAST\s*\(\s*AVG\s*\(\s*amount\s*\)\s+AS\s+SIGNED\s*\)\s+FROM\s+buy\s*;?$/i.test(sql)
+      }
+    ];
+
+    const solvedState = new Array(missions.length).fill(false);
+    const attemptCount = new Array(missions.length).fill(0);
+    const REQUIRED_ATTEMPTS = 2;
+
+    function renderWorksheet() {
+      const container = document.getElementById('worksheetContainer');
+      container.innerHTML = missions.map((m, idx) => `
+        ${m.part ? `<h2 class="part-title"><span class="part-badge">SECTION</span>${m.part}</h2>` : ''}
+        <article class="mission-card" id="card_${idx}">
+          <div class="mission-top">
+            <span class="step-label">${m.step}</span>
+            <span id="status_${idx}" style="font-size: 13px; font-weight: 700; color: var(--text-muted);">미완료</span>
+          </div>
+          <div class="mission-desc">${m.desc}</div>
+          <textarea class="sql-editor" id="input_${idx}" placeholder="여기에 SQL 쿼리를 작성하세요..."></textarea>
+          <div class="card-toolbar">
+            <div class="tool-group">
+              <button type="button" class="btn btn-primary btn-sm" onclick="checkQuery(${idx})">쿼리 채점</button>
+              <button type="button" class="btn btn-sm" onclick="toggleBox('hint_${idx}')">힌트</button>
+              <button type="button" class="btn btn-sm" id="solBtn_${idx}" disabled onclick="toggleBox('sol_${idx}')">정답 보기 (${REQUIRED_ATTEMPTS}회 오답 후 열림)</button>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="clearInput(${idx})">지우기</button>
+          </div>
+          <div class="feedback-box" id="fb_${idx}"></div>
+          <div class="hint-box" id="hint_${idx}"><strong>[힌트]</strong> ${m.hint}</div>
+          <div class="solution-box" id="sol_${idx}"><strong>[모범 답안]</strong>\n${m.solution}</div>
+        </article>
+      `).join('');
+    }
+
+    function normalizeSql(raw) {
+      return raw
+        .replace(/--.*$/gm, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function unlockSolutionButton(idx) {
+      const solBtn = document.getElementById(`solBtn_${idx}`);
+      solBtn.disabled = false;
+      solBtn.textContent = '정답 보기';
+    }
+
+    function checkQuery(idx) {
+      const raw = document.getElementById(`input_${idx}`).value;
+      const normalized = normalizeSql(raw);
+      const fb = document.getElementById(`fb_${idx}`);
+      const card = document.getElementById(`card_${idx}`);
+      const status = document.getElementById(`status_${idx}`);
+      const solBtn = document.getElementById(`solBtn_${idx}`);
+
+      if (!normalized) {
+        fb.className = 'feedback-box show err';
+        fb.textContent = '쿼리를 먼저 입력해 주세요.';
+        return;
+      }
+
+      if (missions[idx].validate(normalized)) {
+        solvedState[idx] = true;
+        card.classList.add('solved');
+        status.textContent = '통과 ✔';
+        status.style.color = 'var(--success)';
+        fb.className = 'feedback-box show ok';
+        fb.textContent = '정확합니다! 데이터 형식과 형 변환 구문이 완벽합니다.';
+        unlockSolutionButton(idx);
+      } else {
+        solvedState[idx] = false;
+        attemptCount[idx]++;
+        card.classList.remove('solved');
+        status.textContent = '재확인 필요';
+        status.style.color = 'var(--danger)';
+
+        const remaining = REQUIRED_ATTEMPTS - attemptCount[idx];
+        if (remaining <= 0) {
+          unlockSolutionButton(idx);
+          fb.className = 'feedback-box show err';
+          fb.textContent = '구문이나 데이터 형식을 다시 확인해 보세요. (2회 시도가 완료되어 [정답 보기] 버튼이 열렸습니다.)';
+        } else {
+          solBtn.textContent = `정답 보기 (${remaining}회 남음)`;
+          fb.className = 'feedback-box show err';
+          fb.textContent = `구문, 열 이름 또는 데이터 형식을 다시 확인해 보세요. (${remaining}회 더 시도하면 정답 보기가 열립니다.)`;
+        }
+      }
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const count = solvedState.filter(Boolean).length;
+      document.getElementById('progressPill').textContent = `완료: ${count} / ${missions.length}`;
+    }
+
+    function toggleBox(id) {
+      document.getElementById(id).classList.toggle('show');
+    }
+
+    function clearInput(idx) {
+      document.getElementById(`input_${idx}`).value = '';
+      document.getElementById(`fb_${idx}`).classList.remove('show');
+      document.getElementById(`card_${idx}`).classList.remove('solved');
+      document.getElementById(`status_${idx}`).textContent = '미완료';
+      document.getElementById(`status_${idx}`).style.color = 'var(--text-muted)';
+      solvedState[idx] = false;
+      updateProgress();
+    }
+
+    function resetAll() {
+      if (!confirm('작성한 모든 쿼리와 진행 상태를 초기화할까요?')) return;
+      solvedState.fill(false);
+      attemptCount.fill(0);
+      updateProgress();
+      renderWorksheet();
+    }
+
+    function toggleSchema() {
+      const grid = document.getElementById('schemaGrid');
+      const label = document.getElementById('schemaToggleText');
+      if (grid.style.display === 'none') {
+        grid.style.display = 'grid';
+        label.textContent = '접기 ▲';
+      } else {
+        grid.style.display = 'none';
+        label.textContent = '펼치기 ▼';
+      }
+    }
+
+    renderWorksheet();
+  </script>
+</body>
+</html>

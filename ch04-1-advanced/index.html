@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CH 04-1 SQL 변수 · 동적 쿼리 · 대량 데이터 SQL 실습 (심화)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --bg-code: #0F172A;
+      --text-main: #0F172A;
+      --text-sub: #334155;
+      --text-muted: #64748B;
+      --border-light: #CBD5E1;
+      --border-dark: #1E293B;
+      --primary: #1D4ED8;
+      --primary-hover: #1E40AF;
+      --success: #15803D;
+      --success-bg: #F0FDF4;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --amber: #B45309;
+      --amber-bg: #FFFBEB;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16.5px;
+      line-height: 1.65;
+      color: var(--text-main);
+      background-color: var(--bg-page);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: #FFFFFF;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .back-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+
+    .back-link:hover { text-decoration: underline; }
+
+    .chapter-badge {
+      background-color: #EEF2FF;
+      color: #4338CA;
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .progress-pill {
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      background-color: #EEF2FF;
+      border: 1px solid #C7D2FE;
+      color: #4338CA;
+      padding: 4px 12px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border: 1px solid var(--border-dark);
+      background-color: #FFFFFF;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) { background-color: #F1F5F9; }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      border-color: var(--border-light);
+      color: var(--text-muted);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+
+    .page-container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 24px 90px;
+    }
+
+    .doc-header { margin-bottom: 24px; }
+
+    .doc-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .help-callout {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid #4338CA;
+      padding: 14px 18px;
+      font-size: 15px;
+      color: var(--text-sub);
+    }
+
+    .schema-panel {
+      border: 1px solid var(--border-light);
+      background-color: var(--bg-subtle);
+      padding: 16px 20px;
+      margin-bottom: 32px;
+    }
+
+    .schema-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15.5px;
+    }
+
+    .schema-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    @media (max-width: 768px) {
+      .schema-grid { grid-template-columns: 1fr; }
+    }
+
+    .schema-card {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-light);
+      padding: 12px 14px;
+    }
+
+    .schema-card h4 {
+      font-family: 'Consolas', monospace;
+      font-size: 15px;
+      color: #4338CA;
+      margin-bottom: 6px;
+    }
+
+    .schema-card p {
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 13.5px;
+      color: var(--text-sub);
+      line-height: 1.55;
+    }
+
+    .part-title {
+      font-size: 19px;
+      font-weight: 700;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border-dark);
+      margin: 36px 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .part-badge {
+      background-color: #4338CA;
+      color: #FFFFFF;
+      font-size: 12.5px;
+      padding: 2px 8px;
+      font-family: 'Consolas', monospace;
+    }
+
+    .mission-card {
+      border: 1px solid var(--border-light);
+      border-left: 4px solid #4338CA;
+      background-color: #FFFFFF;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+
+    .mission-card.solved {
+      border-left-color: var(--success);
+      background-color: #FAFFFC;
+    }
+
+    .mission-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .step-label {
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #4338CA;
+    }
+
+    .mission-card.solved .step-label { color: var(--success); }
+
+    .mission-desc {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      word-break: keep-all;
+    }
+
+    .mission-desc code {
+      background-color: #E2E8F0;
+      padding: 1px 6px;
+      font-family: 'Consolas', monospace;
+      font-size: 14.5px;
+    }
+
+    .sql-editor {
+      width: 100%;
+      min-height: 105px;
+      background-color: var(--bg-code);
+      color: #F8FAFC;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 15px;
+      line-height: 1.5;
+      padding: 12px 14px;
+      border: 1px solid var(--border-dark);
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+
+    .sql-editor:focus {
+      outline: 2px solid #4338CA;
+    }
+
+    .card-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tool-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      font-size: 13.5px;
+      padding: 6px 12px;
+    }
+
+    .feedback-box {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    .feedback-box.show { display: block; }
+    .feedback-box.ok {
+      background-color: var(--success-bg);
+      border: 1px solid #86EFAC;
+      color: var(--success);
+    }
+    .feedback-box.err {
+      background-color: var(--danger-bg);
+      border: 1px solid #FCA5A5;
+      color: var(--danger);
+    }
+
+    .hint-box, .solution-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 14px;
+      font-size: 14.5px;
+    }
+
+    .hint-box.show {
+      display: block;
+      background-color: var(--amber-bg);
+      border: 1px solid #FDE68A;
+      color: var(--amber);
+    }
+
+    .solution-box.show {
+      display: block;
+      background-color: #F1F5F9;
+      border: 1px solid var(--border-light);
+      font-family: 'Consolas', monospace;
+      color: var(--text-main);
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CH 04-1 심화</span>
+      </div>
+      <div class="nav-actions">
+        <span class="progress-pill" id="progressPill">완료: 0 / 6</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <header class="doc-header">
+      <h1 class="doc-title">CH 04-1 SQL 변수 · 동적 쿼리 · 대량 데이터 SQL 실습 (심화)</h1>
+      <div class="help-callout">
+        사용자 정의 변수(<code>@변수</code>) 선언과 연산, <code>LIMIT</code> 절에 변수를 적용하는 동적 쿼리(<code>PREPARE</code> ~ <code>EXECUTE</code>), 그리고 초대형 텍스트·파일 데이터 형식(<code>LONGTEXT</code>, <code>LONGBLOB</code>)을 연습하는 심화 실습입니다. <strong>2회 이상 시도(오답)</strong>하면 <strong>[정답 보기]</strong> 버튼이 열립니다.
+      </div>
+    </header>
+
+    <section class="schema-panel">
+      <div class="schema-header" onclick="toggleSchema()">
+        <span>[참고] SQL 변수 · PREPARE 문법 & 대량 데이터 형식 요약 펼쳐보기 / 접기</span>
+        <span id="schemaToggleText">접기 ▲</span>
+      </div>
+      <div class="schema-grid" id="schemaGrid">
+        <div class="schema-card">
+          <h4>사용자 정의 변수 & 동적 LIMIT 공식</h4>
+          <p>
+            • 변수 선언: SET @변수명 = 값; / 출력: SELECT @변수명;<br>
+            • 동적 LIMIT 3단계:<br>
+              1) SET @cnt = 3;<br>
+              2) PREPARE 이름 FROM 'SELECT ... LIMIT ?';<br>
+              3) EXECUTE 이름 USING @cnt;
+          </p>
+        </div>
+        <div class="schema-card">
+          <h4>대량 데이터 형식 (TEXT & BLOB)</h4>
+          <p>
+            • 긴 글자: TEXT(65,535자), LONGTEXT(약 42억자 · 자막/소설)<br>
+            • 이진 파일: BLOB(64KB), LONGBLOB(약 4GB · 영상/이미지)
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div id="worksheetContainer"></div>
+  </main>
+
+  <script>
+    const missions = [
+      // PART 1: 사용자 정의 변수 선언 및 조건식 활용
+      {
+        part: "PART 1 · 사용자 정의 변수(@변수) 선언과 쿼리 활용",
+        step: "STEP 01",
+        desc: "정수 변수 <code>@myVar1</code>에 <code>10</code>을, 실수 변수 <code>@myVar2</code>에 <code>3.5</code>를 대입한 뒤, 두 변수의 합(<code>@myVar1 + @myVar2</code>)을 <code>SELECT</code> 문으로 출력하는 총 3줄의 쿼리를 작성하세요.",
+        hint: "SET @myVar1 = 10; / SET @myVar2 = 3.5; / SELECT @myVar1 + @myVar2; 순서로 작성합니다.",
+        solution: "SET @myVar1 = 10;\nSET @myVar2 = 3.5;\nSELECT @myVar1 + @myVar2;",
+        validate: (sql) => /SET\s+@myVar1\s*=\s*10\s*;\s*SET\s+@myVar2\s*=\s*3\.5\s*;\s*SELECT\s+@myVar1\s*\+\s*@myVar2\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 02",
+        desc: "기준 키 변수 <code>@min_height</code>에 <code>165</code>를 저장한 뒤, <code>member</code> 테이블에서 키(<code>height</code>)가 <code>@min_height</code> 이상인 회원의 이름(<code>mem_name</code>)과 키(<code>height</code>)를 조회하세요.",
+        hint: "SET @min_height = 165; 선언 후 WHERE height >= @min_height 조건을 사용합니다.",
+        solution: "SET @min_height = 165;\nSELECT mem_name, height\nFROM member\nWHERE height >= @min_height;",
+        validate: (sql) => /SET\s+@min_height\s*=\s*165\s*;\s*SELECT\s+mem_name\s*,\s*height\s+FROM\s+member\s+WHERE\s+height\s*>=\s*@min_height\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 03",
+        desc: "안내 문구 변수 <code>@label</code>에 <code>'우수 회원: '</code>을 저장한 뒤, <code>member</code> 테이블에서 거주 지역(<code>addr</code>)이 <code>'서울'</code>인 회원의 <code>@label</code>과 이름(<code>mem_name</code>)을 함께 출력하세요.",
+        hint: "SET @label = '우수 회원: '; 선언 후 SELECT @label, mem_name FROM member WHERE addr = '서울'; 형태로 작성합니다.",
+        solution: "SET @label = '우수 회원: ';\nSELECT @label, mem_name\nFROM member\nWHERE addr = '서울';",
+        validate: (sql) => /SET\s+@label\s*=\s*'우수 회원:\s*'\s*;\s*SELECT\s+@label\s*,\s*mem_name\s+FROM\s+member\s+WHERE\s+addr\s*=\s*'서울'\s*;?$/i.test(sql)
+      },
+
+      // PART 2: 동적 LIMIT 쿼리 (PREPARE ~ EXECUTE)
+      {
+        part: "PART 2 · LIMIT 절에 변수 적용하기 (PREPARE & EXECUTE)",
+        step: "STEP 04",
+        desc: "<code>LIMIT</code> 뒤에는 변수를 직접 쓸 수 없습니다. <code>@count</code> 변수에 <code>3</code>을 대입한 뒤, <code>mySQL</code>이라는 이름으로 <code>'SELECT mem_name, height FROM member ORDER BY height LIMIT ?'</code> 쿼리를 준비(<code>PREPARE</code>)하고 <code>EXECUTE</code>로 실행하세요.",
+        hint: "1) SET @count = 3;  2) PREPARE mySQL FROM 'SELECT mem_name, height FROM member ORDER BY height LIMIT ?';  3) EXECUTE mySQL USING @count;",
+        solution: "SET @count = 3;\nPREPARE mySQL FROM 'SELECT mem_name, height FROM member ORDER BY height LIMIT ?';\nEXECUTE mySQL USING @count;",
+        validate: (sql) => /SET\s+@count\s*=\s*3\s*;\s*PREPARE\s+mySQL\s+FROM\s+'SELECT\s+mem_name\s*,\s*height\s+FROM\s+member\s+ORDER\s+BY\s+height\s+LIMIT\s+\?'\s*;\s*EXECUTE\s+mySQL\s+USING\s+@count\s*;?$/i.test(sql)
+      },
+
+      // PART 3: 대량 데이터 형식 & 종합 응용
+      {
+        part: "PART 3 · 대량 데이터 형식 설계 및 종합 응용",
+        step: "STEP 05",
+        desc: "넷플릭스 영화 정보를 저장하는 <code>movie</code> 테이블을 생성하려고 합니다. 영화 번호(<code>movie_id INT</code>), 영화 제목(<code>movie_title VARCHAR(30)</code>), <strong>초대형 자막 대본(<code>movie_script LONGTEXT</code>)</strong>, <strong>영화 동영상 파일(<code>movie_film LONGBLOB</code>)</strong> 4개 열을 가진 <code>CREATE TABLE movie</code> 문을 작성하세요.",
+        hint: "긴 텍스트 대본은 LONGTEXT, 동영상 이진 파일은 LONGBLOB을 지정합니다.",
+        solution: "CREATE TABLE movie (\n  movie_id INT,\n  movie_title VARCHAR(30),\n  movie_script LONGTEXT,\n  movie_film LONGBLOB\n);",
+        validate: (sql) => /CREATE\s+TABLE\s+movie\s*\(\s*movie_id\s+INT\s*,\s*movie_title\s+VARCHAR\s*\(\s*30\s*\)\s*,\s*movie_script\s+LONGTEXT\s*,\s*movie_film\s+LONGBLOB\s*\)\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 06",
+        desc: "<strong>[종합 응용]</strong> 변수 <code>@target_group</code>에 <code>'디지털'</code>을 저장한 뒤, <code>buy</code> 테이블에서 분류(<code>group_name</code>)가 <code>@target_group</code>인 상품들의 평균 단가(<code>AVG(price)</code>)를 <code>CAST(... AS SIGNED)</code>로 정수 변환해 조회하세요.",
+        hint: "SET @target_group = '디지털'; 선언 후 SELECT CAST(AVG(price) AS SIGNED) FROM buy WHERE group_name = @target_group; 형태로 작성합니다.",
+        solution: "SET @target_group = '디지털';\nSELECT CAST(AVG(price) AS SIGNED)\nFROM buy\nWHERE group_name = @target_group;",
+        validate: (sql) => /SET\s+@target_group\s*=\s*'디지털'\s*;\s*SELECT\s+CAST\s*\(\s*AVG\s*\(\s*price\s*\)\s+AS\s+SIGNED\s*\)(\s+(AS\s+)?["']?[가-힣a-zA-Z0-9_\s]+["']?)?\s+FROM\s+buy\s+WHERE\s+group_name\s*=\s*@target_group\s*;?$/i.test(sql)
+      }
+    ];
+
+    const solvedState = new Array(missions.length).fill(false);
+    const attemptCount = new Array(missions.length).fill(0);
+    const REQUIRED_ATTEMPTS = 2;
+
+    function renderWorksheet() {
+      const container = document.getElementById('worksheetContainer');
+      container.innerHTML = missions.map((m, idx) => `
+        ${m.part ? `<h2 class="part-title"><span class="part-badge">SECTION</span>${m.part}</h2>` : ''}
+        <article class="mission-card" id="card_${idx}">
+          <div class="mission-top">
+            <span class="step-label">${m.step}</span>
+            <span id="status_${idx}" style="font-size: 13px; font-weight: 700; color: var(--text-muted);">미완료</span>
+          </div>
+          <div class="mission-desc">${m.desc}</div>
+          <textarea class="sql-editor" id="input_${idx}" placeholder="여기에 SQL 쿼리를 작성하세요..."></textarea>
+          <div class="card-toolbar">
+            <div class="tool-group">
+              <button type="button" class="btn btn-primary btn-sm" onclick="checkQuery(${idx})">쿼리 채점</button>
+              <button type="button" class="btn btn-sm" onclick="toggleBox('hint_${idx}')">힌트</button>
+              <button type="button" class="btn btn-sm" id="solBtn_${idx}" disabled onclick="toggleBox('sol_${idx}')">정답 보기 (${REQUIRED_ATTEMPTS}회 오답 후 열림)</button>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="clearInput(${idx})">지우기</button>
+          </div>
+          <div class="feedback-box" id="fb_${idx}"></div>
+          <div class="hint-box" id="hint_${idx}"><strong>[힌트]</strong> ${m.hint}</div>
+          <div class="solution-box" id="sol_${idx}"><strong>[모범 답안]</strong>\n${m.solution}</div>
+        </article>
+      `).join('');
+    }
+
+    function normalizeSql(raw) {
+      return raw
+        .replace(/--.*$/gm, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function unlockSolutionButton(idx) {
+      const solBtn = document.getElementById(`solBtn_${idx}`);
+      solBtn.disabled = false;
+      solBtn.textContent = '정답 보기';
+    }
+
+    function checkQuery(idx) {
+      const raw = document.getElementById(`input_${idx}`).value;
+      const normalized = normalizeSql(raw);
+      const fb = document.getElementById(`fb_${idx}`);
+      const card = document.getElementById(`card_${idx}`);
+      const status = document.getElementById(`status_${idx}`);
+      const solBtn = document.getElementById(`solBtn_${idx}`);
+
+      if (!normalized) {
+        fb.className = 'feedback-box show err';
+        fb.textContent = '쿼리를 먼저 입력해 주세요.';
+        return;
+      }
+
+      if (missions[idx].validate(normalized)) {
+        solvedState[idx] = true;
+        card.classList.add('solved');
+        status.textContent = '통과 ✔';
+        status.style.color = 'var(--success)';
+        fb.className = 'feedback-box show ok';
+        fb.textContent = '정확합니다! 변수 선언과 동적 쿼리·대량 데이터 구문이 완벽합니다.';
+        unlockSolutionButton(idx);
+      } else {
+        solvedState[idx] = false;
+        attemptCount[idx]++;
+        card.classList.remove('solved');
+        status.textContent = '재확인 필요';
+        status.style.color = 'var(--danger)';
+
+        const remaining = REQUIRED_ATTEMPTS - attemptCount[idx];
+        if (remaining <= 0) {
+          unlockSolutionButton(idx);
+          fb.className = 'feedback-box show err';
+          fb.textContent = '구문이나 세미콜론(;), 변수명을 다시 확인해 보세요. (2회 시도가 완료되어 [정답 보기] 버튼이 열렸습니다.)';
+        } else {
+          solBtn.textContent = `정답 보기 (${remaining}회 남음)`;
+          fb.className = 'feedback-box show err';
+          fb.textContent = `구문, 세미콜론(;) 또는 변수명을 다시 확인해 보세요. (${remaining}회 더 시도하면 정답 보기가 열립니다.)`;
+        }
+      }
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const count = solvedState.filter(Boolean).length;
+      document.getElementById('progressPill').textContent = `완료: ${count} / ${missions.length}`;
+    }
+
+    function toggleBox(id) {
+      document.getElementById(id).classList.toggle('show');
+    }
+
+    function clearInput(idx) {
+      document.getElementById(`input_${idx}`).value = '';
+      document.getElementById(`fb_${idx}`).classList.remove('show');
+      document.getElementById(`card_${idx}`).classList.remove('solved');
+      document.getElementById(`status_${idx}`).textContent = '미완료';
+      document.getElementById(`status_${idx}`).style.color = 'var(--text-muted)';
+      solvedState[idx] = false;
+      updateProgress();
+    }
+
+    function resetAll() {
+      if (!confirm('작성한 모든 쿼리와 진행 상태를 초기화할까요?')) return;
+      solvedState.fill(false);
+      attemptCount.fill(0);
+      updateProgress();
+      renderWorksheet();
+    }
+
+    function toggleSchema() {
+      const grid = document.getElementById('schemaGrid');
+      const label = document.getElementById('schemaToggleText');
+      if (grid.style.display === 'none') {
+        grid.style.display = 'grid';
+        label.textContent = '접기 ▲';
+      } else {
+        grid.style.display = 'none';
+        label.textContent = '펼치기 ▼';
+      }
+    }
+
+    renderWorksheet();
+  </script>
+</body>
+</html>

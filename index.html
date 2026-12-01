@@ -259,7 +259,7 @@
       <div class="course-tag">디지털 재활 헬스케어 AI 개발자 양성 과정</div>
       <h1 class="hub-title">데이터베이스와 SQL 실습 아카이브</h1>
       <p class="hub-subtitle">
-        교재 《혼자 공부하는 SQL with AI》 기반 헬스케어 도메인 실습 워크시트 및 스피드 퀴즈 목록입니다.
+        교재 《혼자 공부하는 SQL with AI》 기반 헬스케어 도메인 SQL 실습 및 스피드 퀴즈 목록입니다.
       </p>
     </header>
 
@@ -267,7 +267,7 @@
     <main class="card-grid" id="cardGrid"></main>
 
     <footer class="hub-footer">
-      모든 실습 워크시트는 브라우저에 자동 저장되며, 작성 완료 후 마크다운(.md) 문서로 다운로드하여 노션에 보관할 수 있습니다.
+      모든 SQL 실습 및 퀴즈는 브라우저에서 바로 실행되며, 챕터별 학습 흐름에 따라 순차적으로 진행할 수 있습니다.
     </footer>
   </div>
 
@@ -312,7 +312,7 @@
       {
         chapter: 'CH 02-1',
         quizId: null,
-        typeLabel: '모델링 워크시트',
+        typeLabel: '모델링 실습',
         isQuiz: false,
         title: '2. AI 홈 재활 서비스 데이터베이스 모델링 실습',
         desc: '업무 분석부터 테이블·열 정의, 기본 키(PK) 검증, MySQL Workbench EER 다이어그램 구현까지 단계별로 진행합니다.',
@@ -348,7 +348,7 @@
         typeLabel: 'SQL 실습',
         isQuiz: false,
         title: 'SELECT ~ FROM ~ WHERE 실전 조회 미션',
-        desc: '비교·논리 연산자, BETWEEN, IN, LIKE 와일드카드, 서브쿼리를 활용해 market_db 조건 조회 쿼리 7단계를 실습합니다.',
+        desc: '비교·논리 연산자, BETWEEN, IN, LIKE 와일드카드, 서브쿼리를 활용해 market_db 조건 조회 쿼리를 실습합니다.',
         href: './ch03-1-select/',
         cta: '실습 시작',
         active: true
@@ -387,12 +387,67 @@
         active: true
       },
       {
-        chapter: 'CH 04',
+        chapter: 'CH 03-3',
+        quizId: 'ch03-3-speed',
+        typeLabel: '스피드 퀴즈',
+        isQuiz: true,
+        title: '1. 데이터 변경(INSERT · UPDATE · DELETE) 스피드 퀴즈',
+        desc: 'INSERT INTO, AUTO_INCREMENT, INSERT INTO ~ SELECT, UPDATE ~ SET, DELETE FROM, TRUNCATE 핵심 문법을 빠르게 복습합니다.',
+        href: './ch03-3-speed/',
+        cta: '퀴즈 시작',
+        active: true
+      },
+      {
+        chapter: 'CH 03-3',
+        quizId: 'ch03-3-safety',
+        typeLabel: '안전 시뮬레이터',
+        isQuiz: true,
+        title: '2. 실전 데이터 변경 안전 시뮬레이터',
+        desc: 'WHERE 절 누락 대참사 방지, Safe Updates 대응, DELETE vs TRUNCATE vs DROP 구분 등 10단계 실전 시나리오를 돌파합니다.',
+        href: './ch03-3-safety/',
+        cta: '시뮬레이터 시작',
+        active: true
+      },
+      {
+        chapter: 'CH 03-3',
+        quizId: null,
+        typeLabel: 'SQL 실습',
+        isQuiz: false,
+        title: '3. 데이터 변경(INSERT · UPDATE · DELETE) SQL 실습',
+        desc: '단일·다중 행 삽입, 자동 증가(AUTO_INCREMENT), 일괄 데이터 복사, 안전한 수정·삭제까지 14단계 DML 쿼리를 실습합니다.',
+        href: './ch03-3-dml/',
+        cta: '실습 시작',
+        active: true
+      },
+      {
+        chapter: 'CH 04-1',
+        quizId: null,
+        typeLabel: 'SQL 실습 (초급 필수)',
+        isQuiz: false,
+        title: '1. 데이터 형식과 형 변환 SQL 실습 (초급 필수)',
+        desc: '정수형 최적화(TINYINT UNSIGNED), 전화번호 문자형(CHAR), 실수·날짜형 선택 및 CAST·CONVERT·CONCAT 형 변환 10단계를 실습합니다.',
+        href: './ch04-1-basic/',
+        cta: '실습 시작',
+        active: true
+      },
+      {
+        chapter: 'CH 04-1',
+        quizId: null,
+        typeLabel: 'SQL 실습 (심화)',
+        isQuiz: false,
+        title: '2. SQL 변수 · 동적 쿼리 · 대량 데이터 SQL 실습 (심화)',
+        desc: '사용자 정의 변수(@변수), PREPARE ~ EXECUTE 동적 LIMIT 쿼리, LONGTEXT·LONGBLOB 대량 데이터 설계 6단계를 실습합니다.',
+        href: './ch04-1-advanced/',
+        cta: '실습 시작',
+        active: true
+      },
+      {
+        chapter: 'CH 04-2',
         quizId: null,
         typeLabel: '준비 중',
         isQuiz: false,
-        title: '데이터 변경과 테이블 생성 (CREATE · INSERT · UPDATE)',
-        desc: '설계한 헬스케어 테이블을 SQL DDL로 직접 구축하고 신규 환자 및 운동 수행 데이터를 적재·수정합니다.',
+        title: '두 테이블을 묶는 조인 (INNER JOIN · OUTER JOIN)',
+        desc: '회원(member)과 구매(buy) 테이블을 기본 키·외래 키 관계로 연결해 통합 데이터를 조회하는 내부 조인과 외부 조인을 학습합니다.',
         href: null,
         cta: '준비 중',
         active: false
@@ -402,8 +457,8 @@
         quizId: null,
         typeLabel: '준비 중',
         isQuiz: false,
-        title: '테이블 조인과 통합 데이터셋 추출 (PK · FK · JOIN)',
-        desc: '환자 마스터와 시계열 운동 기록 테이블을 외래 키(FK)로 연결해 AI 모델 학습용 데이터셋을 추출합니다.',
+        title: '테이블과 뷰 (CREATE TABLE · 제약 조건 · VIEW)',
+        desc: '기본 키(PK), 외래 키(FK), 고유 키(UNIQUE), 체크(CHECK) 제약 조건으로 무결성을 지키고 가상 테이블 뷰(VIEW)를 구축합니다.',
         href: null,
         cta: '준비 중',
         active: false

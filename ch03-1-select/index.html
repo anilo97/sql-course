@@ -350,7 +350,7 @@
     <div class="nav-inner">
       <div class="nav-left">
         <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
-        <span class="chapter-badge">CH 03-1 SQL 실습</span>
+        <span class="chapter-badge">SQL 실습</span>
       </div>
       <div class="nav-actions">
         <span class="progress-pill" id="progressPill">완료: 0 / 8</span>
@@ -363,7 +363,7 @@
     <header class="doc-header">
       <h1 class="doc-title">기본 조회(SELECT · WHERE)</h1>
       <div class="help-callout">
-        교재(<code>market_db</code>) 표준 문법에 맞춰 쿼리를 작성하고 <strong>[쿼리 채점]</strong> 버튼을 눌러보세요. 대소문자나 띄어쓰기, 줄바꿈은 채점에 영향을 주지 않으며, 막힐 때는 <strong>[힌트]</strong>를 먼저 확인해 보시고 직접 채점을 <strong>2회 이상 시도(오답)</strong>하면 <strong>[정답 보기]</strong> 버튼이 자동으로 열립니다.
+        교재(<code>market_db</code>) 표준 문법에 맞춰 쿼리를 작성하고 <strong>[쿼리 채점]</strong> 버튼을 눌러보세요. 대소문자, 줄바꿈, 띄어쓰기, 조회 열 순서, 조건식 좌우 순서 및 별칭 표기(<code>AS</code> 및 따옴표 생략)가 모두 유연하게 채점됩니다. <strong>2회 이상 시도(오답)</strong>하면 <strong>[정답 보기]</strong> 버튼이 자동으로 열리며, 정답 확인 후 다시 채점할 수 있습니다.
       </div>
     </header>
 
@@ -395,15 +395,79 @@
   </main>
 
   <script>
+    // SQL 절(SELECT, FROM, WHERE) 분해 헬퍼
+    function parseBasicSql(rawSql) {
+      const cleaned = rawSql.replace(/;+\s*$/, '').trim();
+      const match = cleaned.match(/^SELECT\s+([\s\S]+?)\s+FROM\s+([a-zA-Z0-9_]+)(?:\s+WHERE\s+([\s\S]+))?$/i);
+      if (!match) return null;
+
+      const selectPart = match[1].trim();
+      const fromTable = match[2].trim().toLowerCase();
+      const wherePart = match[3] ? match[3].trim() : '';
+
+      // 쉼표 기준 SELECT 항목 분리 (괄호 내부 쉼표 보호)
+      const cols = [];
+      let depth = 0;
+      let current = '';
+      for (const ch of selectPart) {
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+        if (ch === ',' && depth === 0) {
+          cols.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      if (current.trim()) cols.push(current.trim());
+
+      return { selectPart, cols, fromTable, wherePart };
+    }
+
+    // 조회 열 집합 일치 검증 (순서 무관)
+    function hasExactColumns(cols, expectedCols) {
+      if (cols.length !== expectedCols.length) return false;
+      const actualSet = new Set(cols.map(c => c.toLowerCase()));
+      return expectedCols.every(exp => actualSet.has(exp.toLowerCase()));
+    }
+
+    // 단일 비교식 정규화 (예: "165 <= height" -> "height>=165")
+    function normalizeComparison(expr) {
+      const clean = expr.replace(/^\(+|\)+$/g, '').trim();
+      const m = clean.match(/^([a-zA-Z0-9_.'"]+)\s*(>=|<=|!=|<>|=|>|<)\s*([a-zA-Z0-9_.'"]+)$/);
+      if (!m) return clean.replace(/\s+/g, '').toLowerCase();
+
+      let left = m[1].toLowerCase();
+      let op = m[2] === '<>' ? '!=' : m[2];
+      let right = m[3].toLowerCase();
+
+      // 숫자가 왼쪽에 온 경우 좌우 반전 (예: 165 <= height -> height >= 165)
+      const flipMap = { '>': '<', '<': '>', '>=': '<=', '<=': '>=', '=': '=', '!=': '!=' };
+      if (/^-?\d+(\.\d+)?$/.test(left) && !/^-?\d+(\.\d+)?$/.test(right)) {
+        [left, right] = [right, left];
+        op = flipMap[op];
+      }
+      return `${left}${op}${right}`;
+    }
+
     const missions = [
       // PART 1: SELECT 기초 & 별칭
       {
         part: "PART 1 · 기본 열 선택과 한글 별칭(Alias) 지정",
         step: "STEP 01",
-        desc: "회원(<code>member</code>) 테이블에서 모든 열 대신 <strong>이름(<code>mem_name</code>), 주소(<code>addr</code>), 키(<code>height</code>)</strong>만 조회하되, 결과 컬럼명이 각각 <code>\"회원명\"</code>, <code>\"거주지\"</code>, <code>\"신장\"</code>으로 출력되도록 작성하세요.",
-        hint: "열 이름 뒤에 별칭을 지정할 때는 mem_name \"회원명\" (또는 mem_name AS \"회원명\") 형식을 사용합니다. 따옴표는 큰따옴표(\"\")나 작은따옴표('') 모두 가능합니다.",
-        solution: "SELECT mem_name \"회원명\", addr \"거주지\", height \"신장\"\nFROM member;",
-        validate: (sql) => /SELECT\s+mem_name(\s+AS)?\s+["']회원명["']\s*,\s*addr(\s+AS)?\s+["']거주지["']\s*,\s*height(\s+AS)?\s+["']신장["']\s+FROM\s+member\s*;?$/i.test(sql)
+        desc: "회원(<code>member</code>) 테이블에서 모든 열 대신 <strong>이름(<code>mem_name</code>), 주소(<code>addr</code>), 키(<code>height</code>)</strong>만 조회하되, 결과 컬럼명이 각각 <code>회원명</code>, <code>거주지</code>, <code>신장</code>으로 출력되도록 작성하세요.",
+        hint: "열 이름 뒤에 별칭을 적을 때 AS 및 따옴표는 생략해도 됩니다. (예: SELECT mem_name 회원명, addr 거주지, height 신장 FROM member;)",
+        solution: "SELECT mem_name 회원명, addr 거주지, height 신장\nFROM member;",
+        validate: (sql) => {
+          const parsed = parseBasicSql(sql);
+          if (!parsed || parsed.fromTable !== 'member' || parsed.wherePart !== '' || parsed.cols.length !== 3) return false;
+          const patterns = [
+            /^mem_name(?:\s+AS)?\s+(?:["']회원명["']|회원명)$/i,
+            /^addr(?:\s+AS)?\s+(?:["']거주지["']|거주지)$/i,
+            /^height(?:\s+AS)?\s+(?:["']신장["']|신장)$/i
+          ];
+          return patterns.every(rx => parsed.cols.some(c => rx.test(c)));
+        }
       },
       {
         part: null,
@@ -411,7 +475,12 @@
         desc: "회원(<code>member</code>) 테이블에서 회원 이름(<code>mem_name</code>)이 <code>'지효'</code>인 회원의 모든 열(<code>*</code>) 정보를 조회하세요.",
         hint: "문자열 조건은 작은따옴표로 감싸서 WHERE mem_name = '지효' 형태로 작성합니다.",
         solution: "SELECT *\nFROM member\nWHERE mem_name = '지효';",
-        validate: (sql) => /SELECT\s+\*\s+FROM\s+member\s+WHERE\s+mem_name\s*=\s*'지효'\s*;?$/i.test(sql)
+        validate: (sql) => {
+          const parsed = parseBasicSql(sql);
+          if (!parsed || parsed.fromTable !== 'member' || !hasExactColumns(parsed.cols, ['*'])) return false;
+          const cond = normalizeComparison(parsed.wherePart);
+          return cond === "mem_name='지효'" || cond === "'지효'=mem_name";
+        }
       },
 
       // PART 2: 관계 연산자 & 논리 연산자
@@ -419,17 +488,33 @@
         part: "PART 2 · 관계 연산자와 논리 연산자(AND, OR)",
         step: "STEP 03",
         desc: "회원(<code>member</code>) 테이블에서 키(<code>height</code>)가 165 이상이면서 동시에 몸무게(<code>mem_weight</code>)가 50 이하인 회원의 아이디(<code>mem_id</code>), 이름(<code>mem_name</code>), 키(<code>height</code>), 몸무게(<code>mem_weight</code>)를 조회하세요.",
-        hint: "두 조건을 모두 만족해야 하므로 WHERE height >= 165 AND mem_weight <= 50 으로 연결합니다.",
+        hint: "두 조건을 모두 만족해야 하므로 WHERE height >= 165 AND mem_weight <= 50 으로 연결합니다. (열 순서나 조건 앞뒤 순서는 바뀌어도 됩니다.)",
         solution: "SELECT mem_id, mem_name, height, mem_weight\nFROM member\nWHERE height >= 165 AND mem_weight <= 50;",
-        validate: (sql) => /SELECT\s+mem_id\s*,\s*mem_name\s*,\s*height\s*,\s*mem_weight\s+FROM\s+member\s+WHERE\s+(height\s*>=\s*165\s+AND\s+mem_weight\s*<=\s*50|mem_weight\s*<=\s*50\s+AND\s+height\s*>=\s*165)\s*;?$/i.test(sql)
+        validate: (sql) => {
+          const parsed = parseBasicSql(sql);
+          if (!parsed || parsed.fromTable !== 'member') return false;
+          if (!hasExactColumns(parsed.cols, ['mem_id', 'mem_name', 'height', 'mem_weight'])) return false;
+          const parts = parsed.wherePart.split(/\s+AND\s+/i);
+          if (parts.length !== 2) return false;
+          const normSet = new Set(parts.map(normalizeComparison));
+          return normSet.has('height>=165') && normSet.has('mem_weight<=50');
+        }
       },
       {
         part: null,
         step: "STEP 04",
         desc: "회원(<code>member</code>) 테이블에서 몸무게(<code>mem_weight</code>)가 70을 초과하거나 키(<code>height</code>)가 170 이상인 회원의 이름(<code>mem_name</code>), 키(<code>height</code>), 몸무게(<code>mem_weight</code>)를 조회하세요.",
-        hint: "둘 중 하나라도 만족하는 조건은 OR 연산자를 사용합니다.",
+        hint: "둘 중 하나라도 만족하는 조건은 OR 연산자를 사용합니다. (예: WHERE mem_weight > 70 OR height >= 170)",
         solution: "SELECT mem_name, height, mem_weight\nFROM member\nWHERE mem_weight > 70 OR height >= 170;",
-        validate: (sql) => /SELECT\s+mem_name\s*,\s*height\s*,\s*mem_weight\s+FROM\s+member\s+WHERE\s+(mem_weight\s*>\s*70\s+OR\s+height\s*>=\s*170|height\s*>=\s*170\s+OR\s+mem_weight\s*>\s*70)\s*;?$/i.test(sql)
+        validate: (sql) => {
+          const parsed = parseBasicSql(sql);
+          if (!parsed || parsed.fromTable !== 'member') return false;
+          if (!hasExactColumns(parsed.cols, ['mem_name', 'height', 'mem_weight'])) return false;
+          const parts = parsed.wherePart.split(/\s+OR\s+/i);
+          if (parts.length !== 2) return false;
+          const normSet = new Set(parts.map(normalizeComparison));
+          return normSet.has('mem_weight>70') && normSet.has('height>=170');
+        }
       },
 
       // PART 3: BETWEEN, IN, LIKE
@@ -439,15 +524,30 @@
         desc: "<code>BETWEEN</code> 연산자를 사용하여 회원(<code>member</code>) 테이블에서 키(<code>height</code>)가 163부터 168 사이인 회원의 이름(<code>mem_name</code>)과 키(<code>height</code>)를 조회하세요.",
         hint: "범위 조건은 WHERE height BETWEEN 163 AND 168 형식으로 작성합니다.",
         solution: "SELECT mem_name, height\nFROM member\nWHERE height BETWEEN 163 AND 168;",
-        validate: (sql) => /SELECT\s+mem_name\s*,\s*height\s+FROM\s+member\s+WHERE\s+height\s+BETWEEN\s+163\s+AND\s+168\s*;?$/i.test(sql)
+        validate: (sql) => {
+          const parsed = parseBasicSql(sql);
+          if (!parsed || parsed.fromTable !== 'member') return false;
+          if (!hasExactColumns(parsed.cols, ['mem_name', 'height'])) return false;
+          return /^height\s+BETWEEN\s+163\s+AND\s+168$/i.test(parsed.wherePart.replace(/^\(+|\)+$/g, '').trim());
+        }
       },
       {
         part: null,
         step: "STEP 06",
         desc: "<code>IN()</code> 연산자를 사용하여 회원(<code>member</code>) 테이블에서 거주 지역(<code>addr</code>)이 <code>'경기'</code>, <code>'경남'</code>, <code>'전남'</code> 중 하나인 회원의 이름(<code>mem_name</code>)과 주소(<code>addr</code>)를 조회하세요.",
-        hint: "여러 값 중 일치하는 데이터를 찾을 때는 WHERE addr IN ('경기', '경남', '전남') 을 사용합니다.",
+        hint: "여러 값 중 일치하는 데이터를 찾을 때는 WHERE addr IN ('경기', '경남', '전남') 을 사용합니다. (괄호 안 지역 순서는 바뀌어도 됩니다.)",
         solution: "SELECT mem_name, addr\nFROM member\nWHERE addr IN ('경기', '경남', '전남');",
-        validate: (sql) => /SELECT\s+mem_name\s*,\s*addr\s+FROM\s+member\s+WHERE\s+addr\s+IN\s*\(\s*'경기'\s*,\s*'경남'\s*,\s*'전남'\s*\)\s*;?$/i.test(sql)
+        validate: (sql) => {
+          const parsed = parseBasicSql(sql);
+          if (!parsed || parsed.fromTable !== 'member') return false;
+          if (!hasExactColumns(parsed.cols, ['mem_name', 'addr'])) return false;
+          const inMatch = parsed.wherePart.replace(/^\(+|\)+$/g, '').trim().match(/^addr\s+IN\s*\(([\s\S]+)\)$/i);
+          if (!inMatch) return false;
+          const items = inMatch[1].split(',').map(s => s.trim());
+          if (items.length !== 3) return false;
+          const itemSet = new Set(items);
+          return itemSet.has("'경기'") && itemSet.has("'경남'") && itemSet.has("'전남'");
+        }
       },
       {
         part: null,
@@ -455,7 +555,12 @@
         desc: "회원(<code>member</code>) 테이블에서 이름(<code>mem_name</code>)이 <code>'연'</code>으로 끝나는 두 글자 회원의 아이디(<code>mem_id</code>)와 이름(<code>mem_name</code>)을 조회하세요. (단일 문자 와일드카드 <code>_</code> 활용)",
         hint: "한 글자를 대신하는 언더바(_)를 사용하여 WHERE mem_name LIKE '_연' 으로 작성합니다.",
         solution: "SELECT mem_id, mem_name\nFROM member\nWHERE mem_name LIKE '_연';",
-        validate: (sql) => /SELECT\s+mem_id\s*,\s*mem_name\s+FROM\s+member\s+WHERE\s+mem_name\s+LIKE\s+'_연'\s*;?$/i.test(sql)
+        validate: (sql) => {
+          const parsed = parseBasicSql(sql);
+          if (!parsed || parsed.fromTable !== 'member') return false;
+          if (!hasExactColumns(parsed.cols, ['mem_id', 'mem_name'])) return false;
+          return /^mem_name\s+LIKE\s+'_연'$/i.test(parsed.wherePart.replace(/^\(+|\)+$/g, '').trim());
+        }
       },
       {
         part: null,
@@ -463,7 +568,12 @@
         desc: "구매(<code>buy</code>) 테이블에서 제품명(<code>prod_name</code>)에 <code>'폰'</code>이나 <code>'프로'</code>처럼 글자 수와 무관하게 <code>'폰'</code>이 포함된 주문의 회원 아이디(<code>mem_id</code>), 제품명(<code>prod_name</code>), 가격(<code>price</code>)을 조회하세요.",
         hint: "앞뒤 글자 수에 제한이 없는 와일드카드 %를 사용해 WHERE prod_name LIKE '%폰%' 으로 작성합니다.",
         solution: "SELECT mem_id, prod_name, price\nFROM buy\nWHERE prod_name LIKE '%폰%';",
-        validate: (sql) => /SELECT\s+mem_id\s*,\s*prod_name\s*,\s*price\s+FROM\s+buy\s+WHERE\s+prod_name\s+LIKE\s+'%폰%'\s*;?$/i.test(sql)
+        validate: (sql) => {
+          const parsed = parseBasicSql(sql);
+          if (!parsed || parsed.fromTable !== 'buy') return false;
+          if (!hasExactColumns(parsed.cols, ['mem_id', 'prod_name', 'price'])) return false;
+          return /^prod_name\s+LIKE\s+'%폰%'$/i.test(parsed.wherePart.replace(/^\(+|\)+$/g, '').trim());
+        }
       }
     ];
 

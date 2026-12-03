@@ -363,7 +363,7 @@
     <header class="doc-header">
       <h1 class="doc-title">기본 조회(SELECT · WHERE)</h1>
       <div class="help-callout">
-        교재(<code>market_db</code>) 표준 문법에 맞춰 쿼리를 작성하고 <strong>[쿼리 채점]</strong> 버튼을 눌러보세요. 대소문자, 줄바꿈, 띄어쓰기, 조회 열 순서, 조건식 좌우 순서 및 별칭 표기(<code>AS</code> 및 따옴표 생략)가 모두 유연하게 채점됩니다. <strong>2회 이상 시도(오답)</strong>하면 <strong>[정답 보기]</strong> 버튼이 자동으로 열리며, 정답 확인 후 다시 채점할 수 있습니다.
+        교재(<code>market_db</code>) 표준 문법에 맞춰 쿼리를 작성하고 <strong>[쿼리 채점]</strong> 버튼을 눌러보세요. 대소문자, 줄바꿈, 띄어쓰기, 조회 열 순서, 조건식 좌우 순서 및 별칭 표기(<code>AS</code> 및 따옴표 생략)는 유연하게 채점되며, <strong>문장 끝 세미콜론(<code>;</code>)은 반드시 붙여야 합니다.</strong> 작성한 답안은 브라우저에 자동 저장되며, <strong>2회 이상 시도(오답)</strong>하면 <strong>[정답 보기]</strong> 버튼이 열립니다.
       </div>
     </header>
 
@@ -395,9 +395,18 @@
   </main>
 
   <script>
-    // SQL 절(SELECT, FROM, WHERE) 분해 헬퍼
+    const STORAGE_KEY = 'sql_practice_ch03_1_select_v1';
+
+    // SQL 절(SELECT, FROM, WHERE) 분해 헬퍼 (세미콜론 필수 검증 포함)
     function parseBasicSql(rawSql) {
-      const cleaned = rawSql.replace(/;+\s*$/, '').trim();
+      const trimmed = rawSql.trim();
+      if (!/;\s*$/.test(trimmed)) {
+        return { error: 'MISSING_SEMICOLON' };
+      }
+
+      const cleaned = trimmed.replace(/;\s*$/, '').trim();
+      if (cleaned.includes(';')) return null;
+
       const match = cleaned.match(/^SELECT\s+([\s\S]+?)\s+FROM\s+([a-zA-Z0-9_]+)(?:\s+WHERE\s+([\s\S]+))?$/i);
       if (!match) return null;
 
@@ -405,7 +414,6 @@
       const fromTable = match[2].trim().toLowerCase();
       const wherePart = match[3] ? match[3].trim() : '';
 
-      // 쉼표 기준 SELECT 항목 분리 (괄호 내부 쉼표 보호)
       const cols = [];
       let depth = 0;
       let current = '';
@@ -424,14 +432,12 @@
       return { selectPart, cols, fromTable, wherePart };
     }
 
-    // 조회 열 집합 일치 검증 (순서 무관)
     function hasExactColumns(cols, expectedCols) {
       if (cols.length !== expectedCols.length) return false;
       const actualSet = new Set(cols.map(c => c.toLowerCase()));
       return expectedCols.every(exp => actualSet.has(exp.toLowerCase()));
     }
 
-    // 단일 비교식 정규화 (예: "165 <= height" -> "height>=165")
     function normalizeComparison(expr) {
       const clean = expr.replace(/^\(+|\)+$/g, '').trim();
       const m = clean.match(/^([a-zA-Z0-9_.'"]+)\s*(>=|<=|!=|<>|=|>|<)\s*([a-zA-Z0-9_.'"]+)$/);
@@ -441,7 +447,6 @@
       let op = m[2] === '<>' ? '!=' : m[2];
       let right = m[3].toLowerCase();
 
-      // 숫자가 왼쪽에 온 경우 좌우 반전 (예: 165 <= height -> height >= 165)
       const flipMap = { '>': '<', '<': '>', '>=': '<=', '<=': '>=', '=': '=', '!=': '!=' };
       if (/^-?\d+(\.\d+)?$/.test(left) && !/^-?\d+(\.\d+)?$/.test(right)) {
         [left, right] = [right, left];
@@ -451,16 +456,14 @@
     }
 
     const missions = [
-      // PART 1: SELECT 기초 & 별칭
       {
         part: "PART 1 · 기본 열 선택과 한글 별칭(Alias) 지정",
         step: "STEP 01",
         desc: "회원(<code>member</code>) 테이블에서 모든 열 대신 <strong>이름(<code>mem_name</code>), 주소(<code>addr</code>), 키(<code>height</code>)</strong>만 조회하되, 결과 컬럼명이 각각 <code>회원명</code>, <code>거주지</code>, <code>신장</code>으로 출력되도록 작성하세요.",
-        hint: "열 이름 뒤에 별칭을 적을 때 AS 및 따옴표는 생략해도 됩니다. (예: SELECT mem_name 회원명, addr 거주지, height 신장 FROM member;)",
+        hint: "열 이름 뒤에 한 칸 띄우고 별칭을 바로 적습니다. (예: SELECT mem_name 회원명, addr 거주지, height 신장 FROM member;)",
         solution: "SELECT mem_name 회원명, addr 거주지, height 신장\nFROM member;",
-        validate: (sql) => {
-          const parsed = parseBasicSql(sql);
-          if (!parsed || parsed.fromTable !== 'member' || parsed.wherePart !== '' || parsed.cols.length !== 3) return false;
+        validate: (parsed) => {
+          if (parsed.fromTable !== 'member' || parsed.wherePart !== '' || parsed.cols.length !== 3) return false;
           const patterns = [
             /^mem_name(?:\s+AS)?\s+(?:["']회원명["']|회원명)$/i,
             /^addr(?:\s+AS)?\s+(?:["']거주지["']|거주지)$/i,
@@ -473,26 +476,22 @@
         part: null,
         step: "STEP 02",
         desc: "회원(<code>member</code>) 테이블에서 회원 이름(<code>mem_name</code>)이 <code>'지효'</code>인 회원의 모든 열(<code>*</code>) 정보를 조회하세요.",
-        hint: "문자열 조건은 작은따옴표로 감싸서 WHERE mem_name = '지효' 형태로 작성합니다.",
+        hint: "문자열 조건은 작은따옴표로 감싸서 WHERE mem_name = '지효'; 형태로 작성합니다.",
         solution: "SELECT *\nFROM member\nWHERE mem_name = '지효';",
-        validate: (sql) => {
-          const parsed = parseBasicSql(sql);
-          if (!parsed || parsed.fromTable !== 'member' || !hasExactColumns(parsed.cols, ['*'])) return false;
+        validate: (parsed) => {
+          if (parsed.fromTable !== 'member' || !hasExactColumns(parsed.cols, ['*'])) return false;
           const cond = normalizeComparison(parsed.wherePart);
           return cond === "mem_name='지효'" || cond === "'지효'=mem_name";
         }
       },
-
-      // PART 2: 관계 연산자 & 논리 연산자
       {
         part: "PART 2 · 관계 연산자와 논리 연산자(AND, OR)",
         step: "STEP 03",
         desc: "회원(<code>member</code>) 테이블에서 키(<code>height</code>)가 165 이상이면서 동시에 몸무게(<code>mem_weight</code>)가 50 이하인 회원의 아이디(<code>mem_id</code>), 이름(<code>mem_name</code>), 키(<code>height</code>), 몸무게(<code>mem_weight</code>)를 조회하세요.",
-        hint: "두 조건을 모두 만족해야 하므로 WHERE height >= 165 AND mem_weight <= 50 으로 연결합니다. (열 순서나 조건 앞뒤 순서는 바뀌어도 됩니다.)",
+        hint: "두 조건을 모두 만족해야 하므로 WHERE height >= 165 AND mem_weight <= 50; 으로 연결합니다.",
         solution: "SELECT mem_id, mem_name, height, mem_weight\nFROM member\nWHERE height >= 165 AND mem_weight <= 50;",
-        validate: (sql) => {
-          const parsed = parseBasicSql(sql);
-          if (!parsed || parsed.fromTable !== 'member') return false;
+        validate: (parsed) => {
+          if (parsed.fromTable !== 'member') return false;
           if (!hasExactColumns(parsed.cols, ['mem_id', 'mem_name', 'height', 'mem_weight'])) return false;
           const parts = parsed.wherePart.split(/\s+AND\s+/i);
           if (parts.length !== 2) return false;
@@ -504,11 +503,10 @@
         part: null,
         step: "STEP 04",
         desc: "회원(<code>member</code>) 테이블에서 몸무게(<code>mem_weight</code>)가 70을 초과하거나 키(<code>height</code>)가 170 이상인 회원의 이름(<code>mem_name</code>), 키(<code>height</code>), 몸무게(<code>mem_weight</code>)를 조회하세요.",
-        hint: "둘 중 하나라도 만족하는 조건은 OR 연산자를 사용합니다. (예: WHERE mem_weight > 70 OR height >= 170)",
+        hint: "둘 중 하나라도 만족하는 조건은 OR 연산자를 사용합니다. (예: WHERE mem_weight > 70 OR height >= 170;)",
         solution: "SELECT mem_name, height, mem_weight\nFROM member\nWHERE mem_weight > 70 OR height >= 170;",
-        validate: (sql) => {
-          const parsed = parseBasicSql(sql);
-          if (!parsed || parsed.fromTable !== 'member') return false;
+        validate: (parsed) => {
+          if (parsed.fromTable !== 'member') return false;
           if (!hasExactColumns(parsed.cols, ['mem_name', 'height', 'mem_weight'])) return false;
           const parts = parsed.wherePart.split(/\s+OR\s+/i);
           if (parts.length !== 2) return false;
@@ -516,17 +514,14 @@
           return normSet.has('mem_weight>70') && normSet.has('height>=170');
         }
       },
-
-      // PART 3: BETWEEN, IN, LIKE
       {
         part: "PART 3 · 범위·목록·패턴 조건 (BETWEEN, IN, LIKE)",
         step: "STEP 05",
         desc: "<code>BETWEEN</code> 연산자를 사용하여 회원(<code>member</code>) 테이블에서 키(<code>height</code>)가 163부터 168 사이인 회원의 이름(<code>mem_name</code>)과 키(<code>height</code>)를 조회하세요.",
-        hint: "범위 조건은 WHERE height BETWEEN 163 AND 168 형식으로 작성합니다.",
+        hint: "범위 조건은 WHERE height BETWEEN 163 AND 168; 형식으로 작성합니다.",
         solution: "SELECT mem_name, height\nFROM member\nWHERE height BETWEEN 163 AND 168;",
-        validate: (sql) => {
-          const parsed = parseBasicSql(sql);
-          if (!parsed || parsed.fromTable !== 'member') return false;
+        validate: (parsed) => {
+          if (parsed.fromTable !== 'member') return false;
           if (!hasExactColumns(parsed.cols, ['mem_name', 'height'])) return false;
           return /^height\s+BETWEEN\s+163\s+AND\s+168$/i.test(parsed.wherePart.replace(/^\(+|\)+$/g, '').trim());
         }
@@ -535,11 +530,10 @@
         part: null,
         step: "STEP 06",
         desc: "<code>IN()</code> 연산자를 사용하여 회원(<code>member</code>) 테이블에서 거주 지역(<code>addr</code>)이 <code>'경기'</code>, <code>'경남'</code>, <code>'전남'</code> 중 하나인 회원의 이름(<code>mem_name</code>)과 주소(<code>addr</code>)를 조회하세요.",
-        hint: "여러 값 중 일치하는 데이터를 찾을 때는 WHERE addr IN ('경기', '경남', '전남') 을 사용합니다. (괄호 안 지역 순서는 바뀌어도 됩니다.)",
+        hint: "여러 값 중 일치하는 데이터를 찾을 때는 WHERE addr IN ('경기', '경남', '전남'); 을 사용합니다.",
         solution: "SELECT mem_name, addr\nFROM member\nWHERE addr IN ('경기', '경남', '전남');",
-        validate: (sql) => {
-          const parsed = parseBasicSql(sql);
-          if (!parsed || parsed.fromTable !== 'member') return false;
+        validate: (parsed) => {
+          if (parsed.fromTable !== 'member') return false;
           if (!hasExactColumns(parsed.cols, ['mem_name', 'addr'])) return false;
           const inMatch = parsed.wherePart.replace(/^\(+|\)+$/g, '').trim().match(/^addr\s+IN\s*\(([\s\S]+)\)$/i);
           if (!inMatch) return false;
@@ -553,11 +547,10 @@
         part: null,
         step: "STEP 07",
         desc: "회원(<code>member</code>) 테이블에서 이름(<code>mem_name</code>)이 <code>'연'</code>으로 끝나는 두 글자 회원의 아이디(<code>mem_id</code>)와 이름(<code>mem_name</code>)을 조회하세요. (단일 문자 와일드카드 <code>_</code> 활용)",
-        hint: "한 글자를 대신하는 언더바(_)를 사용하여 WHERE mem_name LIKE '_연' 으로 작성합니다.",
+        hint: "한 글자를 대신하는 언더바(_)를 사용하여 WHERE mem_name LIKE '_연'; 으로 작성합니다.",
         solution: "SELECT mem_id, mem_name\nFROM member\nWHERE mem_name LIKE '_연';",
-        validate: (sql) => {
-          const parsed = parseBasicSql(sql);
-          if (!parsed || parsed.fromTable !== 'member') return false;
+        validate: (parsed) => {
+          if (parsed.fromTable !== 'member') return false;
           if (!hasExactColumns(parsed.cols, ['mem_id', 'mem_name'])) return false;
           return /^mem_name\s+LIKE\s+'_연'$/i.test(parsed.wherePart.replace(/^\(+|\)+$/g, '').trim());
         }
@@ -565,46 +558,97 @@
       {
         part: null,
         step: "STEP 08",
-        desc: "구매(<code>buy</code>) 테이블에서 제품명(<code>prod_name</code>)에 <code>'아이폰'</code>이나 <code>'갤럭시폰'</code>처럼 앞뒤 글자 수와 무관하게 <code>'폰'</code>이 포함된 주문의 회원 아이디(<code>mem_id</code>), 제품명(<code>prod_name</code>), 가격(<code>price</code>)을 조회하세요.",
-        hint: "앞뒤 글자 수에 제한이 없는 와일드카드 %를 사용해 WHERE prod_name LIKE '%폰%' 으로 작성합니다.",
-        solution: "SELECT mem_id, prod_name, price\nFROM buy\nWHERE prod_name LIKE '%폰%';",
-        validate: (sql) => {
-          const parsed = parseBasicSql(sql);
-          if (!parsed || parsed.fromTable !== 'buy') return false;
+        desc: "구매(<code>buy</code>) 테이블에서 제품명(<code>prod_name</code>)에 <code>'아이폰'</code>이나 <code>'이어폰'</code>처럼 앞뒤 위치와 글자 수에 관계없이 <code>'이'</code>가 포함된 주문의 회원 아이디(<code>mem_id</code>), 제품명(<code>prod_name</code>), 가격(<code>price</code>)을 조회하세요.",
+        hint: "앞뒤 글자 수에 제한이 없는 와일드카드 %를 양쪽에 붙여 WHERE prod_name LIKE '%이%'; 로 작성합니다.",
+        solution: "SELECT mem_id, prod_name, price\nFROM buy\nWHERE prod_name LIKE '%이%';",
+        validate: (parsed) => {
+          if (parsed.fromTable !== 'buy') return false;
           if (!hasExactColumns(parsed.cols, ['mem_id', 'prod_name', 'price'])) return false;
-          return /^prod_name\s+LIKE\s+'%폰%'$/i.test(parsed.wherePart.replace(/^\(+|\)+$/g, '').trim());
+          return /^prod_name\s+LIKE\s+'%이%'$/i.test(parsed.wherePart.replace(/^\(+|\)+$/g, '').trim());
         }
       }
     ];
 
     const solvedState = new Array(missions.length).fill(false);
     const attemptCount = new Array(missions.length).fill(0);
+    const savedQueries = new Array(missions.length).fill('');
     const REQUIRED_ATTEMPTS = 2;
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.queries)) {
+          data.queries.forEach((q, i) => { if (i < missions.length) savedQueries[i] = q || ''; });
+        }
+        if (Array.isArray(data.solved)) {
+          data.solved.forEach((s, i) => { if (i < missions.length) solvedState[i] = Boolean(s); });
+        }
+        if (Array.isArray(data.attempts)) {
+          data.attempts.forEach((a, i) => { if (i < missions.length) attemptCount[i] = Number(a) || 0; });
+        }
+      } catch (e) {
+        console.warn('저장된 실습 기록 복원 생략:', e);
+      }
+    }
+
+    function saveProgress() {
+      try {
+        const currentQueries = missions.map((_, idx) => {
+          const el = document.getElementById(`input_${idx}`);
+          return el ? el.value : savedQueries[idx];
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          queries: currentQueries,
+          solved: solvedState,
+          attempts: attemptCount
+        }));
+      } catch (e) {
+        console.warn('실습 기록 저장 생략:', e);
+      }
+    }
 
     function renderWorksheet() {
       const container = document.getElementById('worksheetContainer');
-      container.innerHTML = missions.map((m, idx) => `
-        ${m.part ? `<h2 class="part-title"><span class="part-badge">SECTION</span>${m.part}</h2>` : ''}
-        <article class="mission-card" id="card_${idx}">
-          <div class="mission-top">
-            <span class="step-label">${m.step}</span>
-            <span id="status_${idx}" style="font-size: 13px; font-weight: 700; color: var(--text-muted);">미완료</span>
-          </div>
-          <div class="mission-desc">${m.desc}</div>
-          <textarea class="sql-editor" id="input_${idx}" placeholder="여기에 SQL 쿼리를 작성하세요..."></textarea>
-          <div class="card-toolbar">
-            <div class="tool-group">
-              <button type="button" class="btn btn-primary btn-sm" onclick="checkQuery(${idx})">쿼리 채점</button>
-              <button type="button" class="btn btn-sm" onclick="toggleBox('hint_${idx}')">힌트</button>
-              <button type="button" class="btn btn-sm" id="solBtn_${idx}" disabled onclick="toggleBox('sol_${idx}')">정답 보기 (${REQUIRED_ATTEMPTS}회 오답 후 열림)</button>
+      container.innerHTML = missions.map((m, idx) => {
+        const isSolved = solvedState[idx];
+        const attempts = attemptCount[idx];
+        const isUnlocked = isSolved || attempts >= REQUIRED_ATTEMPTS;
+        const remaining = Math.max(0, REQUIRED_ATTEMPTS - attempts);
+        const solBtnText = isUnlocked ? '정답 보기' : `정답 보기 (${remaining}회 오답 후 열림)`;
+
+        return `
+          ${m.part ? `<h2 class="part-title"><span class="part-badge">SECTION</span>${m.part}</h2>` : ''}
+          <article class="mission-card ${isSolved ? 'solved' : ''}" id="card_${idx}">
+            <div class="mission-top">
+              <span class="step-label">${m.step}</span>
+              <span id="status_${idx}" style="font-size: 13px; font-weight: 700; color: ${isSolved ? 'var(--success)' : 'var(--text-muted)'};">
+                ${isSolved ? '통과 ✔' : '미완료'}
+              </span>
             </div>
-            <button type="button" class="btn btn-sm" onclick="clearInput(${idx})">지우기</button>
-          </div>
-          <div class="feedback-box" id="fb_${idx}"></div>
-          <div class="hint-box" id="hint_${idx}"><strong>[힌트]</strong> ${m.hint}</div>
-          <div class="solution-box" id="sol_${idx}"><strong>[모범 답안]</strong>\n${m.solution}</div>
-        </article>
-      `).join('');
+            <div class="mission-desc">${m.desc}</div>
+            <textarea class="sql-editor" id="input_${idx}" oninput="handleInput(${idx})" placeholder="여기에 SQL 쿼리를 작성하세요... (끝에 세미콜론 ; 필수)">${savedQueries[idx]}</textarea>
+            <div class="card-toolbar">
+              <div class="tool-group">
+                <button type="button" class="btn btn-primary btn-sm" onclick="checkQuery(${idx})">쿼리 채점</button>
+                <button type="button" class="btn btn-sm" onclick="toggleBox('hint_${idx}')">힌트</button>
+                <button type="button" class="btn btn-sm" id="solBtn_${idx}" ${isUnlocked ? '' : 'disabled'} onclick="toggleBox('sol_${idx}')">${solBtnText}</button>
+              </div>
+              <button type="button" class="btn btn-sm" onclick="clearInput(${idx})">지우기</button>
+            </div>
+            <div class="feedback-box ${isSolved ? 'show ok' : ''}" id="fb_${idx}">${isSolved ? '정확합니다! SQL 구문과 조건식, 세미콜론(;)까지 완벽합니다.' : ''}</div>
+            <div class="hint-box" id="hint_${idx}"><strong>[힌트]</strong> ${m.hint}</div>
+            <div class="solution-box" id="sol_${idx}"><strong>[모범 답안]</strong>\n${m.solution}</div>
+          </article>
+        `;
+      }).join('');
+      updateProgress();
+    }
+
+    function handleInput(idx) {
+      savedQueries[idx] = document.getElementById(`input_${idx}`).value;
+      saveProgress();
     }
 
     function normalizeSql(raw) {
@@ -622,6 +666,7 @@
 
     function checkQuery(idx) {
       const raw = document.getElementById(`input_${idx}`).value;
+      savedQueries[idx] = raw;
       const normalized = normalizeSql(raw);
       const fb = document.getElementById(`fb_${idx}`);
       const card = document.getElementById(`card_${idx}`);
@@ -631,16 +676,37 @@
       if (!normalized) {
         fb.className = 'feedback-box show err';
         fb.textContent = '쿼리를 먼저 입력해 주세요.';
+        saveProgress();
         return;
       }
 
-      if (missions[idx].validate(normalized)) {
+      const parsed = parseBasicSql(normalized);
+
+      if (parsed && parsed.error === 'MISSING_SEMICOLON') {
+        solvedState[idx] = false;
+        attemptCount[idx]++;
+        card.classList.remove('solved');
+        status.textContent = '세미콜론 누락';
+        status.style.color = 'var(--danger)';
+
+        const remaining = REQUIRED_ATTEMPTS - attemptCount[idx];
+        if (remaining <= 0) unlockSolutionButton(idx);
+        else solBtn.textContent = `정답 보기 (${remaining}회 남음)`;
+
+        fb.className = 'feedback-box show err';
+        fb.textContent = 'SQL 문장 끝에는 반드시 세미콜론(;)을 붙여야 합니다.';
+        updateProgress();
+        saveProgress();
+        return;
+      }
+
+      if (parsed && missions[idx].validate(parsed)) {
         solvedState[idx] = true;
         card.classList.add('solved');
         status.textContent = '통과 ✔';
         status.style.color = 'var(--success)';
         fb.className = 'feedback-box show ok';
-        fb.textContent = '정확합니다! SQL 구문과 조건식이 완벽합니다.';
+        fb.textContent = '정확합니다! SQL 구문과 조건식, 세미콜론(;)까지 완벽합니다.';
         unlockSolutionButton(idx);
       } else {
         solvedState[idx] = false;
@@ -661,6 +727,7 @@
         }
       }
       updateProgress();
+      saveProgress();
     }
 
     function updateProgress() {
@@ -674,19 +741,22 @@
 
     function clearInput(idx) {
       document.getElementById(`input_${idx}`).value = '';
+      savedQueries[idx] = '';
       document.getElementById(`fb_${idx}`).classList.remove('show');
       document.getElementById(`card_${idx}`).classList.remove('solved');
       document.getElementById(`status_${idx}`).textContent = '미완료';
       document.getElementById(`status_${idx}`).style.color = 'var(--text-muted)';
       solvedState[idx] = false;
       updateProgress();
+      saveProgress();
     }
 
     function resetAll() {
       if (!confirm('작성한 모든 쿼리와 진행 상태를 초기화할까요?')) return;
       solvedState.fill(false);
       attemptCount.fill(0);
-      updateProgress();
+      savedQueries.fill('');
+      localStorage.removeItem(STORAGE_KEY);
       renderWorksheet();
     }
 
@@ -702,6 +772,7 @@
       }
     }
 
+    loadProgress();
     renderWorksheet();
   </script>
 </body>

@@ -565,7 +565,7 @@
       {
         part: null,
         step: "STEP 08",
-        desc: "구매(<code>buy</code>) 테이블에서 제품명(<code>prod_name</code>)에 <code>'폰'</code>이나 <code>'프로'</code>처럼 글자 수와 무관하게 <code>'폰'</code>이 포함된 주문의 회원 아이디(<code>mem_id</code>), 제품명(<code>prod_name</code>), 가격(<code>price</code>)을 조회하세요.",
+        desc: "구매(<code>buy</code>) 테이블에서 제품명(<code>prod_name</code>)에 <code>'아이폰'</code>이나 <code>'갤럭시폰'</code>처럼 앞뒤 글자 수와 무관하게 <code>'폰'</code>이 포함된 주문의 회원 아이디(<code>mem_id</code>), 제품명(<code>prod_name</code>), 가격(<code>price</code>)을 조회하세요.",
         hint: "앞뒤 글자 수에 제한이 없는 와일드카드 %를 사용해 WHERE prod_name LIKE '%폰%' 으로 작성합니다.",
         solution: "SELECT mem_id, prod_name, price\nFROM buy\nWHERE prod_name LIKE '%폰%';",
         validate: (sql) => {

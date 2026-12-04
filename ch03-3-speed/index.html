@@ -528,7 +528,7 @@
     function normalize(str) {
       return String(str || '')
         .toLowerCase()
-        .replace(/[\s\(\)\-~]/g, '');
+        .replace(/[\s\(\)\-~_]/g, '');
     }
 
     function renderBoard(shouldShuffle = true) {
@@ -720,3 +720,4 @@
   </script>
 </body>
 </html>
+```[cite: 10]

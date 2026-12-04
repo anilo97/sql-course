@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CH 03-2 다중 DB 7단계 쿼리 순서 마스터 실습</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --bg-code: #0F172A;
+      --text-main: #0F172A;
+      --text-sub: #334155;
+      --text-muted: #64748B;
+      --border-light: #CBD5E1;
+      --border-dark: #1E293B;
+      --primary: #1D4ED8;
+      --primary-hover: #1E40AF;
+      --success: #15803D;
+      --success-bg: #F0FDF4;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --amber: #B45309;
+      --amber-bg: #FFFBEB;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16.5px;
+      line-height: 1.65;
+      color: var(--text-main);
+      background-color: var(--bg-page);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 상단 네비게이션 */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: #FFFFFF;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .back-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+
+    .back-link:hover { text-decoration: underline; }
+
+    .chapter-badge {
+      background-color: #DBEAFE;
+      color: var(--primary);
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .progress-pill {
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      background-color: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: var(--primary);
+      padding: 4px 12px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border: 1px solid var(--border-dark);
+      background-color: #FFFFFF;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) { background-color: #F1F5F9; }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      border-color: var(--border-light);
+      color: var(--text-muted);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+
+    .page-container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 24px 90px;
+    }
+
+    .doc-header { margin-bottom: 24px; }
+
+    .doc-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .help-callout {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--primary);
+      padding: 14px 18px;
+      font-size: 15px;
+      color: var(--text-sub);
+    }
+
+    /* 7단계 작성 순서 공식 박스 */
+    .order-formula {
+      background-color: var(--bg-code);
+      color: #F8FAFC;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 14.5px;
+      line-height: 1.65;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+    }
+
+    .order-formula .comment {
+      color: #94A3B8;
+    }
+
+    .order-formula .kw {
+      color: #60A5FA;
+      font-weight: 700;
+    }
+
+    /* 스키마 레퍼런스 박스 */
+    .schema-panel {
+      border: 1px solid var(--border-light);
+      background-color: var(--bg-subtle);
+      padding: 16px 20px;
+      margin-bottom: 32px;
+    }
+
+    .schema-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15.5px;
+    }
+
+    .schema-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    @media (max-width: 768px) {
+      .schema-grid { grid-template-columns: 1fr; }
+    }
+
+    .schema-card {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-light);
+      padding: 12px 14px;
+    }
+
+    .schema-card h4 {
+      font-family: 'Consolas', monospace;
+      font-size: 14.5px;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .schema-card p {
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 13px;
+      color: var(--text-sub);
+      line-height: 1.55;
+    }
+
+    /* 섹션 구분 */
+    .part-title {
+      font-size: 19px;
+      font-weight: 700;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border-dark);
+      margin: 36px 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .part-badge {
+      background-color: var(--border-dark);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      padding: 2px 8px;
+      font-family: 'Consolas', monospace;
+    }
+
+    /* 미션 카드 */
+    .mission-card {
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--border-dark);
+      background-color: #FFFFFF;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+
+    .mission-card.solved {
+      border-left-color: var(--success);
+      background-color: #FAFFFC;
+    }
+
+    .mission-card.debug-card {
+      border-left-color: var(--danger);
+    }
+
+    .mission-card.debug-card.solved {
+      border-left-color: var(--success);
+    }
+
+    .mission-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .step-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-label {
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .db-tag {
+      font-family: 'Consolas', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 1px 7px;
+      background-color: #E2E8F0;
+      color: #1E293B;
+    }
+
+    .debug-card .step-label { color: var(--danger); }
+    .mission-card.solved .step-label { color: var(--success); }
+
+    .mission-desc {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      word-break: keep-all;
+    }
+
+    .mission-desc code {
+      background-color: #E2E8F0;
+      padding: 1px 6px;
+      font-family: 'Consolas', monospace;
+      font-size: 14.5px;
+    }
+
+    .buggy-box {
+      background-color: var(--danger-bg);
+      border: 1px solid #FCA5A5;
+      padding: 10px 14px;
+      font-family: 'Consolas', monospace;
+      font-size: 14.5px;
+      color: var(--danger);
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+    }
+
+    .sql-editor {
+      width: 100%;
+      min-height: 112px;
+      background-color: var(--bg-code);
+      color: #F8FAFC;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 15px;
+      line-height: 1.5;
+      padding: 12px 14px;
+      border: 1px solid var(--border-dark);
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+
+    .sql-editor:focus {
+      outline: 2px solid var(--primary);
+    }
+
+    .card-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tool-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      font-size: 13.5px;
+      padding: 6px 12px;
+    }
+
+    .feedback-box {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    .feedback-box.show { display: block; }
+    .feedback-box.ok {
+      background-color: var(--success-bg);
+      border: 1px solid #86EFAC;
+      color: var(--success);
+    }
+    .feedback-box.err {
+      background-color: var(--danger-bg);
+      border: 1px solid #FCA5A5;
+      color: var(--danger);
+    }
+
+    .hint-box, .solution-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 14px;
+      font-size: 14.5px;
+    }
+
+    .hint-box.show {
+      display: block;
+      background-color: var(--amber-bg);
+      border: 1px solid #FDE68A;
+      color: var(--amber);
+    }
+
+    .solution-box.show {
+      display: block;
+      background-color: #F1F5F9;
+      border: 1px solid var(--border-light);
+      font-family: 'Consolas', monospace;
+      color: var(--text-main);
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CH 03-2 MULTI-DB</span>
+      </div>
+      <div class="nav-actions">
+        <span class="progress-pill" id="progressPill">완료: 0 / 12</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <header class="doc-header">
+      <h1 class="doc-title">다중 DB(market_db · sakila · world · shop_db) 7단계 쿼리 순서 실습</h1>
+      <div class="help-callout">
+        MySQL Workbench에서 각 문제에 명시된 데이터베이스(<code>USE sakila;</code> 등)를 선택한 뒤, 아래 <strong>SQL 7단계 작성 순서</strong>에 맞춰 별칭(<code>AS</code>) 없이 쿼리를 작성하고 <strong>[쿼리 채점]</strong>을 눌러보세요. <strong>2회 이상 시도(오답)</strong>하면 <strong>[정답 보기]</strong> 버튼이 열립니다.
+      </div>
+    </header>
+
+    <!-- SQL 7단계 작성 & 실행 순서 고정 카드 -->
+    <div class="order-formula">
+<span class="kw">SELECT</span> 열_이름          <span class="comment">-- 5. 출력할 열 및 집계 함수 선택</span>
+<span class="kw">FROM</span> 테이블_이름        <span class="comment">-- 1. 데이터를 가져올 테이블 지정</span>
+<span class="kw">WHERE</span> 조건식            <span class="comment">-- 2. 개별 행 필터링 (집계 함수 사용 불가)</span>
+<span class="kw">GROUP BY</span> 열_이름        <span class="comment">-- 3. 지정한 열 기준으로 그룹화</span>
+<span class="kw">HAVING</span> 그룹_조건식      <span class="comment">-- 4. 그룹화된 결과 필터링 (집계 함수 사용 가능)</span>
+<span class="kw">ORDER BY</span> 열_이름        <span class="comment">-- 6. 결과 정렬 (ASC / DESC)</span>
+<span class="kw">LIMIT</span> 개수;             <span class="comment">-- 7. 출력 행 수 제한</span></div>
+
+    <!-- 4개 DB 스키마 레퍼런스 박스 -->
+    <section class="schema-panel">
+      <div class="schema-header" onclick="toggleSchema()">
+        <span>[참고] 실습용 4개 데이터베이스(market_db · sakila · world · shop_db) 구조 펼쳐보기 / 접기</span>
+        <span id="schemaToggleText">접기 ▲</span>
+      </div>
+      <div class="schema-grid" id="schemaGrid">
+        <div class="schema-card">
+          <h4>1. market_db (온라인 쇼핑몰)</h4>
+          <p>
+            • <strong>member</strong>: mem_id, mem_name, mem_weight, addr, phone1, phone2, height, birth_date<br>
+            • <strong>buy</strong>: num, mem_id, prod_name, group_name, price, amount
+          </p>
+        </div>
+        <div class="schema-card">
+          <h4>2. sakila (DVD/영화 대여점)</h4>
+          <p>
+            • <strong>film</strong>: film_id, title, release_year, rental_duration, rental_rate, length, rating ('G','PG','PG-13','R','NC-17')<br>
+            • <strong>rental</strong>: rental_id, rental_date, inventory_id, customer_id, staff_id
+          </p>
+        </div>
+        <div class="schema-card">
+          <h4>3. world (전 세계 국가·도시 통계)</h4>
+          <p>
+            • <strong>country</strong>: Code, Name, Continent ('Asia','Europe','North America' 등), Region, Population, LifeExpectancy, GNP<br>
+            • <strong>city</strong>: ID, Name, CountryCode, District, Population
+          </p>
+        </div>
+        <div class="schema-card">
+          <h4>4. shop_db (기초 상점 DB)</h4>
+          <p>
+            • <strong>member</strong>: member_id, member_name, member_addr<br>
+            • <strong>product</strong>: product_name, cost, make_date, company, amount
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div id="worksheetContainer"></div>
+  </main>
+
+  <script>
+    const missions = [
+      // PART 1: market_db
+      {
+        part: "PART 1 · [market_db] 쇼핑몰 구매·회원 데이터 7단계 순서 훈련",
+        step: "STEP 01",
+        db: "market_db",
+        isDebug: false,
+        desc: "[7단계 전체 조합] <code>buy</code> 테이블에서 단가(<code>price</code>)가 20 이상인 주문만 골라, 상품 분류(<code>group_name</code>)별 총 판매 수량(<code>SUM(amount)</code>)을 구하고, 총 판매 수량이 5개 이상인 분류만 총 판매 수량 내림차순으로 상위 2개 조회하세요.",
+        hint: "SELECT group_name, SUM(amount) → FROM buy → WHERE price >= 20 → GROUP BY group_name → HAVING SUM(amount) >= 5 → ORDER BY SUM(amount) DESC → LIMIT 2 순서로 작성합니다.",
+        solution: "SELECT group_name, SUM(amount)\nFROM buy\nWHERE price >= 20\nGROUP BY group_name\nHAVING SUM(amount) >= 5\nORDER BY SUM(amount) DESC\nLIMIT 2;",
+        validate: (sql) => /SELECT\s+group_name\s*,\s*SUM\s*\(\s*amount\s*\)\s+FROM\s+buy\s+WHERE\s+price\s*>=\s*20\s+GROUP\s+BY\s+group_name\s+HAVING\s+SUM\s*\(\s*amount\s*\)\s*>=\s*5\s+ORDER\s+BY\s+SUM\s*\(\s*amount\s*\)\s+DESC\s+LIMIT\s+2\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 02",
+        db: "market_db",
+        isDebug: false,
+        desc: "<code>member</code> 테이블에서 몸무게(<code>mem_weight</code>)가 45 이상인 회원만 대상으로, 거주 지역(<code>addr</code>)별 회원 수(<code>COUNT(*)</code>)와 평균 키(<code>AVG(height)</code>)를 구한 뒤, 회원 수가 2명 이상인 지역만 평균 키가 큰 순서(내림차순)로 조회하세요.",
+        hint: "WHERE mem_weight >= 45로 개별 회원을 먼저 걸러낸 뒤 GROUP BY addr, HAVING COUNT(*) >= 2, ORDER BY AVG(height) DESC 순으로 이어갑니다.",
+        solution: "SELECT addr, COUNT(*), AVG(height)\nFROM member\nWHERE mem_weight >= 45\nGROUP BY addr\nHAVING COUNT(*) >= 2\nORDER BY AVG(height) DESC;",
+        validate: (sql) => /SELECT\s+addr\s*,\s*COUNT\s*\(\s*\*\s*\)\s*,\s*AVG\s*\(\s*height\s*\)\s+FROM\s+member\s+WHERE\s+mem_weight\s*>=\s*45\s+GROUP\s+BY\s+addr\s+HAVING\s+COUNT\s*\(\s*\*\s*\)\s*>=\s*2\s+ORDER\s+BY\s+AVG\s*\(\s*height\s*\)\s+DESC\s*;?$/i.test(sql)
+      },
+
+      // PART 2: sakila (영화 대여점)
+      {
+        part: "PART 2 · [sakila] 영화·대여 데이터 7단계 순서 훈련",
+        step: "STEP 03",
+        db: "sakila",
+        isDebug: false,
+        desc: "<code>film</code> 테이블에서 상영 시간(<code>length</code>)이 90분 이상인 영화만 모아, 관람 등급(<code>rating</code>)별 영화 편수(<code>COUNT(*)</code>)와 평균 대여료(<code>AVG(rental_rate)</code>)를 구한 뒤, 영화 편수가 150편 이상인 등급만 평균 대여료가 높은 순서로 상위 3개 등급을 조회하세요.",
+        hint: "SELECT rating, COUNT(*), AVG(rental_rate) → FROM film → WHERE length >= 90 → GROUP BY rating → HAVING COUNT(*) >= 150 → ORDER BY AVG(rental_rate) DESC → LIMIT 3",
+        solution: "SELECT rating, COUNT(*), AVG(rental_rate)\nFROM film\nWHERE length >= 90\nGROUP BY rating\nHAVING COUNT(*) >= 150\nORDER BY AVG(rental_rate) DESC\nLIMIT 3;",
+        validate: (sql) => /SELECT\s+rating\s*,\s*COUNT\s*\(\s*\*\s*\)\s*,\s*AVG\s*\(\s*rental_rate\s*\)\s+FROM\s+film\s+WHERE\s+length\s*>=\s*90\s+GROUP\s+BY\s+rating\s+HAVING\s+COUNT\s*\(\s*\*\s*\)\s*>=\s*150\s+ORDER\s+BY\s+AVG\s*\(\s*rental_rate\s*\)\s+DESC\s+LIMIT\s+3\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 04",
+        db: "sakila",
+        isDebug: false,
+        desc: "<code>rental</code> 테이블에서 1번 직원(<code>staff_id = 1</code>)이 처리한 대여 기록만 대상으로, 고객 번호(<code>customer_id</code>)별 총 대여 횟수(<code>COUNT(*)</code>)를 구해 대여 횟수가 20회 이상인 우수 고객 중 상위 5명을 대여 횟수 내림차순으로 조회하세요.",
+        hint: "WHERE staff_id = 1 → GROUP BY customer_id → HAVING COUNT(*) >= 20 → ORDER BY COUNT(*) DESC → LIMIT 5 순서로 작성합니다.",
+        solution: "SELECT customer_id, COUNT(*)\nFROM rental\nWHERE staff_id = 1\nGROUP BY customer_id\nHAVING COUNT(*) >= 20\nORDER BY COUNT(*) DESC\nLIMIT 5;",
+        validate: (sql) => /SELECT\s+customer_id\s*,\s*COUNT\s*\(\s*\*\s*\)\s+FROM\s+rental\s+WHERE\s+staff_id\s*=\s*1\s+GROUP\s+BY\s+customer_id\s+HAVING\s+COUNT\s*\(\s*\*\s*\)\s*>=\s*20\s+ORDER\s+BY\s+COUNT\s*\(\s*\*\s*\)\s+DESC\s+LIMIT\s+5\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 05",
+        db: "sakila",
+        isDebug: false,
+        desc: "<code>film</code> 테이블에서 대여 기간(<code>rental_duration</code>)별 최장 상영 시간(<code>MAX(length)</code>)과 최단 상영 시간(<code>MIN(length)</code>)을 조회하되, 대여 기간(<code>rental_duration</code>)이 긴 순서(내림차순)로 정렬하세요.",
+        hint: "SELECT rental_duration, MAX(length), MIN(length) FROM film GROUP BY rental_duration ORDER BY rental_duration DESC;",
+        solution: "SELECT rental_duration, MAX(length), MIN(length)\nFROM film\nGROUP BY rental_duration\nORDER BY rental_duration DESC;",
+        validate: (sql) => /SELECT\s+rental_duration\s*,\s*MAX\s*\(\s*length\s*\)\s*,\s*MIN\s*\(\s*length\s*\)\s+FROM\s+film\s+GROUP\s+BY\s+rental_duration\s+ORDER\s+BY\s+rental_duration\s+DESC\s*;?$/i.test(sql)
+      },
+
+      // PART 3: world (전 세계 국가·도시 통계)
+      {
+        part: "PART 3 · [world] 세계 국가·도시 통계 7단계 순서 훈련",
+        step: "STEP 06",
+        db: "world",
+        isDebug: false,
+        desc: "<code>country</code> 테이블에서 인구(<code>Population</code>)가 100만(<code>1000000</code>) 이상인 국가만 대상으로, 대륙(<code>Continent</code>)별 국가 수(<code>COUNT(*)</code>)와 총 인구 합계(<code>SUM(Population)</code>)를 구한 뒤, 국가 수가 10개 이상인 대륙만 총 인구 합계 내림차순으로 상위 3개 대륙을 조회하세요.",
+        hint: "WHERE Population >= 1000000 → GROUP BY Continent → HAVING COUNT(*) >= 10 → ORDER BY SUM(Population) DESC → LIMIT 3",
+        solution: "SELECT Continent, COUNT(*), SUM(Population)\nFROM country\nWHERE Population >= 1000000\nGROUP BY Continent\nHAVING COUNT(*) >= 10\nORDER BY SUM(Population) DESC\nLIMIT 3;",
+        validate: (sql) => /SELECT\s+Continent\s*,\s*COUNT\s*\(\s*\*\s*\)\s*,\s*SUM\s*\(\s*Population\s*\)\s+FROM\s+country\s+WHERE\s+Population\s*>=\s*1000000\s+GROUP\s+BY\s+Continent\s+HAVING\s+COUNT\s*\(\s*\*\s*\)\s*>=\s*10\s+ORDER\s+BY\s+SUM\s*\(\s*Population\s*\)\s+DESC\s+LIMIT\s+3\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 07",
+        db: "world",
+        isDebug: false,
+        desc: "<code>city</code> 테이블에서 인구(<code>Population</code>)가 50만(<code>500000</code>) 이상인 대도시만 골라, 국가 코드(<code>CountryCode</code>)별 대도시 개수(<code>COUNT(*)</code>)를 구하고, 대도시가 10개 이상 있는 국가만 대도시 개수 내림차순으로 상위 5개국을 조회하세요.",
+        hint: "SELECT CountryCode, COUNT(*) → FROM city → WHERE Population >= 500000 → GROUP BY CountryCode → HAVING COUNT(*) >= 10 → ORDER BY COUNT(*) DESC → LIMIT 5",
+        solution: "SELECT CountryCode, COUNT(*)\nFROM city\nWHERE Population >= 500000\nGROUP BY CountryCode\nHAVING COUNT(*) >= 10\nORDER BY COUNT(*) DESC\nLIMIT 5;",
+        validate: (sql) => /SELECT\s+CountryCode\s*,\s*COUNT\s*\(\s*\*\s*\)\s+FROM\s+city\s+WHERE\s+Population\s*>=\s*500000\s+GROUP\s+BY\s+CountryCode\s+HAVING\s+COUNT\s*\(\s*\*\s*\)\s*>=\s*10\s+ORDER\s+BY\s+COUNT\s*\(\s*\*\s*\)\s+DESC\s+LIMIT\s+5\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 08",
+        db: "world",
+        isDebug: false,
+        desc: "<code>country</code> 테이블에서 아시아(<code>Continent = 'Asia'</code>) 국가들만 대상으로, 세부 지역(<code>Region</code>)별 평균 기대수명(<code>AVG(LifeExpectancy)</code>)을 구한 뒤 평균 기대수명이 70 이상인 지역만 내림차순으로 조회하세요.",
+        hint: "WHERE Continent = 'Asia' → GROUP BY Region → HAVING AVG(LifeExpectancy) >= 70 → ORDER BY AVG(LifeExpectancy) DESC",
+        solution: "SELECT Region, AVG(LifeExpectancy)\nFROM country\nWHERE Continent = 'Asia'\nGROUP BY Region\nHAVING AVG(LifeExpectancy) >= 70\nORDER BY AVG(LifeExpectancy) DESC;",
+        validate: (sql) => /SELECT\s+Region\s*,\s*AVG\s*\(\s*LifeExpectancy\s*\)\s+FROM\s+country\s+WHERE\s+Continent\s*=\s*'Asia'\s+GROUP\s+BY\s+Region\s+HAVING\s+AVG\s*\(\s*LifeExpectancy\s*\)\s*>=\s*70\s+ORDER\s+BY\s+AVG\s*\(\s*LifeExpectancy\s*\)\s+DESC\s*;?$/i.test(sql)
+      },
+
+      // PART 4: shop_db & 7단계 순서 디버깅
+      {
+        part: "PART 4 · [shop_db] 상점 데이터 조회 & 7단계 작성 순서 디버깅",
+        step: "STEP 09",
+        db: "shop_db",
+        isDebug: false,
+        desc: "<code>product</code> 테이블에서 가격(<code>cost</code>)이 5 이상인 제품만 대상으로, 제조사(<code>company</code>)별 총 재고 수량(<code>SUM(amount)</code>)을 구하고, 총 재고가 10개 이상인 제조사만 재고 수량 내림차순으로 조회하세요.",
+        hint: "SELECT company, SUM(amount) → FROM product → WHERE cost >= 5 → GROUP BY company → HAVING SUM(amount) >= 10 → ORDER BY SUM(amount) DESC",
+        solution: "SELECT company, SUM(amount)\nFROM product\nWHERE cost >= 5\nGROUP BY company\nHAVING SUM(amount) >= 10\nORDER BY SUM(amount) DESC;",
+        validate: (sql) => /SELECT\s+company\s*,\s*SUM\s*\(\s*amount\s*\)\s+FROM\s+product\s+WHERE\s+cost\s*>=\s*5\s+GROUP\s+BY\s+company\s+HAVING\s+SUM\s*\(\s*amount\s*\)\s*>=\s*10\s+ORDER\s+BY\s+SUM\s*\(\s*amount\s*\)\s+DESC\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "DEBUG 10",
+        db: "sakila",
+        isDebug: true,
+        desc: "아래 쿼리는 관람 등급(<code>rating</code>)별 영화 개수를 구하되 200편 이상인 등급만 내림차순으로 보려다 <strong>절 순서 오류</strong>가 발생했습니다. 7단계 순서에 맞게 고쳐주세요.",
+        buggySql: "SELECT rating, COUNT(*)\nFROM film\nORDER BY COUNT(*) DESC\nGROUP BY rating\nHAVING COUNT(*) >= 200;",
+        hint: "7단계 순서상 GROUP BY(3) → HAVING(4)이 먼저 오고, ORDER BY(6)는 맨 뒤쪽에 위치해야 합니다.",
+        solution: "SELECT rating, COUNT(*)\nFROM film\nGROUP BY rating\nHAVING COUNT(*) >= 200\nORDER BY COUNT(*) DESC;",
+        validate: (sql) => /SELECT\s+rating\s*,\s*COUNT\s*\(\s*\*\s*\)\s+FROM\s+film\s+GROUP\s+BY\s+rating\s+HAVING\s+COUNT\s*\(\s*\*\s*\)\s*>=\s*200\s+ORDER\s+BY\s+COUNT\s*\(\s*\*\s*\)\s+DESC\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "DEBUG 11",
+        db: "world",
+        isDebug: true,
+        desc: "아래 쿼리는 국가별 도시 수(<code>COUNT(*)</code>)가 50개 이상인 상위 5개국을 조회하려다 <strong>WHERE 절 집계 함수 사용 및 LIMIT 위치 오류</strong>가 발생했습니다. 올바르게 수정하세요.",
+        buggySql: "SELECT CountryCode, COUNT(*)\nFROM city\nWHERE COUNT(*) >= 50\nLIMIT 5\nGROUP BY CountryCode\nORDER BY COUNT(*) DESC;",
+        hint: "COUNT(*) 조건은 GROUP BY 뒤의 HAVING 절로 옮기고, LIMIT 5는 맨 마지막(7단계)으로 내려야 합니다.",
+        solution: "SELECT CountryCode, COUNT(*)\nFROM city\nGROUP BY CountryCode\nHAVING COUNT(*) >= 50\nORDER BY COUNT(*) DESC\nLIMIT 5;",
+        validate: (sql) => /SELECT\s+CountryCode\s*,\s*COUNT\s*\(\s*\*\s*\)\s+FROM\s+city\s+GROUP\s+BY\s+CountryCode\s+HAVING\s+COUNT\s*\(\s*\*\s*\)\s*>=\s*50\s+ORDER\s+BY\s+COUNT\s*\(\s*\*\s*\)\s+DESC\s+LIMIT\s+5\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "DEBUG 12",
+        db: "market_db",
+        isDebug: true,
+        desc: "아래 쿼리는 <code>buy</code> 테이블에서 수량(<code>amount</code>)이 2개 이상인 주문을 회원별로 합산해 총액 300 이상인 회원을 조회하려다 <strong>WHERE와 GROUP BY 순서가 뒤바뀌어</strong> 실패했습니다. 고쳐주세요.",
+        buggySql: "SELECT mem_id, SUM(price * amount)\nFROM buy\nGROUP BY mem_id\nWHERE amount >= 2\nHAVING SUM(price * amount) >= 300\nORDER BY SUM(price * amount) DESC;",
+        hint: "개별 행 필터링(WHERE amount >= 2)은 2단계이므로 3단계인 GROUP BY mem_id 보다 먼저 나와야 합니다.",
+        solution: "SELECT mem_id, SUM(price * amount)\nFROM buy\nWHERE amount >= 2\nGROUP BY mem_id\nHAVING SUM(price * amount) >= 300\nORDER BY SUM(price * amount) DESC;",
+        validate: (sql) => /SELECT\s+mem_id\s*,\s*SUM\s*\(\s*(price\s*\*\s*amount|amount\s*\*\s*price)\s*\)\s+FROM\s+buy\s+WHERE\s+amount\s*>=\s*2\s+GROUP\s+BY\s+mem_id\s+HAVING\s+SUM\s*\(\s*(price\s*\*\s*amount|amount\s*\*\s*price)\s*\)\s*>=\s*300\s+ORDER\s+BY\s+SUM\s*\(\s*(price\s*\*\s*amount|amount\s*\*\s*price)\s*\)\s+DESC\s*;?$/i.test(sql)
+      }
+    ];
+
+    const solvedState = new Array(missions.length).fill(false);
+    const attemptCount = new Array(missions.length).fill(0);
+    const REQUIRED_ATTEMPTS = 2;
+
+    function renderWorksheet() {
+      const container = document.getElementById('worksheetContainer');
+      container.innerHTML = missions.map((m, idx) => `
+        ${m.part ? `<h2 class="part-title"><span class="part-badge">SECTION</span>${m.part}</h2>` : ''}
+        <article class="mission-card ${m.isDebug ? 'debug-card' : ''}" id="card_${idx}">
+          <div class="mission-top">
+            <div class="step-group">
+              <span class="step-label">${m.step}</span>
+              <span class="db-tag">USE ${m.db};</span>
+            </div>
+            <span id="status_${idx}" style="font-size: 13px; font-weight: 700; color: var(--text-muted);">미완료</span>
+          </div>
+          <div class="mission-desc">${m.desc}</div>
+          ${m.isDebug ? `<div class="buggy-box">[오류 발생 쿼리]\n${m.buggySql}</div>` : ''}
+          <textarea class="sql-editor" id="input_${idx}" placeholder="SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT 순서로 작성하세요...">${m.isDebug ? m.buggySql : ''}</textarea>
+          <div class="card-toolbar">
+            <div class="tool-group">
+              <button type="button" class="btn btn-primary btn-sm" onclick="checkQuery(${idx})">쿼리 채점</button>
+              <button type="button" class="btn btn-sm" onclick="toggleBox('hint_${idx}')">힌트</button>
+              <button type="button" class="btn btn-sm" id="solBtn_${idx}" disabled onclick="toggleBox('sol_${idx}')">정답 보기 (${REQUIRED_ATTEMPTS}회 오답 후 열림)</button>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="clearInput(${idx})">지우기</button>
+          </div>
+          <div class="feedback-box" id="fb_${idx}"></div>
+          <div class="hint-box" id="hint_${idx}"><strong>[힌트]</strong> ${m.hint}</div>
+          <div class="solution-box" id="sol_${idx}"><strong>[모범 답안]</strong>\n${m.solution}</div>
+        </article>
+      `).join('');
+    }
+
+    function normalizeSql(raw) {
+      return raw
+        .replace(/--.*$/gm, '')
+        .replace(/^\s*USE\s+[a-zA-Z0-9_]+\s*;\s*/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function unlockSolutionButton(idx) {
+      const solBtn = document.getElementById(`solBtn_${idx}`);
+      solBtn.disabled = false;
+      solBtn.textContent = '정답 보기';
+    }
+
+    function checkQuery(idx) {
+      const raw = document.getElementById(`input_${idx}`).value;
+      const normalized = normalizeSql(raw);
+      const fb = document.getElementById(`fb_${idx}`);
+      const card = document.getElementById(`card_${idx}`);
+      const status = document.getElementById(`status_${idx}`);
+      const solBtn = document.getElementById(`solBtn_${idx}`);
+
+      if (!normalized) {
+        fb.className = 'feedback-box show err';
+        fb.textContent = '쿼리를 먼저 입력해 주세요.';
+        return;
+      }
+
+      if (missions[idx].validate(normalized)) {
+        solvedState[idx] = true;
+        card.classList.add('solved');
+        status.textContent = '통과 ✔';
+        status.style.color = 'var(--success)';
+        fb.className = 'feedback-box show ok';
+        fb.textContent = '정확합니다! 7단계 SQL 작성 순서와 조건이 완벽합니다.';
+        unlockSolutionButton(idx);
+      } else {
+        solvedState[idx] = false;
+        attemptCount[idx]++;
+        card.classList.remove('solved');
+        status.textContent = '재확인 필요';
+        status.style.color = 'var(--danger)';
+
+        const remaining = REQUIRED_ATTEMPTS - attemptCount[idx];
+        if (remaining <= 0) {
+          unlockSolutionButton(idx);
+          fb.className = 'feedback-box show err';
+          fb.textContent = '구문이나 7단계 절 작성 순서를 다시 확인해 보세요. (정답 보기가 열렸습니다.)';
+        } else {
+          solBtn.textContent = `정답 보기 (${remaining}회 남음)`;
+          fb.className = 'feedback-box show err';
+          fb.textContent = '구문, 열 이름, 조건 또는 7단계 절 순서를 다시 확인해 보세요.';
+        }
+      }
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const count = solvedState.filter(Boolean).length;
+      document.getElementById('progressPill').textContent = `완료: ${count} / ${missions.length}`;
+    }
+
+    function toggleBox(id) {
+      document.getElementById(id).classList.toggle('show');
+    }
+
+    function clearInput(idx) {
+      document.getElementById(`input_${idx}`).value = '';
+      document.getElementById(`fb_${idx}`).classList.remove('show');
+      document.getElementById(`card_${idx}`).classList.remove('solved');
+      document.getElementById(`status_${idx}`).textContent = '미완료';
+      document.getElementById(`status_${idx}`).style.color = 'var(--text-muted)';
+      solvedState[idx] = false;
+      updateProgress();
+    }
+
+    function resetAll() {
+      if (!confirm('작성한 모든 쿼리와 진행 상태를 초기화할까요?')) return;
+      solvedState.fill(false);
+      attemptCount.fill(0);
+      updateProgress();
+      renderWorksheet();
+    }
+
+    function toggleSchema() {
+      const grid = document.getElementById('schemaGrid');
+      const label = document.getElementById('schemaToggleText');
+      if (grid.style.display === 'none') {
+        grid.style.display = 'grid';
+        label.textContent = '접기 ▲';
+      } else {
+        grid.style.display = 'none';
+        label.textContent = '펼치기 ▼';
+      }
+    }
+
+    renderWorksheet();
+  </script>
+</body>
+</html>

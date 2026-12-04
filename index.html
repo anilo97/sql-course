@@ -67,7 +67,7 @@
       background-color: #F8FAFC;
       color: var(--text-sub);
       cursor: pointer;
-      white-space: nowrap; /* 버튼 안 텍스트 줄바꿈 방지 */
+      white-space: nowrap;
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -111,7 +111,6 @@
       color: #FFFFFF;
     }
 
-    /* 모바일에서는 4줄씩 쌓이지 않고 깔끔하게 가로 스와이프 */
     @media (max-width: 640px) {
       .filter-bar {
         flex-wrap: nowrap;
@@ -547,6 +546,18 @@
       },
       {
         group: 'CH 03',
+        chapter: 'CH 03-2',
+        quizId: null,
+        typeLabel: 'SQL 실습',
+        badgeType: 'type-sql',
+        title: '4. 다중 DB(market_db · sakila · world · shop_db) 7단계 쿼리 순서 실습',
+        desc: '4가지 데이터베이스를 오가며 SELECT → FROM → WHERE → GROUP BY → HAVING → ORDER BY → LIMIT 작성 순서와 오류 수정을 집중 훈련합니다.',
+        href: './ch03-2-multi-db/',
+        cta: '실습 시작',
+        active: true
+      },
+      {
+        group: 'CH 03',
         chapter: 'CH 03-3',
         quizId: 'ch03-3-speed',
         typeLabel: '스피드 퀴즈',
@@ -692,19 +703,33 @@
         active: true
       },
 
-      // CH 05 ~ CH 08 (예정 챕터)
+      // CH 05 (활성화)
       {
         group: 'CH 05',
-        chapter: 'CH 05',
-        quizId: null,
-        typeLabel: '준비 중',
-        badgeType: '',
-        title: '테이블과 뷰 (CREATE TABLE · 제약 조건 · VIEW)',
-        desc: '기본 키(PK), 외래 키(FK), 고유 키(UNIQUE), 체크(CHECK) 제약 조건으로 무결성을 지키고 가상 테이블 뷰(VIEW)를 구축합니다.',
-        href: null,
-        cta: '준비 중',
-        active: false
+        chapter: 'CH 05-1',
+        quizId: 'ch05-1-quiz',
+        typeLabel: '스피드 퀴즈',
+        badgeType: 'type-quiz',
+        title: '1. 테이블과 뷰(제약 조건 · VIEW) 핵심 문법 스피드 퀴즈',
+        desc: 'PRIMARY KEY, FOREIGN KEY, UNIQUE, CHECK, DEFAULT, CREATE VIEW 등 테이블 설계와 뷰 핵심 예약어를 빠르게 복습하고 순위표에 도전합니다.',
+        href: './ch05-1-quiz/',
+        cta: '퀴즈 시작',
+        active: true
       },
+      {
+        group: 'CH 05',
+        chapter: 'CH 05-1',
+        quizId: null,
+        typeLabel: 'SQL 실습',
+        badgeType: 'type-sql',
+        title: '2. 테이블 생성과 제약 조건 · 뷰(VIEW) SQL 실습',
+        desc: 'CREATE TABLE과 PK · FK · UNIQUE · CHECK · DEFAULT 제약 조건 설정, ON UPDATE/DELETE CASCADE, 가상 테이블 VIEW 생성·활용을 단계별로 실습합니다.',
+        href: './ch05-1-table-view/',
+        cta: '실습 시작',
+        active: true
+      },
+
+      // CH 06 ~ CH 08 (예정 챕터)
       {
         group: 'CH 06',
         chapter: 'CH 06',
@@ -771,11 +796,10 @@
 
     function setFilter(groupId) {
       activeFilter = groupId;
-      sessionStorage.setItem(FILTER_STORAGE_KEY, groupId); // 선택한 필터 기억
+      sessionStorage.setItem(FILTER_STORAGE_KEY, groupId);
       renderFilterBar();
       renderChapters();
     }
-    
 
     function buildCardHtml(item) {
       if (!item.active) {

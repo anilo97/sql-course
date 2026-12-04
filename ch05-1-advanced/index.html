@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>외래 키 연결과 데이터 입력 SQL 실습 (심화)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --bg-code: #0F172A;
+      --text-main: #0F172A;
+      --text-sub: #334155;
+      --text-muted: #64748B;
+      --border-light: #CBD5E1;
+      --border-dark: #1E293B;
+      --primary: #1D4ED8;
+      --primary-hover: #1E40AF;
+      --accent: #4338CA;
+      --success: #15803D;
+      --success-bg: #F0FDF4;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --amber: #B45309;
+      --amber-bg: #FFFBEB;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16.5px;
+      line-height: 1.65;
+      color: var(--text-main);
+      background-color: var(--bg-page);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: #FFFFFF;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .back-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+
+    .back-link:hover { text-decoration: underline; }
+
+    .mode-badge {
+      background-color: #EEF2FF;
+      color: var(--accent);
+      font-family: 'Consolas', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 8px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .progress-pill {
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      background-color: #EEF2FF;
+      border: 1px solid #C7D2FE;
+      color: var(--accent);
+      padding: 4px 12px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border: 1px solid var(--border-dark);
+      background-color: #FFFFFF;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) { background-color: #F1F5F9; }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      border-color: var(--border-light);
+      color: var(--text-muted);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+
+    .page-container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 24px 90px;
+    }
+
+    .doc-header { margin-bottom: 24px; }
+
+    .doc-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .help-callout {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--accent);
+      padding: 14px 18px;
+      font-size: 15px;
+      color: var(--text-sub);
+    }
+
+    .schema-panel {
+      border: 1px solid var(--border-light);
+      background-color: var(--bg-subtle);
+      padding: 16px 20px;
+      margin-bottom: 32px;
+    }
+
+    .schema-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15.5px;
+    }
+
+    .schema-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    @media (max-width: 768px) {
+      .schema-grid { grid-template-columns: 1fr; }
+    }
+
+    .schema-card {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-light);
+      padding: 12px 14px;
+    }
+
+    .schema-card h4 {
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 15px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .schema-card p {
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 13.5px;
+      color: var(--text-sub);
+      line-height: 1.55;
+    }
+
+    .part-title {
+      font-size: 19px;
+      font-weight: 700;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border-dark);
+      margin: 36px 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .part-badge {
+      background-color: var(--accent);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      padding: 2px 8px;
+      font-family: 'Consolas', monospace;
+    }
+
+    .mission-card {
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--accent);
+      background-color: #FFFFFF;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+
+    .mission-card.solved {
+      border-left-color: var(--success);
+      background-color: #FAFFFC;
+    }
+
+    .mission-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .step-label {
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .mission-card.solved .step-label { color: var(--success); }
+
+    .mission-desc {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      word-break: keep-all;
+    }
+
+    .mission-desc code {
+      background-color: #E2E8F0;
+      padding: 1px 6px;
+      font-family: 'Consolas', monospace;
+      font-size: 14.5px;
+    }
+
+    .sql-editor {
+      width: 100%;
+      min-height: 145px;
+      background-color: var(--bg-code);
+      color: #F8FAFC;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 15px;
+      line-height: 1.5;
+      padding: 12px 14px;
+      border: 1px solid var(--border-dark);
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+
+    .sql-editor:focus {
+      outline: 2px solid var(--accent);
+    }
+
+    .card-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tool-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      font-size: 13.5px;
+      padding: 6px 12px;
+    }
+
+    .feedback-box {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    .feedback-box.show { display: block; }
+    .feedback-box.ok {
+      background-color: var(--success-bg);
+      border: 1px solid #86EFAC;
+      color: var(--success);
+    }
+    .feedback-box.err {
+      background-color: var(--danger-bg);
+      border: 1px solid #FCA5A5;
+      color: var(--danger);
+    }
+
+    .hint-box, .solution-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 14px;
+      font-size: 14.5px;
+    }
+
+    .hint-box.show {
+      display: block;
+      background-color: var(--amber-bg);
+      border: 1px solid #FDE68A;
+      color: var(--amber);
+    }
+
+    .solution-box.show {
+      display: block;
+      background-color: #F1F5F9;
+      border: 1px solid var(--border-light);
+      font-family: 'Consolas', monospace;
+      color: var(--text-main);
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="mode-badge">SQL 실습 · 심화</span>
+      </div>
+      <div class="nav-actions">
+        <span class="progress-pill" id="progressPill">완료: 0 / 6</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <header class="doc-header">
+      <h1 class="doc-title">3. [심화] 외래 키 연결과 데이터 입력 SQL 실습</h1>
+      <div class="help-callout">
+        기준 테이블(<code>member</code>)과 참조 테이블(<code>buy</code>)의 전체 구조를 완성하고, <code>FOREIGN KEY ~ REFERENCES</code>로 1:N 관계를 연결한 뒤 무결성 순서에 맞춰 데이터를 입력하는 6단계 심화 실습입니다. 작성 내용은 브라우저에 자동 저장되며, <strong>2회 이상 시도(오답)</strong>하면 <strong>[정답 보기]</strong> 버튼이 열립니다.
+      </div>
+    </header>
+
+    <section class="schema-panel">
+      <div class="schema-header" onclick="toggleSchema()">
+        <span>[참고] 외래 키(FOREIGN KEY) 문법 & PK-FK 무결성 규칙 펼쳐보기 / 접기</span>
+        <span id="schemaToggleText">접기 ▲</span>
+      </div>
+      <div class="schema-grid" id="schemaGrid">
+        <div class="schema-card">
+          <h4>외래 키(FOREIGN KEY) 연결 공식</h4>
+          <p>
+            • 자식 테이블 생성 문 마지막 줄에 선언:<br>
+            &nbsp;&nbsp;FOREIGN KEY (현재_열) REFERENCES 부모_테이블(부모_PK)<br>
+            • 주의: 자식 열과 부모 PK의 데이터 형식(예: CHAR(8))이 반드시 일치해야 함
+          </p>
+        </div>
+        <div class="schema-card">
+          <h4>PK-FK 데이터 입력 & 테이블 삭제 순서</h4>
+          <p>
+            • 데이터 입력(INSERT): 부모(member) 먼저 → 자식(buy) 나중<br>
+            • 테이블 삭제(DROP): 자식(buy) 먼저 → 부모(member) 나중<br>
+            • AUTO_INCREMENT 열에 값 생략 시 NULL 입력
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div id="worksheetContainer"></div>
+  </main>
+
+  <script>
+    const missions = [
+      // PART 1: 강의 핵심 테이블(member, buy) 전체 구축
+      {
+        part: "PART 1 · 네이버 쇼핑 DB(naver_db) 전체 테이블 구축",
+        step: "STEP 01",
+        desc: "<strong>[회원 테이블 전체 완성]</strong> 강의 및 교재 명세에 맞춰 8개 열을 모두 포함한 <code>CREATE TABLE member</code> 문을 완성하세요.<br>• <code>mem_id CHAR(8) NOT NULL PRIMARY KEY</code>, <code>mem_name VARCHAR(10) NOT NULL</code>, <code>mem_weight TINYINT NOT NULL</code>, <code>addr CHAR(2) NOT NULL</code>, <code>phone1 CHAR(3) NULL</code>, <code>phone2 CHAR(8) NULL</code>, <code>height TINYINT UNSIGNED NULL</code>, <code>birth_date DATE NULL</code>",
+        hint: "앞 4개 열은 NOT NULL(mem_id는 PRIMARY KEY 포함), 뒤 4개 열은 NULL 허용으로 순서대로 나열합니다.",
+        solution: "CREATE TABLE member\n(\n    mem_id     CHAR(8) NOT NULL PRIMARY KEY,\n    mem_name   VARCHAR(10) NOT NULL,\n    mem_weight TINYINT NOT NULL,\n    addr       CHAR(2) NOT NULL,\n    phone1     CHAR(3) NULL,\n    phone2     CHAR(8) NULL,\n    height     TINYINT UNSIGNED NULL,\n    birth_date DATE NULL\n);",
+        validate: (sql) => /CREATE\s+TABLE\s+(naver_db\.)?member\s*\(\s*mem_id\s+CHAR\s*\(\s*8\s*\)\s+NOT\s+NULL(\s+PRIMARY\s+KEY)?\s*,\s*mem_name\s+VARCHAR\s*\(\s*10\s*\)\s+NOT\s+NULL\s*,\s*mem_weight\s+TINYINT\s+NOT\s+NULL\s*,\s*addr\s+CHAR\s*\(\s*2\s*\)\s+NOT\s+NULL\s*,\s*phone1\s+CHAR\s*\(\s*3\s*\)(\s+NULL)?\s*,\s*phone2\s+CHAR\s*\(\s*8\s*\)(\s+NULL)?\s*,\s*height\s+TINYINT\s+UNSIGNED(\s+NULL)?\s*,\s*birth_date\s+DATE(\s+NULL)?(\s*,\s*PRIMARY\s+KEY\s*\(\s*mem_id\s*\))?\s*\)\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 02",
+        desc: "<strong>[구매 테이블 + 외래 키 전체 완성]</strong> 6개 열과 외래 키 연결을 모두 포함한 <code>CREATE TABLE buy</code> 문을 완성하세요.<br>• <code>num INT AUTO_INCREMENT NOT NULL PRIMARY KEY</code>, <code>mem_id CHAR(8) NOT NULL</code>, <code>prod_name CHAR(6) NOT NULL</code>, <code>group_name CHAR(4) NULL</code>, <code>price INT UNSIGNED NOT NULL</code>, <code>amount SMALLINT UNSIGNED NOT NULL</code><br>• 마지막 줄에 <code>FOREIGN KEY (mem_id) REFERENCES member(mem_id)</code> 연결",
+        hint: "amount SMALLINT UNSIGNED NOT NULL 뒤에 쉼표(,)를 찍고 마지막 줄에 FOREIGN KEY (mem_id) REFERENCES member(mem_id)를 작성합니다.",
+        solution: "CREATE TABLE buy\n(\n    num        INT AUTO_INCREMENT NOT NULL PRIMARY KEY,\n    mem_id     CHAR(8) NOT NULL,\n    prod_name  CHAR(6) NOT NULL,\n    group_name CHAR(4) NULL,\n    price      INT UNSIGNED NOT NULL,\n    amount     SMALLINT UNSIGNED NOT NULL,\n    FOREIGN KEY (mem_id) REFERENCES member(mem_id)\n);",
+        validate: (sql) => /CREATE\s+TABLE\s+(naver_db\.)?buy\s*\(\s*num\s+INT\s+(AUTO_INCREMENT\s+NOT\s+NULL|NOT\s+NULL\s+AUTO_INCREMENT)(\s+PRIMARY\s+KEY)?\s*,\s*mem_id\s+CHAR\s*\(\s*8\s*\)\s+NOT\s+NULL\s*,\s*prod_name\s+CHAR\s*\(\s*6\s*\)\s+NOT\s+NULL\s*,\s*group_name\s+CHAR\s*\(\s*4\s*\)(\s+NULL)?\s*,\s*price\s+INT\s+UNSIGNED\s+NOT\s+NULL\s*,\s*amount\s+SMALLINT\s+UNSIGNED\s+NOT\s+NULL\s*,(\s*PRIMARY\s+KEY\s*\(\s*num\s*\)\s*,)?\s*FOREIGN\s+KEY\s*\(\s*mem_id\s*\)\s+REFERENCES\s+(naver_db\.)?member\s*\(\s*mem_id\s*\)\s*\)\s*;?$/i.test(sql)
+      },
+
+      // PART 2: PK-FK 무결성 순서에 따른 데이터 입력(INSERT)
+      {
+        part: "PART 2 · 참조 무결성 순서에 맞춘 데이터 입력(INSERT)과 관계 설계",
+        step: "STEP 03",
+        desc: "<strong>[무결성 순서 제어]</strong> 채영(<code>'CHA'</code>) 회원이 아이폰(<code>'아이폰'</code>, 분류 <code>'디지털'</code>, 단가 <code>200</code>, 수량 <code>1</code>)을 구매한 내역을 <code>buy</code> 테이블에 입력하려고 합니다. 현재 <code>member</code> 테이블에 채영 회원이 없으므로 <strong>① 먼저 <code>member</code> 테이블에 채영 회원을 입력한 뒤, ② <code>buy</code> 테이블에 구매 내역을 입력하는 2줄의 <code>INSERT</code> 문</strong>을 작성하세요.<br>• 채영 회원 정보: <code>('CHA', '채영', 45, '경기', '031', '77777777', 159, '1999-04-23')</code>",
+        hint: "1) INSERT INTO member VALUES ('CHA', '채영', 45, '경기', '031', '77777777', 159, '1999-04-23');\n2) INSERT INTO buy VALUES (NULL, 'CHA', '아이폰', '디지털', 200, 1);",
+        solution: "INSERT INTO member VALUES ('CHA', '채영', 45, '경기', '031', '77777777', 159, '1999-04-23');\nINSERT INTO buy VALUES (NULL, 'CHA', '아이폰', '디지털', 200, 1);",
+        validate: (sql) => /INSERT\s+INTO\s+member\s+VALUES\s*\(\s*'CHA'\s*,\s*'채영'\s*,\s*45\s*,\s*'경기'\s*,\s*'031'\s*,\s*'77777777'\s*,\s*159\s*,\s*'1999-04-23'\s*\)\s*;\s*INSERT\s+INTO\s+buy\s+VALUES\s*\(\s*NULL\s*,\s*'CHA'\s*,\s*'아이폰'\s*,\s*'디지털'\s*,\s*200\s*,\s*1\s*\)\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 04",
+        desc: "<strong>[선택 입력 NULL 처리]</strong> 사나(<code>'SAN'</code>) 회원은 전화번호(<code>phone1</code>, <code>phone2</code>)가 없습니다. 아래 회원 정보를 <code>member</code> 테이블에 입력하는 <code>INSERT</code> 문을 작성하세요. (비어 있는 칸은 <code>NULL</code>로 입력)<br>• 사나 회원 정보: 아이디 <code>'SAN'</code>, 이름 <code>'사나'</code>, 몸무게 <code>48</code>, 주소 <code>'서울'</code>, 국번 없음, 전화번호 없음, 키 <code>163</code>, 생년월일 <code>'1996-12-29'</code>",
+        hint: "NULL 키워드에는 작은따옴표(' ')를 붙이지 않고 그대로 NULL이라고 적습니다.",
+        solution: "INSERT INTO member VALUES ('SAN', '사나', 48, '서울', NULL, NULL, 163, '1996-12-29');",
+        validate: (sql) => /INSERT\s+INTO\s+member\s+VALUES\s*\(\s*'SAN'\s*,\s*'사나'\s*,\s*48\s*,\s*'서울'\s*,\s*NULL\s*,\s*NULL\s*,\s*163\s*,\s*'1996-12-29'\s*\)\s*;?$/i.test(sql)
+      },
+
+      // PART 3: 실전 도메인 1:N 테이블 설계 및 오류 디버깅
+      {
+        part: "PART 3 · 실전 1:N 테이블 관계 설계와 외래 키 오류 해결",
+        step: "STEP 05",
+        desc: "<strong>[실전 1:N 관계 직접 설계]</strong> 헬스케어 서비스에서 <strong>환자 마스터(<code>patient</code>)</strong>와 <strong>재활 운동 기록(<code>exercise_log</code>)</strong> 두 테이블을 순서대로 생성하세요.<br>• <code>patient</code>: <code>patient_id CHAR(8) NOT NULL PRIMARY KEY</code>, <code>patient_name VARCHAR(10) NOT NULL</code><br>• <code>exercise_log</code>: <code>log_id INT AUTO_INCREMENT NOT NULL PRIMARY KEY</code>, <code>patient_id CHAR(8) NOT NULL</code>, <code>rom_angle TINYINT UNSIGNED NOT NULL</code>, 그리고 <code>patient(patient_id)</code>를 참조하는 외래 키 연결",
+        hint: "부모 테이블(patient)을 먼저 CREATE TABLE 한 뒤, 자식 테이블(exercise_log)에 FOREIGN KEY (patient_id) REFERENCES patient(patient_id)를 연결합니다.",
+        solution: "CREATE TABLE patient\n(\n    patient_id   CHAR(8) NOT NULL PRIMARY KEY,\n    patient_name VARCHAR(10) NOT NULL\n);\n\nCREATE TABLE exercise_log\n(\n    log_id    INT AUTO_INCREMENT NOT NULL PRIMARY KEY,\n    patient_id CHAR(8) NOT NULL,\n    rom_angle TINYINT UNSIGNED NOT NULL,\n    FOREIGN KEY (patient_id) REFERENCES patient(patient_id)\n);",
+        validate: (sql) => /CREATE\s+TABLE\s+patient\s*\(\s*patient_id\s+CHAR\s*\(\s*8\s*\)\s+NOT\s+NULL\s+PRIMARY\s+KEY\s*,\s*patient_name\s+VARCHAR\s*\(\s*10\s*\)\s+NOT\s+NULL\s*\)\s*;\s*CREATE\s+TABLE\s+exercise_log\s*\(\s*log_id\s+INT\s+(AUTO_INCREMENT\s+NOT\s+NULL|NOT\s+NULL\s+AUTO_INCREMENT)\s+PRIMARY\s+KEY\s*,\s*patient_id\s+CHAR\s*\(\s*8\s*\)\s+NOT\s+NULL\s*,\s*rom_angle\s+TINYINT\s+UNSIGNED\s+NOT\s+NULL\s*,\s*FOREIGN\s+KEY\s*\(\s*patient_id\s*\)\s+REFERENCES\s+patient\s*\(\s*patient_id\s*\)\s*\)\s*;?$/i.test(sql)
+      },
+      {
+        part: null,
+        step: "STEP 06",
+        desc: "<strong>[외래 키 타입 불일치 디버깅]</strong> 아래 <code>coupon</code> 테이블을 생성하려 했더니 <code>member.mem_id</code>(<code>CHAR(8)</code>)와 외래 키 열(<code>mem_id</code>)의 데이터 형식이 달라서 생성 오류가 발생했습니다. 올바르게 수정한 <code>CREATE TABLE coupon</code> 문을 작성하세요.<br><code>CREATE TABLE coupon ( coupon_id INT AUTO_INCREMENT NOT NULL PRIMARY KEY, mem_id INT NOT NULL, FOREIGN KEY (mem_id) REFERENCES member(mem_id) );</code>",
+        hint: "부모 테이블인 member의 기본 키(mem_id)가 CHAR(8)이므로, 자식 테이블의 mem_id도 동일하게 CHAR(8) NOT NULL로 맞추어야 합니다.",
+        solution: "CREATE TABLE coupon\n(\n    coupon_id INT AUTO_INCREMENT NOT NULL PRIMARY KEY,\n    mem_id    CHAR(8) NOT NULL,\n    FOREIGN KEY (mem_id) REFERENCES member(mem_id)\n);",
+        validate: (sql) => /CREATE\s+TABLE\s+coupon\s*\(\s*coupon_id\s+INT\s+(AUTO_INCREMENT\s+NOT\s+NULL|NOT\s+NULL\s+AUTO_INCREMENT)\s+PRIMARY\s+KEY\s*,\s*mem_id\s+CHAR\s*\(\s*8\s*\)\s+NOT\s+NULL\s*,\s*FOREIGN\s+KEY\s*\(\s*mem_id\s*\)\s+REFERENCES\s+(naver_db\.)?member\s*\(\s*mem_id\s*\)\s*\)\s*;?$/i.test(sql)
+      }
+    ];
+
+    const STORAGE_KEY = 'sql_course_ch05_1_advanced_v1';
+    const solvedState = new Array(missions.length).fill(false);
+    const attemptCount = new Array(missions.length).fill(0);
+    const REQUIRED_ATTEMPTS = 2;
+
+    function renderWorksheet() {
+      const container = document.getElementById('worksheetContainer');
+      container.innerHTML = missions.map((m, idx) => `
+        ${m.part ? `<h2 class="part-title"><span class="part-badge">SECTION</span>${m.part}</h2>` : ''}
+        <article class="mission-card" id="card_${idx}">
+          <div class="mission-top">
+            <span class="step-label">${m.step}</span>
+            <span id="status_${idx}" style="font-size: 13px; font-weight: 700; color: var(--text-muted);">미완료</span>
+          </div>
+          <div class="mission-desc">${m.desc}</div>
+          <textarea class="sql-editor" id="input_${idx}" placeholder="여기에 SQL 쿼리를 작성하세요..." oninput="saveToStorage()"></textarea>
+          <div class="card-toolbar">
+            <div class="tool-group">
+              <button type="button" class="btn btn-primary btn-sm" onclick="checkQuery(${idx})">쿼리 채점</button>
+              <button type="button" class="btn btn-sm" onclick="toggleBox('hint_${idx}')">힌트</button>
+              <button type="button" class="btn btn-sm" id="solBtn_${idx}" disabled onclick="toggleBox('sol_${idx}')">정답 보기 (${REQUIRED_ATTEMPTS}회 오답 후 열림)</button>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="clearInput(${idx})">지우기</button>
+          </div>
+          <div class="feedback-box" id="fb_${idx}"></div>
+          <div class="hint-box" id="hint_${idx}"><strong>[힌트]</strong> ${m.hint}</div>
+          <div class="solution-box" id="sol_${idx}"><strong>[모범 답안]</strong>\n${m.solution}</div>
+        </article>
+      `).join('');
+    }
+
+    function normalizeSql(raw) {
+      return raw
+        .replace(/--.*$/gm, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function unlockSolutionButton(idx) {
+      const solBtn = document.getElementById(`solBtn_${idx}`);
+      solBtn.disabled = false;
+      solBtn.textContent = '정답 보기';
+    }
+
+    function checkQuery(idx) {
+      const raw = document.getElementById(`input_${idx}`).value;
+      const normalized = normalizeSql(raw);
+      const fb = document.getElementById(`fb_${idx}`);
+      const card = document.getElementById(`card_${idx}`);
+      const status = document.getElementById(`status_${idx}`);
+      const solBtn = document.getElementById(`solBtn_${idx}`);
+
+      if (!normalized) {
+        fb.className = 'feedback-box show err';
+        fb.textContent = '쿼리를 먼저 입력해 주세요.';
+        return;
+      }
+
+      if (missions[idx].validate(normalized)) {
+        solvedState[idx] = true;
+        card.classList.add('solved');
+        status.textContent = '통과 ✔';
+        status.style.color = 'var(--success)';
+        fb.className = 'feedback-box show ok';
+        fb.textContent = '정확합니다! 외래 키 관계 연결과 데이터 무결성 순서가 완벽합니다.';
+        unlockSolutionButton(idx);
+      } else {
+        solvedState[idx] = false;
+        attemptCount[idx]++;
+        card.classList.remove('solved');
+        status.textContent = '재확인 필요';
+        status.style.color = 'var(--danger)';
+
+        const remaining = REQUIRED_ATTEMPTS - attemptCount[idx];
+        if (remaining <= 0) {
+          unlockSolutionButton(idx);
+          fb.className = 'feedback-box show err';
+          fb.textContent = 'FOREIGN KEY ~ REFERENCES 구문, 데이터 타입 일치 여부, 또는 INSERT 순서를 다시 확인해 보세요. (2회 시도가 완료되어 [정답 보기] 버튼이 열렸습니다.)';
+        } else {
+          solBtn.textContent = `정답 보기 (${remaining}회 남음)`;
+          fb.className = 'feedback-box show err';
+          fb.textContent = `구문, 데이터 형식 또는 입력 순서를 다시 확인해 보세요. (${remaining}회 더 시도하면 정답 보기가 열립니다.)`;
+        }
+      }
+      updateProgress();
+      saveToStorage();
+    }
+
+    function updateProgress() {
+      const count = solvedState.filter(Boolean).length;
+      document.getElementById('progressPill').textContent = `완료: ${count} / ${missions.length}`;
+    }
+
+    function toggleBox(id) {
+      document.getElementById(id).classList.toggle('show');
+    }
+
+    function clearInput(idx) {
+      document.getElementById(`input_${idx}`).value = '';
+      document.getElementById(`fb_${idx}`).classList.remove('show');
+      document.getElementById(`card_${idx}`).classList.remove('solved');
+      document.getElementById(`status_${idx}`).textContent = '미완료';
+      document.getElementById(`status_${idx}`).style.color = 'var(--text-muted)';
+      solvedState[idx] = false;
+      updateProgress();
+      saveToStorage();
+    }
+
+    function saveToStorage() {
+      try {
+        const inputs = missions.map((_, idx) => document.getElementById(`input_${idx}`).value);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          inputs,
+          solvedState,
+          attemptCount
+        }));
+      } catch (e) {}
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (!data || !Array.isArray(data.inputs)) return;
+
+        data.inputs.forEach((val, idx) => {
+          if (idx >= missions.length) return;
+          document.getElementById(`input_${idx}`).value = val || '';
+          solvedState[idx] = !!(data.solvedState && data.solvedState[idx]);
+          attemptCount[idx] = (data.attemptCount && data.attemptCount[idx]) || 0;
+
+          if (solvedState[idx]) {
+            document.getElementById(`card_${idx}`).classList.add('solved');
+            const status = document.getElementById(`status_${idx}`);
+            status.textContent = '통과 ✔';
+            status.style.color = 'var(--success)';
+            unlockSolutionButton(idx);
+          } else if (attemptCount[idx] >= REQUIRED_ATTEMPTS) {
+            unlockSolutionButton(idx);
+          } else if (attemptCount[idx] > 0) {
+            document.getElementById(`solBtn_${idx}`).textContent =
+              `정답 보기 (${REQUIRED_ATTEMPTS - attemptCount[idx]}회 남음)`;
+          }
+        });
+        updateProgress();
+      } catch (e) {}
+    }
+
+    function resetAll() {
+      if (!confirm('작성한 모든 쿼리와 진행 상태를 초기화할까요?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      solvedState.fill(false);
+      attemptCount.fill(0);
+      updateProgress();
+      renderWorksheet();
+    }
+
+    function toggleSchema() {
+      const grid = document.getElementById('schemaGrid');
+      const label = document.getElementById('schemaToggleText');
+      if (grid.style.display === 'none') {
+        grid.style.display = 'grid';
+        label.textContent = '접기 ▲';
+      } else {
+        grid.style.display = 'none';
+        label.textContent = '펼치기 ▼';
+      }
+    }
+
+    renderWorksheet();
+    loadFromStorage();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>테이블 설계도 조립 챌린지</title>
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../supabase-config.js" onerror="console.log('로컬 모드로 실행됩니다.')"></script>
+  <script src="../assets/js/supabase-service.js" onerror="console.log('로컬 모드로 실행됩니다.')"></script>
+  <style>
+    :root {
+      --bg-page: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --bg-code: #0F172A;
+      --text-main: #0F172A;
+      --text-sub: #334155;
+      --text-muted: #64748B;
+      --border-light: #CBD5E1;
+      --border-dark: #1E293B;
+      --primary: #1D4ED8;
+      --primary-hover: #1E40AF;
+      --success: #15803D;
+      --success-bg: #F0FDF4;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --amber: #92400E;
+      --amber-bg: #FEF3C7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--text-main);
+      background-color: var(--bg-page);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 상단 네비게이션 */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: #FFFFFF;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .back-link {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+
+    .back-link:hover { text-decoration: underline; }
+
+    .mode-badge {
+      background-color: var(--amber-bg);
+      color: var(--amber);
+      font-family: 'Consolas', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border: 1px solid #FDE68A;
+    }
+
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background-color: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: var(--primary);
+      padding: 4px 10px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border: 1px solid var(--border-dark);
+      background-color: #FFFFFF;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .btn:hover:not(:disabled) { background-color: #F1F5F9; }
+
+    .btn-primary {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+
+    .btn-sm { padding: 5px 11px; font-size: 13px; }
+
+    .page-container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 24px 80px;
+    }
+
+    .doc-header { margin-bottom: 18px; }
+
+    .doc-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .help-callout {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--primary);
+      padding: 13px 16px;
+      font-size: 15px;
+      color: var(--text-sub);
+    }
+
+    /* 접이식 4가지 설계 공식 패널 */
+    .formula-box {
+      border: 1px solid var(--border-light);
+      background-color: #FFFFFF;
+      margin-bottom: 20px;
+    }
+
+    .formula-toggle {
+      width: 100%;
+      text-align: left;
+      padding: 12px 16px;
+      background-color: var(--bg-subtle);
+      border: none;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .formula-toggle:hover { background-color: #F1F5F9; }
+
+    .formula-content {
+      padding: 16px;
+      border-top: 1px solid var(--border-light);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .formula-content { grid-template-columns: 1fr; }
+    }
+
+    .formula-item {
+      border: 1px solid var(--border-light);
+      padding: 12px 14px;
+      background-color: #FFFFFF;
+      font-size: 14.5px;
+    }
+
+    .formula-item strong {
+      display: block;
+      color: var(--primary);
+      margin-bottom: 4px;
+      font-size: 15px;
+    }
+
+    /* 시작 및 복원 안내 바 */
+    .start-panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      padding: 14px 18px;
+      margin-bottom: 24px;
+    }
+
+    .start-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .start-panel label { font-weight: 700; font-size: 15px; }
+
+    .start-panel input[type="text"] {
+      font-family: inherit;
+      font-size: 15px;
+      padding: 7px 12px;
+      border: 1px solid var(--border-light);
+      width: 190px;
+    }
+
+    .save-indicator {
+      font-size: 13.5px;
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    /* 스테이지 카드 */
+    .stage-card {
+      border: 2px solid var(--border-dark);
+      background-color: #FFFFFF;
+      padding: 22px 24px;
+      margin-bottom: 32px;
+    }
+
+    .stage-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .level-tag {
+      font-size: 13px;
+      font-weight: 700;
+      background-color: #DBEAFE;
+      color: var(--primary);
+      padding: 3px 9px;
+    }
+
+    .stage-num {
+      font-family: 'Consolas', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    /* 명확한 요구사항 명세표 */
+    .spec-box {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .spec-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: #FFFFFF;
+      font-size: 14.5px;
+    }
+
+    .spec-table th, .spec-table td {
+      border: 1px solid var(--border-light);
+      padding: 7px 12px;
+      text-align: left;
+    }
+
+    .spec-table th {
+      width: 145px;
+      background-color: #F1F5F9;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .question-text {
+      font-size: 17.5px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    pre.code-box {
+      background-color: var(--bg-code);
+      color: #F8FAFC;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 15px;
+      line-height: 1.65;
+      padding: 16px 18px;
+      overflow-x: auto;
+      margin-bottom: 18px;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+
+    .option-btn {
+      text-align: left;
+      padding: 13px 16px;
+      border: 1px solid var(--border-light);
+      background-color: #FFFFFF;
+      font-family: 'Consolas', 'Noto Sans KR', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      line-height: 1.45;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background-color: #EFF6FF;
+    }
+
+    .option-btn.correct {
+      border-color: var(--success);
+      background-color: var(--success-bg);
+      color: var(--success);
+    }
+
+    .option-btn.wrong {
+      border-color: var(--danger);
+      background-color: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .option-btn:disabled { cursor: default; }
+
+    .feedback-box {
+      display: none;
+      margin-top: 16px;
+      padding: 14px 16px;
+      font-size: 15px;
+    }
+
+    .feedback-box.ok {
+      background-color: var(--success-bg);
+      border: 1px solid #86EFAC;
+      color: var(--success);
+    }
+
+    .feedback-box.no {
+      background-color: var(--danger-bg);
+      border: 1px solid #FCA5A5;
+      color: var(--danger);
+    }
+
+    .feedback-actions {
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* 결과 패널 */
+    .gameover-panel {
+      display: none;
+      border: 2px solid var(--border-dark);
+      background-color: var(--bg-subtle);
+      padding: 24px;
+      margin-bottom: 32px;
+    }
+
+    .gameover-panel.show { display: block; }
+
+    .gameover-title {
+      font-size: 21px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    /* 순위표 */
+    .leaderboard-section {
+      border-top: 2px solid var(--border-dark);
+      padding-top: 24px;
+    }
+
+    .lb-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .lb-title { font-size: 19px; font-weight: 700; }
+
+    table.lb-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+    }
+
+    table.lb-table th, table.lb-table td {
+      border: 1px solid var(--border-light);
+      padding: 8px 12px;
+      text-align: left;
+    }
+
+    table.lb-table th {
+      background-color: var(--bg-subtle);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="mode-badge">SCHEMA BUILDER</span>
+      </div>
+      <div class="hud-bar">
+        <span class="hud-pill" id="hudStage">진행: 0 / 10</span>
+        <span class="hud-pill" id="hudScore">0 PTS</span>
+        <span class="hud-pill" id="hudTime">00:00</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <header class="doc-header">
+      <h1 class="doc-title">1. 테이블 설계도 조립 챌린지</h1>
+      <div class="help-callout">
+        직접 타이핑하기 전에 제시된 <strong>요구사항 명세표</strong>를 읽고, 각 열에 알맞은 <strong>데이터 형식·제약 조건(<code>NOT NULL</code>, <code>NULL</code>, <code>PRIMARY KEY</code>, <code>AUTO_INCREMENT</code>, <code>FOREIGN KEY</code>)</strong> 조각을 골라 테이블 설계도를 완성하세요.
+      </div>
+    </header>
+
+    <!-- 접이식 4가지 설계 공식 패널 -->
+    <div class="formula-box">
+      <button type="button" class="formula-toggle" onclick="toggleFormula()">
+        <span>[설계 공식] PK · NOT NULL · AUTO_INCREMENT · FK 판단 기준 4가지</span>
+        <span id="formulaArrow">접기 ▲</span>
+      </button>
+      <div class="formula-content" id="formulaContent">
+        <div class="formula-item">
+          <strong>1. 기본 키 (PRIMARY KEY) 선정 기준</strong>
+          "한 줄(행)을 다른 줄과 100% 구분할 수 있는가?" → <b>중복 불가 + 빈칸 불가</b> 조건을 모두 만족하는 열(아이디, 순번) 1개에 지정합니다.
+        </div>
+        <div class="formula-item">
+          <strong>2. 필수 입력 (NOT NULL) vs 선택 입력 (NULL)</strong>
+          "이 값이 비어 있으면 업무(가입·결제) 자체가 불가능한가?" → 필수면 <code>NOT NULL</code>, 나중에 채우거나 없어도 되면 <code>NULL</code>을 지정합니다.
+        </div>
+        <div class="formula-item">
+          <strong>3. 자동 증가 (AUTO_INCREMENT) 기준</strong>
+          "주문 순번, 게시글 번호처럼 1, 2, 3... 순서대로 자동 번호를 매겨야 하는가?" → 반드시 <code>INT AUTO_INCREMENT NOT NULL PRIMARY KEY</code> 세트로 지정합니다.
+        </div>
+        <div class="formula-item">
+          <strong>4. 외래 키 (FOREIGN KEY) 기준</strong>
+          "다른 테이블의 기본 키(PK)에 실제로 존재하는 값인지 검증해야 하는가?" → 자식 테이블에 <code>FOREIGN KEY (열) REFERENCES 부모(기본키)</code>를 연결합니다.
+        </div>
+      </div>
+    </div>
+
+    <!-- 시작 및 자동 저장 상태 패널 -->
+    <div class="start-panel" id="startPanel">
+      <div class="start-left">
+        <label for="nickname">플레이어 이름</label>
+        <input type="text" id="nickname" placeholder="예: 홍길동" maxlength="12" onkeydown="if(event.key==='Enter') startNewGame()" />
+        <button type="button" class="btn btn-primary" onclick="startNewGame()">새 문제 세트로 시작</button>
+        <button type="button" class="btn btn-sm" id="resetSaveBtn" onclick="clearSavedProgress()" style="display:none;">진행 기록 초기화</button>
+      </div>
+      <span class="save-indicator" id="saveStatusText">진행 내용이 브라우저에 자동 저장됩니다.</span>
+    </div>
+
+    <!-- 스테이지 카드 -->
+    <section class="stage-card" id="gameArea">
+      <div class="stage-meta">
+        <span class="level-tag" id="levelTag">기초 설계</span>
+        <span class="stage-num" id="stageNum">STAGE 1 / 10</span>
+      </div>
+
+      <div class="spec-box" id="specBox">
+        <div class="spec-title">요구사항 명세표 (조건 확인)</div>
+        <table class="spec-table">
+          <tbody id="specTableBody">
+            <tr><th>안내</th><td>상단의 <b>[새 문제 세트로 시작]</b> 버튼을 누르면 각 단계별 설계 조건이 표시됩니다.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="question-text" id="questionText">명세표의 조건을 보고 아래 SQL 코드의 빈칸에 들어갈 가장 정확한 구문을 선택하세요.</div>
+      <pre class="code-box" id="codeBox">CREATE TABLE member
+(
+    -- 시작 버튼을 누르면 문제가 출제됩니다.
+);</pre>
+
+      <div class="options-grid" id="optionsGrid"></div>
+
+      <div class="feedback-box" id="feedbackBox">
+        <div id="feedbackMsg"></div>
+        <div class="feedback-actions">
+          <button type="button" class="btn btn-primary" id="nextBtn" onclick="nextStage()">다음 단계로 &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 최종 완료 패널 -->
+    <section class="gameover-panel" id="gameoverPanel">
+      <div class="gameover-title" id="gameoverTitle"></div>
+      <p id="gameoverDesc" style="margin-bottom: 10px; font-size: 16px;"></p>
+      <p id="dbSaveStatus" style="font-size: 14.5px; color: var(--text-sub); margin-bottom: 16px;"></p>
+      <button type="button" class="btn btn-primary" onclick="startNewGame()">새 문제 세트로 다시 도전하기</button>
+    </section>
+
+    <!-- 실시간 명예의 전당 -->
+    <section class="leaderboard-section">
+      <div class="lb-header">
+        <h2 class="lb-title">실시간 명예의 전당 (TOP 15)</h2>
+        <button type="button" class="btn btn-sm" onclick="loadLeaderboard()">새로고침</button>
+      </div>
+
+      <table class="lb-table">
+        <thead>
+          <tr>
+            <th style="width: 70px;">순위</th>
+            <th>이름</th>
+            <th style="width: 130px;">최종 점수</th>
+            <th style="width: 120px;">정답 수</th>
+            <th style="width: 120px;">소요 시간</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody">
+          <tr><td colspan="5">순위 데이터를 불러오는 중...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const CHAPTER_ID = 'ch05-1-builder';
+    const STORAGE_KEY = 'sql_course_ch05_1_builder_state_v1';
+
+    // 스테이지별 2문항씩 총 20문항 문제 은행 (새로 시작/재도전 시 매번 다른 변형 문제 출제)
+    const STAGE_POOL = [
+      // STAGE 1: 기본 키(PK) 및 고정 길이 문자형(CHAR)
+      [
+        {
+          level: "STAGE 1 · 기본 키(PK) 선정",
+          specs: [
+            ["대상 테이블", "회원 테이블 (member)"],
+            ["열 이름 / 데이터", "mem_id (회원 아이디, 영문·숫자 최대 8글자)"],
+            ["업무 규칙", "회원 한 명을 고유하게 식별하는 키이며, 절대 중복되거나 비어 있으면 안 됨"]
+          ],
+          q: "위 업무 규칙을 모두 만족하는 mem_id 열 정의 구문을 고르세요.",
+          code: `CREATE TABLE member\n(\n    [        빈칸        ],\n    mem_name VARCHAR(10) NOT NULL\n);`,
+          options: [
+            "mem_id CHAR(8) NOT NULL PRIMARY KEY",
+            "mem_id CHAR(8) NULL",
+            "mem_id INT AUTO_INCREMENT",
+            "mem_id VARCHAR(10) FOREIGN KEY"
+          ],
+          answer: 0,
+          explain: "중복과 NULL을 모두 허용하지 않고 행을 고유하게 식별하는 열은 'CHAR(8) NOT NULL PRIMARY KEY'로 지정합니다."
+        },
+        {
+          level: "STAGE 1 · 기본 키(PK) 선정",
+          specs: [
+            ["대상 테이블", "도서 테이블 (book)"],
+            ["열 이름 / 데이터", "book_code (도서 코드, 항상 6자리 고정 문자열 예: 'BK0001')"],
+            ["업무 규칙", "모든 도서를 구분하는 고유 식별자이며 빈칸(NULL) 입력 불가"]
+          ],
+          q: "고정 6자리 문자열이면서 고유 식별자인 book_code 열 정의 구문을 고르세요.",
+          code: `CREATE TABLE book\n(\n    [        빈칸        ],\n    title VARCHAR(50) NOT NULL\n);`,
+          options: [
+            "book_code CHAR(6) NOT NULL PRIMARY KEY",
+            "book_code CHAR(6) NULL PRIMARY KEY",
+            "book_code TINYINT UNSIGNED NOT NULL",
+            "book_code VARCHAR(6) NULL"
+          ],
+          answer: 0,
+          explain: "길이가 항상 6자리로 고정된 코드는 CHAR(6)가 적합하며, 고유 식별자이므로 NOT NULL과 PRIMARY KEY를 함께 지정합니다."
+        }
+      ],
+
+      // STAGE 2: NULL vs NOT NULL 판단
+      [
+        {
+          level: "STAGE 2 · NULL vs NOT NULL 판단",
+          specs: [
+            ["대상 테이블", "회원 테이블 (member)"],
+            ["열 이름 / 데이터", "phone1 (국번 3자리), phone2 (전화번호 8자리)"],
+            ["업무 규칙", "전화번호가 없는 회원도 회원 가입이 가능해야 함 (선택 입력 항목)"]
+          ],
+          q: "선택 입력 항목인 phone1, phone2 열의 제약 조건으로 올바른 구문을 고르세요.",
+          code: `CREATE TABLE member\n(\n    mem_id   CHAR(8) NOT NULL PRIMARY KEY,\n    mem_name VARCHAR(10) NOT NULL,\n    [          빈칸          ]\n);`,
+          options: [
+            "phone1 CHAR(3) NULL, phone2 CHAR(8) NULL",
+            "phone1 CHAR(3) NOT NULL, phone2 CHAR(8) NOT NULL",
+            "phone1 INT PRIMARY KEY, phone2 INT PRIMARY KEY",
+            "phone1 CHAR(3) UNSIGNED, phone2 CHAR(8) UNSIGNED"
+          ],
+          answer: 0,
+          explain: "가입 시 비워두어도 되는 선택 입력 항목은 빈 값(NULL)을 허용하도록 'NULL'을 명시(또는 생략)합니다."
+        },
+        {
+          level: "STAGE 2 · NULL vs NOT NULL 판단",
+          specs: [
+            ["대상 테이블", "구매 테이블 (buy)"],
+            ["열 이름 / 데이터", "prod_name (물품명 최대 6자), group_name (분류 최대 4자)"],
+            ["업무 규칙", "물품명은 반드시 입력해야 하지만, 분류(group_name)는 아직 정해지지 않아 비워둘 수 있음"]
+          ],
+          q: "물품명은 필수, 분류는 선택 입력으로 설정하는 올바른 구문을 고르세요.",
+          code: `CREATE TABLE buy\n(\n    num INT AUTO_INCREMENT NOT NULL PRIMARY KEY,\n    [               빈칸               ]\n);`,
+          options: [
+            "prod_name CHAR(6) NOT NULL, group_name CHAR(4) NULL",
+            "prod_name CHAR(6) NULL, group_name CHAR(4) NOT NULL",
+            "prod_name CHAR(6) NULL, group_name CHAR(4) NULL",
+            "prod_name CHAR(6) PRIMARY KEY, group_name CHAR(4) NULL"
+          ],
+          answer: 0,
+          explain: "업무상 반드시 있어야 하는 prod_name은 NOT NULL, 비워둘 수 있는 group_name은 NULL로 지정합니다."
+        }
+      ],
+
+      // STAGE 3: 정수 범위 최적화 & UNSIGNED
+      [
+        {
+          level: "STAGE 3 · 정수 형식과 UNSIGNED",
+          specs: [
+            ["대상 테이블", "회원 테이블 (member)"],
+            ["열 이름 / 데이터", "height (평균 키, cm 단위 정수 예: 163, 183)"],
+            ["업무 규칙", "음수(-)는 절대 없으며 최대 255 이하의 작은 양수만 저장함 (선택 입력)"]
+          ],
+          q: "저장 공간을 가장 효율적으로 쓰면서 음수를 차단하는 height 열 정의를 고르세요.",
+          code: `CREATE TABLE member\n(\n    mem_id CHAR(8) NOT NULL PRIMARY KEY,\n    [          빈칸          ]\n);`,
+          options: [
+            "height TINYINT UNSIGNED NULL",
+            "height TINYINT NULL",
+            "height CHAR(3) UNSIGNED NULL",
+            "height INT AUTO_INCREMENT NULL"
+          ],
+          answer: 0,
+          explain: "TINYINT는 기본 -128~127 범위이지만, UNSIGNED를 붙이면 0~255까지 저장할 수 있어 키(cm) 데이터를 1바이트로 안전하게 저장합니다."
+        },
+        {
+          level: "STAGE 3 · 정수 형식과 UNSIGNED",
+          specs: [
+            ["대상 테이블", "구매 테이블 (buy)"],
+            ["열 이름 / 데이터", "price (단가, 원 단위 정수), amount (구매 수량)"],
+            ["업무 규칙", "단가와 수량 모두 0 이상의 양수만 입력되며, 반드시 입력되어야 함"]
+          ],
+          q: "단가(price)와 수량(amount)에 양수 전용 및 필수 입력 조건을 적용한 구문을 고르세요.",
+          code: `CREATE TABLE buy\n(\n    num INT AUTO_INCREMENT NOT NULL PRIMARY KEY,\n    [                  빈칸                  ]\n);`,
+          options: [
+            "price INT UNSIGNED NOT NULL, amount SMALLINT UNSIGNED NOT NULL",
+            "price INT NOT NULL UNSIGNED, amount SMALLINT NOT NULL UNSIGNED",
+            "price CHAR(10) UNSIGNED NOT NULL, amount INT NULL",
+            "price TINYINT NOT NULL, amount TINYINT NULL"
+          ],
+          answer: 0,
+          explain: "MySQL 문법에서 UNSIGNED는 반드시 데이터 형식(INT, SMALLINT) 바로 뒤에 적고, 그 뒤에 NOT NULL을 배치합니다."
+        }
+      ],
+
+      // STAGE 4: AUTO_INCREMENT 필수 조건
+      [
+        {
+          level: "STAGE 4 · AUTO_INCREMENT 규칙",
+          specs: [
+            ["대상 테이블", "구매 테이블 (buy)"],
+            ["열 이름 / 데이터", "num (구매 순번, 1부터 자동으로 1씩 증가)"],
+            ["업무 규칙", "데이터 입력 시 번호를 직접 적지 않아도 자동 증가하며, 구매 테이블의 기본 키 역할을 함"]
+          ],
+          q: "오류 없이 자동 증가 기본 키로 동작하는 num 열 정의를 고르세요.",
+          code: `CREATE TABLE buy\n(\n    [            빈칸            ],\n    mem_id CHAR(8) NOT NULL\n);`,
+          options: [
+            "num INT AUTO_INCREMENT NOT NULL PRIMARY KEY",
+            "num INT AUTO_INCREMENT NULL",
+            "num CHAR(8) AUTO_INCREMENT NOT NULL PRIMARY KEY",
+            "num INT AUTO_INCREMENT NOT NULL"
+          ],
+          answer: 0,
+          explain: "AUTO_INCREMENT는 반드시 정수형(INT 등)이면서 PRIMARY KEY(또는 UNIQUE)로 지정되어야 테이블 생성 시 오류가 나지 않습니다."
+        },
+        {
+          level: "STAGE 4 · AUTO_INCREMENT 입력법",
+          specs: [
+            ["대상 테이블", "구매 테이블 (buy)"],
+            ["열 순서", "(num, mem_id, prod_name, group_name, price, amount)"],
+            ["업무 규칙", "num은 AUTO_INCREMENT로 설정되어 있으며, 모모(MOM)가 지갑(단가 30, 수량 2, 분류 없음)을 구매함"]
+          ],
+          q: "자동 증가 열(num)을 포함해 모든 열 순서대로 데이터를 입력하는 올바른 INSERT 문을 고르세요.",
+          code: `-- member 테이블에 'MOM' 회원은 이미 등록되어 있음\n[                     빈칸                     ]`,
+          options: [
+            "INSERT INTO buy VALUES (NULL, 'MOM', '지갑', NULL, 30, 2);",
+            "INSERT INTO buy VALUES ('MOM', '지갑', NULL, 30, 2);",
+            "INSERT INTO buy VALUES (NULL, 'MOM', '지갑', 'NULL', '30', '2');",
+            "INSERT INTO buy VALUES (AUTO, 'MOM', '지갑', NULL, 30, 2);"
+          ],
+          answer: 0,
+          explain: "열 이름을 생략한 INSERT INTO buy VALUES (...)에서는 AUTO_INCREMENT 자리에 NULL을 넣어야 MySQL이 다음 순번을 자동 부여합니다."
+        }
+      ],
+
+      // STAGE 5: 날짜형(DATE) 및 가변 문자형(VARCHAR)
+      [
+        {
+          level: "STAGE 5 · 날짜형과 가변 문자형",
+          specs: [
+            ["대상 테이블", "회원 테이블 (member)"],
+            ["열 이름 / 데이터", "mem_name (이름 최대 10자), birth_date (생년월일 '1995-09-20' 형식)"],
+            ["업무 규칙", "이름은 글자 수가 다양하므로 가변 길이 문자형(필수), 생년월일은 날짜형(선택 입력)"]
+          ],
+          q: "이름과 생년월일 열의 데이터 형식과 제약 조건이 올바르게 짝지어진 구문을 고르세요.",
+          code: `CREATE TABLE member\n(\n    mem_id CHAR(8) NOT NULL PRIMARY KEY,\n    [                 빈칸                 ]\n);`,
+          options: [
+            "mem_name VARCHAR(10) NOT NULL, birth_date DATE NULL",
+            "mem_name CHAR(10) NULL, birth_date INT NULL",
+            "mem_name VARCHAR(10) NULL, birth_date CHAR(10) NOT NULL",
+            "mem_name DATE NOT NULL, birth_date VARCHAR(10) NULL"
+          ],
+          answer: 0,
+          explain: "이름처럼 글자 수가 유동적인 문자열은 VARCHAR(10), 연-월-일 날짜는 DATE 형식을 사용합니다."
+        },
+        {
+          level: "STAGE 5 · 고정 문자(CHAR) vs 가변 문자(VARCHAR)",
+          specs: [
+            ["대상 테이블", "회원 테이블 (member)"],
+            ["열 이름 / 데이터", "addr (거주 지역 약칭: '서울', '경기', '경남' 등 항상 2글자)"],
+            ["업무 규칙", "모든 회원의 거주 지역은 반드시 2글자 약칭으로 필수 입력됨"]
+          ],
+          q: "항상 2글자로 길이가 일정한 거주 지역(addr) 열의 가장 적절한 정의를 고르세요.",
+          code: `CREATE TABLE member\n(\n    mem_id CHAR(8) NOT NULL PRIMARY KEY,\n    [         빈칸         ]\n);`,
+          options: [
+            "addr CHAR(2) NOT NULL",
+            "addr CHAR(2) NULL",
+            "addr TINYINT NOT NULL",
+            "addr DATE NOT NULL"
+          ],
+          answer: 0,
+          explain: "'서울', '경기'처럼 글자 수가 2글자로 고정된 경우 CHAR(2)를 사용하고 필수 입력이므로 NOT NULL을 지정합니다."
+        }
+      ],
+
+      // STAGE 6: 외래 키(FOREIGN KEY) 연결 문법
+      [
+        {
+          level: "STAGE 6 · 외래 키(FOREIGN KEY) 연결",
+          specs: [
+            ["기준(부모) 테이블", "member (기본 키: mem_id)"],
+            ["참조(자식) 테이블", "buy (연결할 열: mem_id)"],
+            ["업무 규칙", "buy 테이블의 mem_id는 반드시 member 테이블에 존재하는 회원 아이디만 입력되도록 제한함"]
+          ],
+          q: "buy 테이블 생성 시 마지막 줄에 추가할 외래 키(FOREIGN KEY) 구문을 고르세요.",
+          code: `CREATE TABLE buy\n(\n    num    INT AUTO_INCREMENT NOT NULL PRIMARY KEY,\n    mem_id CHAR(8) NOT NULL,\n    price  INT UNSIGNED NOT NULL,\n    [                    빈칸                    ]\n);`,
+          options: [
+            "FOREIGN KEY (mem_id) REFERENCES member(mem_id)",
+            "PRIMARY KEY (mem_id) REFERENCES member(mem_id)",
+            "FOREIGN KEY member(mem_id) REFERENCES (mem_id)",
+            "REFERENCES (mem_id) FOREIGN KEY member(mem_id)"
+          ],
+          answer: 0,
+          explain: "자식 테이블에서는 'FOREIGN KEY (현재_테이블_열) REFERENCES 부모_테이블(부모_기본키)' 순서로 외래 키를 선언합니다."
+        },
+        {
+          level: "STAGE 6 · 1:N 관계에서 PK와 FK 위치 판단",
+          specs: [
+            ["관계 시나리오", "한 명의 환자(patient)가 여러 번 재활 운동 기록(exercise_log)을 남김"],
+            ["환자 테이블(patient)", "patient_id (환자 고유번호)"],
+            ["운동기록 테이블(exercise_log)", "log_id (기록 순번), patient_id (수행 환자 번호)"]
+          ],
+          q: "1:N 관계에서 기본 키(PK)와 외래 키(FK)를 올바르게 배치한 설계를 고르세요.",
+          code: `-- patient (1) : exercise_log (N) 관계 설계`,
+          options: [
+            "patient.patient_id = PK  /  exercise_log.patient_id = FK",
+            "patient.patient_id = FK  /  exercise_log.patient_id = PK",
+            "patient.patient_id = FK  /  exercise_log.log_id = FK",
+            "두 테이블 모두 patient_id를 AUTO_INCREMENT PK로 지정"
+          ],
+          answer: 0,
+          explain: "1쪽인 부모 테이블(patient)의 patient_id가 기본 키(PK)가 되고, N쪽인 자식 테이블(exercise_log)의 patient_id가 외래 키(FK)가 됩니다."
+        }
+      ],
+
+      // STAGE 7: 아웃오브라인(Out-of-line) 키 선언 문법
+      [
+        {
+          level: "STAGE 7 · 하단 분리(Out-of-line) 키 선언",
+          specs: [
+            ["대상 테이블", "회원 테이블 (member)"],
+            ["열 구성", "mem_id CHAR(8) NOT NULL, mem_name VARCHAR(10) NOT NULL"],
+            ["작성 규칙", "열 정의 줄에 PRIMARY KEY를 바로 적지 않고, 괄호 맨 아래 줄에 분리해서 선언함"]
+          ],
+          q: "교재와 Workbench 자동 생성 코드처럼 맨 마지막 줄에 기본 키를 분리 선언한 구문을 고르세요.",
+          code: `CREATE TABLE member\n(\n    mem_id   CHAR(8) NOT NULL,\n    mem_name VARCHAR(10) NOT NULL,\n    [          빈칸          ]\n);`,
+          options: [
+            "PRIMARY KEY (mem_id)",
+            "PRIMARY KEY = mem_id",
+            "SET PRIMARY KEY mem_id",
+            "FOREIGN KEY (mem_id)"
+          ],
+          answer: 0,
+          explain: "열 정의와 분리하여 하단에 기본 키를 지정할 때는 'PRIMARY KEY (열_이름)' 형식을 사용합니다."
+        },
+        {
+          level: "STAGE 7 · 초기화 후 재생성 스크립트 순서",
+          specs: [
+            ["실습 환경", "기존에 연습용으로 만든 naver_db와 member 테이블이 이미 존재할 수 있음"],
+            ["목표", "오류 없이 기존 DB를 지우고 새로 생성한 뒤, 해당 DB를 선택해 테이블을 만듦"]
+          ],
+          q: "테이블 생성 스크립트 맨 위에 작성하는 초기화 3줄의 올바른 순서를 고르세요.",
+          code: `[ 1줄 ] DROP DATABASE IF EXISTS naver_db;\n[ 2줄 ] CREATE DATABASE naver_db;\n[ 3줄 ] ???`,
+          options: [
+            "USE naver_db;",
+            "SELECT naver_db;",
+            "OPEN DATABASE naver_db;",
+            "DROP TABLE naver_db;"
+          ],
+          answer: 0,
+          explain: "데이터베이스를 새로 생성한 뒤에는 반드시 'USE 데이터베이스명;'을 실행해 작업 대상 DB를 선택해야 합니다."
+        }
+      ],
+
+      // STAGE 8: PK/FK 데이터 입력 순서 및 무결성
+      [
+        {
+          level: "STAGE 8 · 외래 키 참조 무결성 오류 해결",
+          specs: [
+            ["현재 DB 상태", "member 테이블에는 'NAY', 'MOM', 'SAN' 3명만 등록되어 있음 ('CHA'는 미등록)"],
+            ["발생 상황", "buy 테이블에 'CHA' 회원의 아이폰 구매 내역을 INSERT 하려다 외래 키 오류 발생"]
+          ],
+          q: "buy 테이블에 'CHA' 회원의 구매 내역을 정상 입력하기 위해 가장 먼저 해야 할 조치는?",
+          code: `-- 오류 발생 쿼리:\nINSERT INTO buy VALUES (NULL, 'CHA', '아이폰', '디지털', 200, 1);`,
+          options: [
+            "member 테이블에 'CHA' 회원 정보를 먼저 INSERT 한다.",
+            "buy 테이블의 num 열에 NULL 대신 3을 직접 입력한다.",
+            "buy 테이블의 group_name을 NULL로 바꾼다.",
+            "member 테이블에서 'NAY' 회원을 먼저 DELETE 한다."
+          ],
+          answer: 0,
+          explain: "외래 키(FK)는 부모 테이블의 기본 키(PK)에 존재하는 값만 참조할 수 있으므로, 부모(member) 테이블에 'CHA' 회원을 먼저 등록해야 합니다."
+        },
+        {
+          level: "STAGE 8 · 테이블 삭제(DROP) 순서",
+          specs: [
+            ["현재 DB 상태", "member(부모)와 buy(자식)가 FOREIGN KEY로 연결되어 있음"],
+            ["목표", "두 테이블을 모두 삭제하고 처음부터 다시 만들고자 함"]
+          ],
+          q: "외래 키로 연결된 두 테이블을 오류 없이 삭제하는 올바른 순서를 고르세요.",
+          code: `-- 외래 키 제약 조건이 걸려 있을 때 DROP TABLE 순서`,
+          options: [
+            "자식 테이블(buy)을 먼저 DROP 한 뒤, 부모 테이블(member)을 DROP 한다.",
+            "부모 테이블(member)을 먼저 DROP 한 뒤, 자식 테이블(buy)을 DROP 한다.",
+            "어떤 순서로 DROP 하든 외래 키 제약 조건과 무관하다.",
+            "TRUNCATE TABLE member; 를 먼저 실행하면 바로 삭제된다."
+          ],
+          answer: 0,
+          explain: "부모 테이블(member)을 참조하고 있는 자식 테이블(buy)이 살아 있으면 부모 테이블을 먼저 삭제할 수 없으므로, 반드시 자식 테이블부터 삭제해야 합니다."
+        }
+      ],
+
+      // STAGE 9: 흔한 CREATE TABLE 문법 오류 디버깅
+      [
+        {
+          level: "STAGE 9 · 문법 오류 디버깅",
+          specs: [
+            ["상황", "아래 CREATE TABLE 쿼리를 실행했더니 마지막 괄호 부근에서 Syntax Error가 발생함"],
+            ["목표", "오류의 원인을 정확히 찾아내기"]
+          ],
+          q: "아래 쿼리에서 문법 오류(Syntax Error)가 발생하는 결정적인 원인은 무엇일까요?",
+          code: `CREATE TABLE buy\n(\n    num    INT AUTO_INCREMENT NOT NULL PRIMARY KEY,\n    mem_id CHAR(8) NOT NULL,\n    price  INT UNSIGNED NOT NULL,\n    FOREIGN KEY (mem_id) REFERENCES member(mem_id),\n);`,
+          options: [
+            "마지막 줄(FOREIGN KEY 선언 끝)에 불필요한 쉼표(,)가 붙어 있다.",
+            "price 열에 UNSIGNED와 NOT NULL을 함께 적었다.",
+            "mem_id 열의 길이가 CHAR(8)로 너무 짧다.",
+            "테이블 이름 buy 뒤에 괄호를 줄바꿈해서 열었다."
+          ],
+          answer: 0,
+          explain: "CREATE TABLE 괄호 안의 가장 마지막 항목 끝에는 쉼표(,)를 찍으면 안 됩니다. 마지막 줄의 쉼표를 제거해야 정상 실행됩니다."
+        },
+        {
+          level: "STAGE 9 · 문법 오류 디버깅",
+          specs: [
+            ["상황", "아래 CREATE TABLE 쿼리를 실행했더니 'Incorrect table definition' 오류가 발생함"],
+            ["목표", "오류의 원인을 정확히 찾아내기"]
+          ],
+          q: "아래 쿼리가 테이블 생성에 실패하는 이유를 고르세요.",
+          code: `CREATE TABLE order_list\n(\n    order_id INT AUTO_INCREMENT NOT NULL,\n    item_name VARCHAR(20) NOT NULL\n);`,
+          options: [
+            "AUTO_INCREMENT를 지정한 order_id 열에 PRIMARY KEY가 빠져 있다.",
+            "VARCHAR(20) 대신 CHAR(20)만 사용할 수 있다.",
+            "테이블 이름에 언더바(_)를 사용할 수 없다.",
+            "마지막 줄 item_name 끝에 쉼표(,)가 빠져 있다."
+          ],
+          answer: 0,
+          explain: "MySQL에서는 AUTO_INCREMENT 속성을 사용하는 열을 반드시 키(PRIMARY KEY 또는 UNIQUE)로 지정해야 합니다."
+        }
+      ],
+
+      // STAGE 10: 종합 실전 시나리오 설계 판단
+      [
+        {
+          level: "STAGE 10 · 종합 설계 판단",
+          specs: [
+            ["신규 테이블", "강좌 수강신청 테이블 (enroll)"],
+            ["열 1", "enroll_id : 1부터 자동 증가하는 신청 번호 (기본 키)"],
+            ["열 2", "student_id : 학생 테이블(student)의 기본 키(student_id, CHAR(8))를 참조하는 필수 열"],
+            ["열 3", "memo : 수강생 요청사항 (최대 100자, 안 적어도 됨)"]
+          ],
+          q: "위 3가지 요구사항을 모두 정확하게 구현한 CREATE TABLE 구문을 고르세요.",
+          code: `CREATE TABLE enroll\n(\n    [              여기에 들어갈 전체 열 및 키 정의              ]\n);`,
+          options: [
+            "enroll_id INT AUTO_INCREMENT NOT NULL PRIMARY KEY,\n    student_id CHAR(8) NOT NULL,\n    memo VARCHAR(100) NULL,\n    FOREIGN KEY (student_id) REFERENCES student(student_id)",
+            "enroll_id INT AUTO_INCREMENT NULL,\n    student_id CHAR(8) NULL,\n    memo CHAR(100) NOT NULL,\n    PRIMARY KEY (student_id)",
+            "enroll_id CHAR(8) PRIMARY KEY,\n    student_id INT AUTO_INCREMENT NOT NULL,\n    memo VARCHAR(100) NULL,\n    FOREIGN KEY (enroll_id) REFERENCES student(student_id)",
+            "enroll_id INT AUTO_INCREMENT NOT NULL PRIMARY KEY,\n    student_id CHAR(8) NOT NULL,\n    memo VARCHAR(100) NULL,\n    FOREIGN KEY (student_id) REFERENCES student(student_id),"
+          ],
+          answer: 0,
+          explain: "자동 증가 기본 키(enroll_id), 필수 외래 키 열(student_id), 선택 가변 문자열(memo), 마지막 줄 쉼표 없는 FOREIGN KEY 선언까지 모두 정확합니다."
+        },
+        {
+          level: "STAGE 10 · 종합 설계 판단",
+          specs: [
+            ["신규 테이블", "상품 리뷰 테이블 (review)"],
+            ["열 1", "review_id : 1부터 자동 증가하는 리뷰 번호 (기본 키)"],
+            ["열 2", "mem_id : 회원 테이블(member)의 mem_id(CHAR(8))를 참조하는 필수 열"],
+            ["열 3", "rating : 별점 (1~5 사이의 작은 양수, 필수 입력)"]
+          ],
+          q: "위 3가지 요구사항을 모두 정확하게 구현한 CREATE TABLE 구문을 고르세요.",
+          code: `CREATE TABLE review\n(\n    [              여기에 들어갈 전체 열 및 키 정의              ]\n);`,
+          options: [
+            "review_id INT AUTO_INCREMENT NOT NULL PRIMARY KEY,\n    mem_id CHAR(8) NOT NULL,\n    rating TINYINT UNSIGNED NOT NULL,\n    FOREIGN KEY (mem_id) REFERENCES member(mem_id)",
+            "review_id INT AUTO_INCREMENT NOT NULL PRIMARY KEY,\n    mem_id CHAR(8) NULL,\n    rating TINYINT NULL,\n    FOREIGN KEY (mem_id) REFERENCES member(mem_id)",
+            "review_id INT NOT NULL,\n    mem_id CHAR(8) NOT NULL PRIMARY KEY,\n    rating TINYINT UNSIGNED NOT NULL,\n    FOREIGN KEY (review_id) REFERENCES member(mem_id)",
+            "review_id INT AUTO_INCREMENT NOT NULL PRIMARY KEY,\n    mem_id VARCHAR(20) NOT NULL,\n    rating DATE NOT NULL"
+          ],
+          answer: 0,
+          explain: "자동 증가 기본 키(review_id), 부모(member.mem_id)와 동일한 CHAR(8) 타입의 외래 키(mem_id), 1~5 양수 전용 필수 열(TINYINT UNSIGNED NOT NULL)이 모두 일치합니다."
+        }
+      ]
+    ];
+
+    let state = {
+      status: 'idle', // 'idle' | 'playing' | 'finished'
+      playerName: '',
+      deck: [],
+      currentIdx: 0,
+      score: 0,
+      correctCount: 0,
+      elapsedSec: 0,
+      answered: false,
+      selectedOptIdx: null,
+      mixedOptions: [],
+      dbSaved: false,
+      dbSaveMsg: ''
+    };
+
+    let timerInterval = null;
+    let formulaOpen = true;
+
+    function toggleFormula() {
+      formulaOpen = !formulaOpen;
+      document.getElementById('formulaContent').style.display = formulaOpen ? 'grid' : 'none';
+      document.getElementById('formulaArrow').textContent = formulaOpen ? '접기 ▲' : '펼치기 ▼';
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const el = document.getElementById('saveStatusText');
+        if (el) el.textContent = '진행 내용 자동 저장됨 (새로고침해도 유지됩니다)';
+      } catch (e) {
+        console.log('localStorage 저장 생략:', e);
+      }
+    }
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.status || parsed.status === 'idle') return false;
+        state = parsed;
+        document.getElementById('nickname').value = state.playerName || '';
+        document.getElementById('resetSaveBtn').style.display = 'inline-block';
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function clearSavedProgress() {
+      if (!confirm('저장된 현재 진행 기록을 모두 초기화할까요?')) return;
+      clearInterval(timerInterval);
+      localStorage.removeItem(STORAGE_KEY);
+      state = {
+        status: 'idle',
+        playerName: document.getElementById('nickname').value.trim(),
+        deck: [],
+        currentIdx: 0,
+        score: 0,
+        correctCount: 0,
+        elapsedSec: 0,
+        answered: false,
+        selectedOptIdx: null,
+        mixedOptions: [],
+        dbSaved: false,
+        dbSaveMsg: ''
+      };
+      document.getElementById('resetSaveBtn').style.display = 'none';
+      document.getElementById('gameoverPanel').classList.remove('show');
+      document.getElementById('gameArea').style.display = 'block';
+      document.getElementById('hudStage').textContent = '진행: 0 / 10';
+      document.getElementById('hudScore').textContent = '0 PTS';
+      document.getElementById('hudTime').textContent = '00:00';
+      document.getElementById('levelTag').textContent = '기초 설계';
+      document.getElementById('stageNum').textContent = 'STAGE 1 / 10';
+      document.getElementById('specTableBody').innerHTML =
+        '<tr><th>안내</th><td>상단의 <b>[새 문제 세트로 시작]</b> 버튼을 누르면 각 단계별 설계 조건이 표시됩니다.</td></tr>';
+      document.getElementById('questionText').textContent =
+        '명세표의 조건을 보고 아래 SQL 코드의 빈칸에 들어갈 가장 정확한 구문을 선택하세요.';
+      document.getElementById('codeBox').textContent =
+        'CREATE TABLE member\n(\n    -- 시작 버튼을 누르면 문제가 출제됩니다.\n);';
+      document.getElementById('optionsGrid').innerHTML = '';
+      document.getElementById('feedbackBox').style.display = 'none';
+      document.getElementById('saveStatusText').textContent = '기록이 초기화되었습니다.';
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (state.status !== 'playing') {
+          clearInterval(timerInterval);
+          return;
+        }
+        state.elapsedSec += 1;
+        document.getElementById('hudTime').textContent = formatTime(state.elapsedSec);
+        if (state.elapsedSec % 3 === 0) saveState();
+      }, 1000);
+    }
+
+    function buildRandomDeck() {
+      // 각 스테이지(1~10) 문제 은행에서 1문항씩 무작위 추출
+      return STAGE_POOL.map(pool => {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        return pick;
+      });
+    }
+
+    function prepareOptionsForCurrentStage() {
+      const item = state.deck[state.currentIdx];
+      const indexed = item.options.map((text, idx) => ({
+        text,
+        isAnswer: idx === item.answer
+      }));
+      state.mixedOptions = shuffle(indexed);
+    }
+
+    function startNewGame() {
+      const inputName = document.getElementById('nickname').value.trim();
+      if (!inputName) {
+        alert('플레이어 이름을 먼저 입력해 주세요.');
+        document.getElementById('nickname').focus();
+        return;
+      }
+
+      const newDeck = buildRandomDeck();
+      state = {
+        status: 'playing',
+        playerName: inputName,
+        deck: newDeck,
+        currentIdx: 0,
+        score: 0,
+        correctCount: 0,
+        elapsedSec: 0,
+        answered: false,
+        selectedOptIdx: null,
+        mixedOptions: [],
+        dbSaved: false,
+        dbSaveMsg: ''
+      };
+      prepareOptionsForCurrentStage();
+      saveState();
+
+      document.getElementById('resetSaveBtn').style.display = 'inline-block';
+      document.getElementById('gameoverPanel').classList.remove('show');
+      document.getElementById('gameArea').style.display = 'block';
+      document.getElementById('hudTime').textContent = '00:00';
+
+      startTimer();
+      renderStage();
+    }
+
+    function renderStage() {
+      const item = state.deck[state.currentIdx];
+      document.getElementById('hudStage').textContent = `진행: ${state.currentIdx + 1} / ${state.deck.length}`;
+      document.getElementById('hudScore').textContent = `${state.score} PTS`;
+      document.getElementById('hudTime').textContent = formatTime(state.elapsedSec);
+
+      document.getElementById('levelTag').textContent = item.level;
+      document.getElementById('stageNum').textContent = `STAGE ${state.currentIdx + 1} / ${state.deck.length}`;
+
+      // 요구사항 명세표 렌더링
+      const tbody = document.getElementById('specTableBody');
+      tbody.innerHTML = item.specs.map(([k, v]) =>
+        `<tr><th>${k}</th><td>${v}</td></tr>`
+      ).join('');
+
+      document.getElementById('questionText').textContent = item.q;
+      document.getElementById('codeBox').textContent = item.code;
+
+      const grid = document.getElementById('optionsGrid');
+      grid.innerHTML = '';
+      state.mixedOptions.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.style.whiteSpace = 'pre-wrap';
+        btn.textContent = opt.text;
+        btn.onclick = () => selectOption(idx);
+
+        if (state.answered) {
+          btn.disabled = true;
+          if (opt.isAnswer) btn.classList.add('correct');
+          if (idx === state.selectedOptIdx && !opt.isAnswer) btn.classList.add('wrong');
+        }
+        grid.appendChild(btn);
+      });
+
+      const fb = document.getElementById('feedbackBox');
+      const msg = document.getElementById('feedbackMsg');
+      if (state.answered) {
+        const isCorrect = state.mixedOptions[state.selectedOptIdx]?.isAnswer;
+        fb.className = isCorrect ? 'feedback-box ok' : 'feedback-box no';
+        msg.innerHTML = isCorrect
+          ? `<strong>정답입니다! (+100 PTS)</strong><br>${item.explain}`
+          : `<strong>아쉽습니다!</strong><br>${item.explain}`;
+        document.getElementById('nextBtn').innerHTML =
+          state.currentIdx === state.deck.length - 1 ? '최종 결과 확인하기' : '다음 단계로 &rarr;';
+        fb.style.display = 'block';
+      } else {
+        fb.style.display = 'none';
+      }
+    }
+
+    function selectOption(idx) {
+      if (state.answered || state.status !== 'playing') return;
+      state.answered = true;
+      state.selectedOptIdx = idx;
+
+      const isCorrect = state.mixedOptions[idx].isAnswer;
+      if (isCorrect) {
+        state.correctCount += 1;
+        state.score += 100;
+      }
+
+      saveState();
+      renderStage();
+    }
+
+    function nextStage() {
+      if (!state.answered) return;
+      state.currentIdx += 1;
+      if (state.currentIdx < state.deck.length) {
+        state.answered = false;
+        state.selectedOptIdx = null;
+        prepareOptionsForCurrentStage();
+        saveState();
+        renderStage();
+      } else {
+        finishGame();
+      }
+    }
+
+    async function finishGame() {
+      clearInterval(timerInterval);
+      state.status = 'finished';
+      saveState();
+
+      document.getElementById('gameArea').style.display = 'none';
+      const panel = document.getElementById('gameoverPanel');
+      panel.classList.add('show');
+
+      document.getElementById('hudStage').textContent = `완료: ${state.deck.length} / ${state.deck.length}`;
+      document.getElementById('hudScore').textContent = `${state.score} PTS`;
+      document.getElementById('hudTime').textContent = formatTime(state.elapsedSec);
+
+      document.getElementById('gameoverTitle').textContent =
+        `수고하셨습니다! ${state.playerName}님, 테이블 설계도 조립 완료!`;
+      document.getElementById('gameoverDesc').textContent =
+        `정답 수: ${state.correctCount} / ${state.deck.length} | 최종 점수: ${state.score} PTS | 소요 시간: ${state.elapsedSec}초`;
+
+      if (!state.dbSaved && window.SqlCourseDB && typeof window.SqlCourseDB.submitScore === 'function') {
+        const res = await window.SqlCourseDB.submitScore({
+          chapterId: CHAPTER_ID,
+          nickname: state.playerName,
+          score: state.score,
+          totalQuestions: state.correctCount,
+          elapsedSec: state.elapsedSec
+        });
+        state.dbSaved = true;
+        state.dbSaveMsg = res.ok
+          ? '명예의 전당 순위표에 최종 점수가 등록되었습니다.'
+          : '순위표 기록 저장 안내: ' + res.error;
+        saveState();
+      } else if (!state.dbSaved) {
+        state.dbSaved = true;
+        state.dbSaveMsg = '로컬 모드로 완료되었습니다.';
+        saveState();
+      }
+
+      document.getElementById('dbSaveStatus').textContent = state.dbSaveMsg;
+      loadLeaderboard();
+    }
+
+    async function loadLeaderboard() {
+      const tbody = document.getElementById('leaderboardBody');
+      if (!window.SqlCourseDB || typeof window.SqlCourseDB.fetchLeaderboard !== 'function') {
+        tbody.innerHTML = '<tr><td colspan="5">로컬 모드에서는 순위표 조회를 생략합니다.</td></tr>';
+        return;
+      }
+
+      const res = await window.SqlCourseDB.fetchLeaderboard({
+        chapterId: CHAPTER_ID,
+        limit: 15,
+        sortBy: 'score'
+      });
+
+      if (res.noConfig) {
+        tbody.innerHTML = '<tr><td colspan="5">루트 폴더의 supabase-config.js 설정을 확인해 주세요.</td></tr>';
+        return;
+      }
+
+      if (!res.ok) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:#B91C1C;">DB 오류: ${res.error}</td></tr>`;
+        return;
+      }
+
+      if (res.data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5">아직 등록된 기록이 없습니다. 첫 번째 설계자가 되어 보세요!</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = res.data.map((row, idx) => {
+        const sec = Math.floor(Number(row.elapsed_sec));
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return `
+          <tr>
+            <td><strong>${idx + 1}위</strong></td>
+            <td>${window.SqlCourseDB.escapeHtml(row.nickname)}</td>
+            <td><strong>${row.score} PTS</strong></td>
+            <td>${row.total_questions} / 10</td>
+            <td>${m}:${s}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 페이지 로드 시 저장된 진행 상태 복원
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLeaderboard();
+      if (loadSavedState()) {
+        if (state.status === 'playing') {
+          document.getElementById('saveStatusText').textContent =
+            `이전 진행 기록(${state.currentIdx + 1}/${state.deck.length}단계)이 복원되었습니다.`;
+          startTimer();
+          renderStage();
+        } else if (state.status === 'finished') {
+          document.getElementById('saveStatusText').textContent =
+            '이전 완료 기록이 복원되었습니다. 새 문제 세트로 다시 도전할 수 있습니다.';
+          finishGame();
+        }
+      }
+    });
+  </script>
+</body>
+</html>

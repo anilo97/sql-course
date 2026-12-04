@@ -703,15 +703,15 @@
         active: true
       },
 
-      // CH 05 (활성화)
+      // CH 05 (3종 완비)
       {
         group: 'CH 05',
         chapter: 'CH 05-1',
         quizId: 'ch05-1-quiz',
         typeLabel: '스피드 퀴즈',
         badgeType: 'type-quiz',
-        title: '1. 테이블과 뷰(제약 조건 · VIEW) 핵심 문법 스피드 퀴즈',
-        desc: 'PRIMARY KEY, FOREIGN KEY, UNIQUE, CHECK, DEFAULT, CREATE VIEW 등 테이블 설계와 뷰 핵심 예약어를 빠르게 복습하고 순위표에 도전합니다.',
+        title: '1. 테이블 생성과 제약 조건 핵심 문법 스피드 퀴즈',
+        desc: 'CREATE DATABASE, CREATE TABLE, PRIMARY KEY, FOREIGN KEY, AUTO_INCREMENT 등 테이블 구축 핵심 예약어를 빠르게 복습하고 순위표에 도전합니다.',
         href: './ch05-1-quiz/',
         cta: '퀴즈 시작',
         active: true
@@ -722,9 +722,21 @@
         quizId: null,
         typeLabel: 'SQL 실습',
         badgeType: 'type-sql',
-        title: '2. 테이블 생성과 제약 조건 · 뷰(VIEW) SQL 실습',
-        desc: 'CREATE TABLE과 PK · FK · UNIQUE · CHECK · DEFAULT 제약 조건 설정, ON UPDATE/DELETE CASCADE, 가상 테이블 VIEW 생성·활용을 단계별로 실습합니다.',
-        href: './ch05-1-table-view/',
+        title: '2. 테이블 생성과 기본 키 설정 SQL 실습 (초급 필수)',
+        desc: '데이터베이스 생성과 기본 테이블 정의, NOT NULL · NULL · PRIMARY KEY · AUTO_INCREMENT 기초 설정을 단계별로 실습합니다.',
+        href: './ch05-1-basic/',
+        cta: '실습 시작',
+        active: true
+      },
+      {
+        group: 'CH 05',
+        chapter: 'CH 05-1',
+        quizId: null,
+        typeLabel: 'SQL 실습',
+        badgeType: 'type-sql',
+        title: '3. 외래 키 연결과 데이터 입력 SQL 실습 (심화)',
+        desc: '기준(member) · 참조(buy) 테이블 전체 구축, FOREIGN KEY ~ REFERENCES 연결, 참조 무결성 순서에 맞춘 INSERT 및 오류 수정을 6단계로 완성합니다.',
+        href: './ch05-1-advanced/',
         cta: '실습 시작',
         active: true
       },

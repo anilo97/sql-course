@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>데이터 무결성 수호자: 제약조건 판별 게임</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../supabase-config.js"></script>
+  <script src="../assets/js/supabase-service.js"></script>
+  <style>
+    :root {
+      --bg-page: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --bg-code: #0F172A;
+      --text-main: #0F172A;
+      --text-sub: #334155;
+      --text-muted: #64748B;
+      --border-light: #CBD5E1;
+      --border-dark: #1E293B;
+      --primary: #1D4ED8;
+      --primary-hover: #1E40AF;
+      --success: #15803D;
+      --success-bg: #F0FDF4;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --amber: #B45309;
+      --amber-bg: #FFFBEB;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16.5px;
+      line-height: 1.6;
+      color: var(--text-main);
+      background-color: var(--bg-page);
+    }
+
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: #FFFFFF;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .nav-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .nav-left { display: flex; align-items: center; gap: 14px; }
+    .back-link { color: var(--primary); text-decoration: none; font-weight: 700; font-size: 14.5px; }
+    .back-link:hover { text-decoration: underline; }
+    .chapter-badge {
+      background-color: #DBEAFE;
+      color: var(--primary);
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+    }
+
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .hud-hearts { color: #DC2626; letter-spacing: 2px; font-size: 18px; }
+    .hud-score { color: var(--primary); }
+    .hud-combo { color: var(--amber); }
+    .hud-timer {
+      background-color: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: var(--primary);
+      padding: 2px 10px;
+    }
+
+    .page-container { max-width: 1040px; margin: 0 auto; padding: 28px 24px 80px; }
+    .doc-header { margin-bottom: 20px; }
+    .doc-title { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+    .help-callout {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--primary);
+      padding: 12px 16px;
+      font-size: 15px;
+      color: var(--text-sub);
+    }
+
+    .ref-panel {
+      border: 1px solid var(--border-light);
+      background-color: var(--bg-subtle);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+    }
+    .ref-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .ref-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-light); font-size: 14px; }
+    .ref-body table { width: 100%; border-collapse: collapse; margin-top: 6px; background: #FFFFFF; }
+    .ref-body th, .ref-body td { border: 1px solid var(--border-light); padding: 6px 10px; text-align: left; }
+    .ref-body th { background: #F1F5F9; font-weight: 700; }
+
+    .start-panel {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+    }
+    .start-panel label { font-weight: 700; font-size: 15.5px; }
+    .start-panel input[type="text"] {
+      font-family: inherit;
+      font-size: 16px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-light);
+      width: 210px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 9px 18px;
+      border: 1px solid var(--border-dark);
+      background-color: #FFFFFF;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background-color: #F1F5F9; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background-color: var(--primary); border-color: var(--primary); color: #FFFFFF; }
+    .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+    .btn-success { background-color: var(--success); border-color: var(--success); color: #FFFFFF; }
+
+    .game-arena { display: none; border: 2px solid var(--border-dark); background-color: #FFFFFF; margin-bottom: 32px; }
+    .game-arena.active { display: block; }
+    .stage-header {
+      background-color: var(--bg-code);
+      color: #FFFFFF;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .stage-badge { font-family: 'Consolas', monospace; font-size: 14px; font-weight: 700; background-color: #2563EB; padding: 3px 10px; }
+
+    .stage-mission-box { padding: 18px 20px; background-color: var(--amber-bg); border-bottom: 1px solid #FDE68A; }
+    .mission-label { font-size: 13px; font-weight: 700; color: var(--amber); margin-bottom: 4px; }
+    .mission-text { font-size: 17px; font-weight: 700; color: var(--text-main); }
+    .context-sql {
+      margin-top: 12px;
+      background-color: var(--bg-code);
+      color: #E2E8F0;
+      padding: 12px 15px;
+      font-family: 'Consolas', monospace;
+      font-size: 14px;
+      border-left: 4px solid #F59E0B;
+      white-space: pre-wrap;
+    }
+
+    .workspace { padding: 20px; }
+    .zone-title { font-size: 14.5px; font-weight: 700; color: var(--text-sub); margin-bottom: 10px; }
+    .choice-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px; }
+    .choice-card {
+      text-align: left;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-dark);
+      border-left: 5px solid var(--primary);
+      padding: 13px 16px;
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .choice-card:hover:not(:disabled) { background-color: #EFF6FF; }
+    .choice-card:disabled { cursor: not-allowed; opacity: 0.7; }
+    .choice-card.chosen-ok { background-color: var(--success-bg); border-color: var(--success); border-left-color: var(--success); color: var(--success); opacity: 1; }
+    .choice-card.chosen-err { background-color: var(--danger-bg); border-color: var(--danger); border-left-color: var(--danger); color: var(--danger); opacity: 1; }
+
+    .console-box { display: none; margin-top: 18px; border-top: 2px solid var(--border-dark); padding-top: 16px; }
+    .console-box.show { display: block; }
+    .console-msg { padding: 12px 16px; font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+    .console-msg.ok { background-color: var(--success-bg); border: 1px solid #86EFAC; color: var(--success); }
+    .console-msg.err { background-color: var(--danger-bg); border: 1px solid #FCA5A5; color: var(--danger); }
+
+    .gameover-panel { display: none; border: 2px solid var(--border-dark); background-color: var(--bg-subtle); padding: 24px; margin-bottom: 32px; }
+    .gameover-panel.show { display: block; }
+    .gameover-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+    .gameover-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .leaderboard-section { border-top: 2px solid var(--border-dark); padding-top: 24px; }
+    .lb-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .lb-title { font-size: 19px; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+    th, td { border: 1px solid var(--border-light); padding: 8px 12px; text-align: left; }
+    th { background-color: var(--bg-subtle); font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CONSTRAINTS GAME</span>
+      </div>
+      <div class="hud-bar">
+        <span class="hud-hearts" id="hudHearts">♥♥♥</span>
+        <span class="hud-score" id="hudScore">0 PTS</span>
+        <span class="hud-combo" id="hudCombo">0 COMBO</span>
+        <span class="hud-timer" id="hudTimer">00:00</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <header class="doc-header">
+      <h1 class="doc-title">데이터 무결성 수호자: 제약조건 판별 게임</h1>
+      <div class="help-callout">
+        업무 시나리오와 SQL 코드를 보고 <strong>데이터 결함을 막아내는 가장 적절한 제약조건</strong>과 <strong>작동 원리</strong>를 선택하세요. (총 10스테이지)
+      </div>
+    </header>
+
+    <section class="ref-panel">
+      <div class="ref-header" onclick="toggleRef()">
+        <span>[참고 공식 / 기준 데이터] 6대 핵심 제약조건 요약표 펼쳐보기 / 접기</span>
+        <span id="refToggleText">펼치기 ▼</span>
+      </div>
+      <div class="ref-body" id="refBody" style="display: none;">
+        <table>
+          <thead>
+            <tr><th>명칭</th><th>영문 키워드</th><th>핵심 역할 및 주의사항</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>기본 키</td><td><code>PRIMARY KEY</code></td><td>행의 고유 식별자 (중복 불가 + NULL 불가, 테이블당 1개만)</td></tr>
+            <tr><td>외래 키</td><td><code>FOREIGN KEY</code></td><td>부모 테이블의 PK/UNIQUE를 참조 (데이터 형식 일치 필수)</td></tr>
+            <tr><td>고유 키</td><td><code>UNIQUE</code></td><td>중복 불가, 단 <strong>NULL 값은 여러 번 허용</strong> (이메일 등)</td></tr>
+            <tr><td>체크</td><td><code>CHECK</code></td><td>조건식(범위·목록) 검증 (예: <code>height &gt;= 100</code>, <code>IN (...)</code>)</td></tr>
+            <tr><td>기본값</td><td><code>DEFAULT</code></td><td>입력 생략 시 자동 채움 (<code>ALTER COLUMN ... SET DEFAULT</code>)</td></tr>
+            <tr><td>널 허용</td><td><code>NULL</code> / <code>NOT NULL</code></td><td>빈 값 허용 여부 또는 필수 입력 강제</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="start-panel" id="startPanel">
+      <label for="playerName">플레이어 이름</label>
+      <input type="text" id="playerName" placeholder="예: 홍길동" />
+      <button type="button" class="btn btn-primary" onclick="startGame()">챌린지 시작 (10스테이지)</button>
+    </div>
+
+    <section class="game-arena" id="gameArena">
+      <div class="stage-header">
+        <span class="stage-badge" id="stageBadge">STAGE 1 / 10</span>
+        <span id="stageCategory" style="font-size: 14px; color: #CBD5E1;">제약조건 판별</span>
+      </div>
+
+      <div class="stage-mission-box">
+        <div class="mission-label">[데이터 무결성 시나리오]</div>
+        <div class="mission-text" id="missionText"></div>
+        <pre class="context-sql" id="contextSql"></pre>
+      </div>
+
+      <div class="workspace">
+        <div class="zone-title">가장 정확한 제약조건 또는 작동 결과를 선택하세요 (오답 시 라이프 -1)</div>
+        <div class="choice-grid" id="choiceGrid"></div>
+        <div class="console-box" id="consoleBox">
+          <div class="console-msg" id="consoleMsg"></div>
+          <div style="text-align: right;">
+            <button type="button" class="btn btn-success" id="nextStageBtn" style="display:none;" onclick="nextStage()">다음 스테이지로 &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="gameover-panel" id="gameoverPanel">
+      <div class="gameover-title" id="gameoverTitle"></div>
+      <p id="gameoverDesc" style="margin-bottom: 12px; font-size: 16px;"></p>
+      <p id="dbSaveStatus" style="font-size: 14.5px; color: var(--text-sub); margin-bottom: 16px;"></p>
+      <div class="gameover-actions">
+        <button type="button" class="btn btn-primary" onclick="startGame()">다시 도전하기</button>
+        <button type="button" class="btn" onclick="location.reload()">처음 화면으로</button>
+      </div>
+    </section>
+
+    <section class="leaderboard-section">
+      <div class="lb-header">
+        <h2 class="lb-title">실시간 명예의 전당 (TOP 15)</h2>
+        <button type="button" class="btn" style="font-size: 13.5px; padding: 6px 12px;" onclick="loadLeaderboard()">새로고침</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 70px;">순위</th>
+            <th>이름</th>
+            <th style="width: 130px;">최종 점수</th>
+            <th style="width: 120px;">클리어</th>
+            <th style="width: 120px;">소요 시간</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody">
+          <tr><td colspan="5">순위 데이터를 불러오는 중...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const CHAPTER_ID = 'ch05-2-constraints';
+
+    const stages = [
+      {
+        category: "PRIMARY KEY vs UNIQUE",
+        mission: "회원 이메일(email)은 중복되면 안 되지만, 아직 이메일을 입력하지 않은 회원은 빈 값(NULL)으로 둘 수 있습니다. 가장 적합한 제약조건은?",
+        code: "email CHAR(30) NULL [ ??? ]",
+        options: [
+          { id: "a", text: "UNIQUE", ok: true, msg: "정답입니다! UNIQUE는 중복을 막아주면서 NULL 값은 여러 행에 허용합니다." },
+          { id: "b", text: "PRIMARY KEY", ok: false, msg: "기본 키(PRIMARY KEY)는 NULL을 허용하지 않으며, 테이블당 1개만 설정할 수 있습니다." },
+          { id: "c", text: "CHECK", ok: false, msg: "중복 여부를 검사하는 제약조건은 UNIQUE입니다." }
+        ]
+      },
+      {
+        category: "PRIMARY KEY 규칙",
+        mission: "하나의 테이블에 설정할 수 있는 기본 키(PRIMARY KEY)의 개수로 옳은 설명은?",
+        code: "-- member 테이블 설계 중",
+        options: [
+          { id: "a", text: "테이블당 오직 1개만 설정할 수 있다. (여러 열을 묶어 복합 기본 키 1개로 설정은 가능)", ok: true, msg: "정확합니다! 고유 식별자인 기본 키는 테이블당 1개만 존재합니다." },
+          { id: "b", text: "중요한 열마다 제한 없이 여러 개를 각각 기본 키로 지정할 수 있다.", ok: false, msg: "중복 방지가 필요한 다른 열들은 UNIQUE(고유 키)로 설정해야 합니다." },
+          { id: "c", text: "NULL 값을 허용하기 위해 최소 2개 이상 지정해야 한다.", ok: false, msg: "기본 키는 어떤 경우에도 NULL을 허용하지 않습니다." }
+        ]
+      },
+      {
+        category: "CHECK 범위 검증",
+        mission: "재활 환자의 통증 점수(pain_score)가 1~10 사이의 값만 입력되도록 DB 차원에서 강제하려면 어떤 제약조건을 써야 할까요?",
+        code: "pain_score TINYINT UNSIGNED NOT NULL [ ??? ]",
+        options: [
+          { id: "a", text: "CHECK (pain_score BETWEEN 1 AND 10)", ok: true, msg: "완벽합니다! CHECK 제약조건은 조건식을 만족하지 않는 범위 밖의 입력을 원천 차단합니다." },
+          { id: "b", text: "DEFAULT (pain_score BETWEEN 1 AND 10)", ok: false, msg: "DEFAULT는 입력을 생략했을 때 자동으로 채워 넣는 기본값 지정입니다." },
+          { id: "c", text: "UNIQUE (pain_score BETWEEN 1 AND 10)", ok: false, msg: "UNIQUE는 중복 값 방지용이며 범위 조건식을 받지 않습니다." }
+        ]
+      },
+      {
+        category: "ON UPDATE / DELETE CASCADE",
+        mission: "외래 키에 ON UPDATE CASCADE가 설정된 상태에서 기준 테이블(member)의 'MOM' 아이디를 'TWICE'로 UPDATE하면?",
+        code: "UPDATE member SET mem_id = 'TWICE' WHERE mem_id = 'MOM';",
+        options: [
+          { id: "a", text: "기준 테이블(member)과 참조 테이블(buy)의 'MOM'이 모두 'TWICE'로 자동 변경된다.", ok: true, msg: "정확합니다! CASCADE 옵션 덕분에 고아 데이터가 생기지 않고 연쇄 수정됩니다." },
+          { id: "b", text: "외래 키 제약조건 위반 오류가 발생하며 수정이 차단된다.", ok: false, msg: "CASCADE가 없을 때만 오류가 발생합니다. ON UPDATE CASCADE가 있으면 자동 연동됩니다." },
+          { id: "c", text: "참조 테이블(buy)의 'MOM' 구매 내역이 모두 삭제된다.", ok: false, msg: "연쇄 삭제는 ON DELETE CASCADE일 때만 일어납니다." }
+        ]
+      },
+      {
+        category: "외래 키 열 이름 일치 여부",
+        mission: "기준 테이블은 mem_id, 참조 테이블은 buyer_id로 열 이름이 다릅니다. 외래 키(FOREIGN KEY) 연결이 가능할까요?",
+        code: "member: mem_id CHAR(8) PRIMARY KEY\nbuy:    buyer_id CHAR(8) NOT NULL",
+        options: [
+          { id: "a", text: "가능하다. 열 이름이 달라도 데이터 형식(CHAR(8))만 동일하면 정상 연결된다.", ok: true, msg: "정답입니다! 외래 키는 열 이름이 아니라 REFERENCES 관계와 동일한 데이터 형식으로 연결됩니다." },
+          { id: "b", text: "불가능하다. 두 열의 이름이 글자 하나까지 똑같아야만 한다.", ok: false, msg: "열 이름은 달라도 전혀 문제없으며, 실무에서도 buyer_id 등으로 구분해 많이 씁니다." },
+          { id: "c", text: "이름이 다르면 데이터 형식도 다르게 설정해야 한다.", ok: false, msg: "데이터 형식과 크기가 다르면 오히려 에러가 발생합니다." }
+        ]
+      },
+      {
+        category: "DEFAULT 값 입력 방식",
+        mission: "height의 기본값이 160으로 설정된 테이블에 기본값(160)을 자동으로 들어가게 하는 올바른 INSERT 문은?",
+        code: "CREATE TABLE member (mem_id CHAR(8) PRIMARY KEY, mem_name VARCHAR(10), height TINYINT UNSIGNED DEFAULT 160);",
+        options: [
+          { id: "a", text: "INSERT INTO member VALUES ('ZZU', '쯔위', DEFAULT);", ok: true, msg: "정확합니다! DEFAULT 키워드를 적거나 해당 열을 아예 생략하면 기본값(160)이 입력됩니다." },
+          { id: "b", text: "INSERT INTO member VALUES ('ZZU', '쯔위', NULL);", ok: false, msg: "명시적으로 NULL을 넣으면 기본값(160)이 아니라 NULL 값이 그대로 저장됩니다." },
+          { id: "c", text: "INSERT INTO member VALUES ('ZZU', '쯔위', 'DEFAULT');", ok: false, msg: "작은따옴표로 감싸면 문자열 'DEFAULT'가 되어 정수형 오류가 발생합니다." }
+        ]
+      },
+      {
+        category: "ALTER COLUMN vs MODIFY",
+        mission: "기존 phone1 열의 데이터 형식(CHAR(3))이나 NULL 여부는 그대로 둔 채 기본값(DEFAULT '02')만 가장 안전하게 바꾸는 문법은?",
+        code: "-- phone1 열에 DEFAULT '02' 단독 추가",
+        options: [
+          { id: "a", text: "ALTER TABLE member ALTER COLUMN phone1 SET DEFAULT '02';", ok: true, msg: "정답입니다! ALTER COLUMN ~ SET DEFAULT는 다른 속성을 건드리지 않고 기본값만 단독 변경합니다." },
+          { id: "b", text: "ALTER TABLE member MODIFY phone1 DEFAULT '02';", ok: false, msg: "MODIFY를 쓸 때는 데이터 형식(CHAR(3))과 NULL 여부까지 전체 정의를 다시 적어야 합니다." },
+          { id: "c", text: "UPDATE member SET DEFAULT phone1 = '02';", ok: false, msg: "테이블 구조(기본값) 변경은 UPDATE가 아니라 ALTER TABLE을 사용합니다." }
+        ]
+      },
+      {
+        category: "제약조건 이름 지정 (CONSTRAINT)",
+        mission: "MySQL(InnoDB)에서 기본 키에 CONSTRAINT PK_member_mem_id 이름을 붙이고 SHOW INDEX FROM member;를 실행하면 Key_name은?",
+        code: "CONSTRAINT PK_member_mem_id PRIMARY KEY (mem_id)",
+        options: [
+          { id: "a", text: "항상 PRIMARY로 표시된다. (단, FK/UK/CHECK는 지정한 이름이 그대로 저장됨)", ok: true, msg: "정확한 디테일 파악입니다! InnoDB에서 PK의 이름은 항상 PRIMARY로 고정 표시됩니다." },
+          { id: "b", text: "PK_member_mem_id로 표시된다.", ok: false, msg: "외래 키나 체크와 달리 MySQL에서 기본 키의 내부 Key_name은 항상 PRIMARY입니다." },
+          { id: "c", text: "문법 오류가 발생하며 테이블이 생성되지 않는다.", ok: false, msg: "정상적으로 생성되며 문법 오류가 나지 않습니다." }
+        ]
+      },
+      {
+        category: "CHECK IN() 목록 검증",
+        mission: "phone1 열에 서울(02), 경기(031), 인천(032) 국번만 허용하도록 제한하고 싶습니다. 올바른 조건식은?",
+        code: "ALTER TABLE member ADD CONSTRAINT CK_member_phone ...",
+        options: [
+          { id: "a", text: "CHECK (phone1 IN ('02', '031', '032'))", ok: true, msg: "완벽합니다! IN() 연산자와 CHECK를 결합하면 허용 목록 외의 코드(예: '010')를 차단합니다." },
+          { id: "b", text: "CHECK (phone1 = '02', '031', '032')", ok: false, msg: "= 연산자 뒤에 쉼표로 여러 값을 나열할 수 없으며, IN (...)을 써야 합니다." },
+          { id: "c", text: "UNIQUE (phone1 IN ('02', '031', '032'))", ok: false, msg: "허용 목록 검증은 UNIQUE가 아니라 CHECK 제약조건입니다." }
+        ]
+      },
+      {
+        category: "ON DELETE CASCADE 실무 주의점",
+        mission: "병원 시스템의 환자(patient) 테이블과 진료 기록(medical_log) 테이블 연결 시 ON DELETE CASCADE 사용을 신중히 해야 하는 이유는?",
+        code: "FOREIGN KEY (patient_id) REFERENCES patient(patient_id) ON DELETE CASCADE",
+        options: [
+          { id: "a", text: "환자 행 1건을 실수로 삭제하면 연결된 과거의 모든 진료 기록까지 한꺼번에 영구 삭제되기 때문이다.", ok: true, msg: "최종 클리어! 실무에서는 이력 데이터 유실을 막기 위해 ON DELETE CASCADE 사용에 매우 신중해야 합니다." },
+          { id: "b", text: "ON DELETE CASCADE를 쓰면 SELECT 조회 속도가 10배 느려지기 때문이다.", ok: false, msg: "조회 속도와는 무관하며, 데이터 연쇄 유실 위험이 핵심 주의점입니다." },
+          { id: "c", text: "진료 기록을 먼저 INSERT할 수 없게 막기 때문이다.", ok: false, msg: "그것은 일반 외래 키의 기본 동작입니다." }
+        ]
+      }
+    ];
+
+    let playerName = "", currentIdx = 0, hearts = 3, score = 0, combo = 0, cleared = 0, solved = false, timerInterval = null, elapsedSec = 0;
+
+    function toggleRef() {
+      const body = document.getElementById('refBody');
+      const txt = document.getElementById('refToggleText');
+      if (body.style.display === 'none') { body.style.display = 'block'; txt.textContent = '접기 ▲'; }
+      else { body.style.display = 'none'; txt.textContent = '펼치기 ▼'; }
+    }
+
+    function updateHud() {
+      document.getElementById('hudHearts').textContent = '♥'.repeat(hearts) + '♡'.repeat(3 - hearts);
+      document.getElementById('hudScore').textContent = `${score} PTS`;
+      document.getElementById('hudCombo').textContent = `${combo} COMBO`;
+    }
+
+    function startGame() {
+      const input = document.getElementById('playerName').value.trim();
+      if (!input) { alert('플레이어 이름을 입력해 주세요.'); document.getElementById('playerName').focus(); return; }
+      playerName = input; currentIdx = 0; hearts = 3; score = 0; combo = 0; cleared = 0; elapsedSec = 0;
+      updateHud();
+      document.getElementById('startPanel').style.display = 'none';
+      document.getElementById('gameoverPanel').classList.remove('show');
+      document.getElementById('gameArena').classList.add('active');
+      clearInterval(timerInterval);
+      const startTime = Date.now();
+      timerInterval = setInterval(() => {
+        elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById('hudTimer').textContent = `${String(Math.floor(elapsedSec/60)).padStart(2,'0')}:${String(elapsedSec%60).padStart(2,'0')}`;
+      }, 250);
+      loadStage(0);
+    }
+
+    function loadStage(idx) {
+      currentIdx = idx; solved = false;
+      const st = stages[idx];
+      document.getElementById('stageBadge').textContent = `STAGE ${idx + 1} / ${stages.length}`;
+      document.getElementById('stageCategory').textContent = st.category;
+      document.getElementById('missionText').textContent = st.mission;
+      document.getElementById('contextSql').textContent = st.code;
+      const shuffled = [...st.options].sort(() => Math.random() - 0.5);
+      document.getElementById('choiceGrid').innerHTML = shuffled.map((o, i) => `
+        <button type="button" class="choice-card" id="opt_${o.id}" onclick="selectOption('${o.id}')">[${i + 1}] ${o.text}</button>
+      `).join('');
+      document.getElementById('consoleBox').classList.remove('show');
+      document.getElementById('nextStageBtn').style.display = 'none';
+    }
+
+    function selectOption(optId) {
+      if (solved) return;
+      const st = stages[currentIdx];
+      const chosen = st.options.find(o => o.id === optId);
+      const btn = document.getElementById(`opt_${optId}`);
+      const cBox = document.getElementById('consoleBox');
+      const cMsg = document.getElementById('consoleMsg');
+      cBox.classList.add('show');
+      if (chosen.ok) {
+        solved = true; cleared++; combo++;
+        const pts = 100 + (combo - 1) * 30; score += pts; updateHud();
+        btn.classList.add('chosen-ok');
+        document.querySelectorAll('.choice-card').forEach(b => b.disabled = true);
+        cMsg.className = 'console-msg ok';
+        cMsg.textContent = `통과! (+${pts} PTS) — ${chosen.msg}`;
+        const nextBtn = document.getElementById('nextStageBtn');
+        nextBtn.style.display = 'inline-block';
+        nextBtn.textContent = currentIdx === stages.length - 1 ? '최종 결과 확인하기' : '다음 스테이지로 →';
+      } else {
+        hearts--; combo = 0; updateHud();
+        btn.classList.add('chosen-err'); btn.disabled = true;
+        cMsg.className = 'console-msg err';
+        cMsg.textContent = `오답! (라이프 -1) — ${chosen.msg}`;
+        if (hearts <= 0) { document.querySelectorAll('.choice-card').forEach(b => b.disabled = true); finishGame(false); }
+      }
+    }
+
+    function nextStage() { if (currentIdx + 1 < stages.length) loadStage(currentIdx + 1); else finishGame(true); }
+
+    async function finishGame(isClear) {
+      clearInterval(timerInterval);
+      document.getElementById('gameArena').classList.remove('active');
+      document.getElementById('gameoverPanel').classList.add('show');
+      const bonus = isClear ? hearts * 50 + Math.max(0, 300 - elapsedSec) : 0;
+      score += bonus; updateHud();
+      document.getElementById('gameoverTitle').textContent = isClear ? `축하합니다! ${playerName}님, 제약조건 마스터!` : `게임 오버! ${playerName}님, 라이프가 소진되었습니다.`;
+      document.getElementById('gameoverDesc').textContent = `클리어: ${cleared} / ${stages.length} | 최종 점수: ${score} PTS (보너스 +${bonus}) | 소요 시간: ${elapsedSec}초`;
+      if (window.SqlCourseDB && typeof window.SqlCourseDB.submitScore === 'function') {
+        try {
+          await window.SqlCourseDB.submitScore({ chapterId: CHAPTER_ID, nickname: playerName, score, totalQuestions: cleared, elapsedSec });
+          document.getElementById('dbSaveStatus').textContent = '명예의 전당에 기록이 저장되었습니다.';
+          loadLeaderboard();
+        } catch (e) { document.getElementById('dbSaveStatus').textContent = '저장 오류: ' + e.message; }
+      } else { document.getElementById('dbSaveStatus').textContent = '로컬 플레이가 완료되었습니다.'; }
+    }
+
+    async function loadLeaderboard() {
+      const tbody = document.getElementById('leaderboardBody');
+      if (!window.SqlCourseDB || typeof window.SqlCourseDB.fetchLeaderboard !== 'function') {
+        tbody.innerHTML = '<tr><td colspan="5">순위표 연동 스크립트가 연결되지 않았습니다.</td></tr>'; return;
+      }
+      try {
+        const data = await window.SqlCourseDB.fetchLeaderboard({ chapterId: CHAPTER_ID, limit: 15, sortBy: 'score' });
+        if (!data || data.length === 0) { tbody.innerHTML = '<tr><td colspan="5">아직 등록된 기록이 없습니다.</td></tr>'; return; }
+        tbody.innerHTML = data.map((row, idx) => {
+          const sec = Math.floor(Number(row.elapsed_sec || 0));
+          return `<tr><td><strong>${idx + 1}위</strong></td><td>${String(row.nickname || '').replace(/</g, '&lt;')}</td><td><strong>${row.score} PTS</strong></td><td>${row.total_questions} / 10</td><td>${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}</td></tr>`;
+        }).join('');
+      } catch (e) { tbody.innerHTML = `<tr><td colspan="5" style="color:#B91C1C;">조회 오류: ${e.message}</td></tr>`; }
+    }
+    loadLeaderboard();
+  </script>
+</body>
+</html>

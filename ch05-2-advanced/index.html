@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CASCADE 연동과 헬스케어 무결성 SQL 실습 (심화)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <style>
+    :root {
+      --bg-page: #FFFFFF; --bg-subtle: #F8FAFC; --bg-code: #0F172A;
+      --text-main: #0F172A; --text-sub: #334155; --text-muted: #64748B;
+      --border-light: #CBD5E1; --border-dark: #1E293B;
+      --primary: #1D4ED8; --primary-hover: #1E40AF;
+      --success: #15803D; --success-bg: #F0FDF4;
+      --danger: #B91C1C; --danger-bg: #FEF2F2;
+      --amber: #B45309; --amber-bg: #FFFBEB;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16.5px; line-height: 1.65; color: var(--text-main); background: var(--bg-page); }
+    .top-nav { position: sticky; top: 0; z-index: 100; background: #FFF; border-bottom: 1px solid var(--border-light); }
+    .nav-inner { max-width: 1080px; margin: 0 auto; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .nav-left { display: flex; align-items: center; gap: 14px; }
+    .back-link { color: var(--primary); text-decoration: none; font-weight: 700; font-size: 14.5px; }
+    .chapter-badge { background: #DBEAFE; color: var(--primary); font-family: 'Consolas', monospace; font-size: 13.5px; font-weight: 700; padding: 2px 8px; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .progress-pill { font-family: 'Consolas', monospace; font-size: 14px; font-weight: 700; background: #EFF6FF; border: 1px solid #BFDBFE; color: var(--primary); padding: 4px 12px; }
+    .btn { font-family: inherit; font-size: 14px; font-weight: 700; padding: 7px 14px; border: 1px solid var(--border-dark); background: #FFF; color: var(--text-main); cursor: pointer; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #FFF; }
+    .btn-sm { font-size: 13.5px; padding: 6px 12px; }
+    .page-container { max-width: 1080px; margin: 0 auto; padding: 32px 24px 90px; }
+    .doc-title { font-size: 24px; font-weight: 700; margin-bottom: 10px; }
+    .help-callout { background: var(--bg-subtle); border: 1px solid var(--border-light); border-left: 4px solid var(--primary); padding: 14px 18px; font-size: 15px; color: var(--text-sub); margin-bottom: 24px; }
+    .part-title { font-size: 19px; font-weight: 700; padding-bottom: 8px; border-bottom: 2px solid var(--border-dark); margin: 36px 0 18px; display: flex; align-items: center; gap: 10px; }
+    .part-badge { background: var(--border-dark); color: #FFF; font-size: 12.5px; padding: 2px 8px; font-family: 'Consolas', monospace; }
+    .mission-card { border: 1px solid var(--border-light); border-left: 4px solid var(--border-dark); background: #FFF; padding: 20px 22px; margin-bottom: 18px; }
+    .mission-card.solved { border-left-color: var(--success); background: #FAFFFC; }
+    .mission-top { display: flex; justify-content: space-between; margin-bottom: 10px; }
+    .step-label { font-family: 'Consolas', monospace; font-size: 13.5px; font-weight: 700; color: var(--primary); }
+    .mission-desc { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+    .mission-desc code { background: #E2E8F0; padding: 1px 6px; font-family: 'Consolas', monospace; font-size: 14.5px; }
+    .sql-editor { width: 100%; min-height: 112px; background: var(--bg-code); color: #F8FAFC; font-family: 'Consolas', monospace; font-size: 15px; line-height: 1.5; padding: 12px 14px; border: 1px solid var(--border-dark); resize: vertical; margin-bottom: 10px; }
+    .card-toolbar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .tool-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .feedback-box, .hint-box, .solution-box { display: none; margin-top: 10px; padding: 10px 14px; font-size: 14.5px; }
+    .feedback-box.show, .hint-box.show, .solution-box.show { display: block; }
+    .feedback-box.ok { background: var(--success-bg); border: 1px solid #86EFAC; color: var(--success); font-weight: 600; }
+    .feedback-box.err { background: var(--danger-bg); border: 1px solid #FCA5A5; color: var(--danger); font-weight: 600; }
+    .hint-box { background: var(--amber-bg); border: 1px solid #FDE68A; color: var(--amber); }
+    .solution-box { background: #F1F5F9; border: 1px solid var(--border-light); font-family: 'Consolas', monospace; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CONSTRAINTS ADVANCED</span>
+      </div>
+      <div class="nav-actions">
+        <span class="progress-pill" id="progressPill">완료: 0 / 6</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <h1 class="doc-title">CASCADE 연동과 헬스케어 무결성 SQL 실습 (총 6단계 · 심화)</h1>
+    <div class="help-callout">
+      외래 키 연쇄 수정·삭제(<code>CASCADE</code>), 열 이름이 다른 테이블 조인, 그리고 디지털 재활·헬스케어 도메인(<code>patient</code>, <code>exercise_log</code>)에 제약조건을 종합 적용해 봅니다.
+    </div>
+    <div id="practiceContainer"></div>
+  </main>
+
+  <script>
+    const missions = [
+      {
+        part: "PART 1 · 외래 키 삭제 및 CASCADE 연쇄 연동 (1~3단계)",
+        step: "STEP 01",
+        desc: "<code>buy</code> 테이블에 걸려 있는 기존 외래 키 <code>buy_ibfk_1</code>을 삭제하세요.",
+        starter: "ALTER TABLE buy\n    ;",
+        hint: "DROP FOREIGN KEY buy_ibfk_1;",
+        solution: "ALTER TABLE buy\n    DROP FOREIGN KEY buy_ibfk_1;",
+        validate: (sql) => /alter\s+table\s+buy\s+drop\s+foreign\s+key\s+buy_ibfk_1/i.test(sql)
+      },
+      {
+        part: null, step: "STEP 02",
+        desc: "<code>buy</code> 테이블의 <code>mem_id</code>에 <code>member(mem_id)</code>를 참조하는 외래 키를 추가하되, <strong>수정·삭제 연쇄 연동(<code>ON UPDATE CASCADE</code>, <code>ON DELETE CASCADE</code>)</strong>을 모두 설정하세요.",
+        starter: "ALTER TABLE buy\n    ADD CONSTRAINT FOREIGN KEY (mem_id) REFERENCES member(mem_id)\n    \n    ;",
+        hint: "ON UPDATE CASCADE ON DELETE CASCADE",
+        solution: "ALTER TABLE buy\n    ADD CONSTRAINT FOREIGN KEY (mem_id) REFERENCES member(mem_id)\n    ON UPDATE CASCADE\n    ON DELETE CASCADE;",
+        validate: (sql) => /on\s+update\s+cascade/i.test(sql) && /on\s+delete\s+cascade/i.test(sql) && /foreign\s+key\s*\(\s*mem_id\s*\)\s+references\s+member\s*\(\s*mem_id\s*\)/i.test(sql)
+      },
+      {
+        part: null, step: "STEP 03",
+        desc: "열 이름이 서로 다른 두 테이블(<code>member.mem_id</code> ↔ <code>buy.buyer_id</code>)을 <code>INNER JOIN</code> 하여 <code>mem_id</code>, <code>mem_name</code>, <code>prod_name</code>을 조회하세요.",
+        starter: "SELECT M.mem_id, M.mem_name, B.prod_name\n  FROM buy B\n       INNER JOIN member M\n       ON ;",
+        hint: "B.buyer_id = M.mem_id",
+        solution: "SELECT M.mem_id, M.mem_name, B.prod_name\n  FROM buy B\n       INNER JOIN member M\n       ON B.buyer_id = M.mem_id;",
+        validate: (sql) => /on\s+(b\.buyer_id\s*=\s*m\.mem_id|m\.mem_id\s*=\s*b\.buyer_id)/i.test(sql)
+      },
+      {
+        part: "PART 2 · 디지털 재활·헬스케어 무결성 스키마 구축 (4~6단계)",
+        step: "STEP 04",
+        desc: "환자 테이블(<code>patient</code>)에 <code>patient_id</code>(PK), <code>patient_name</code>(NOT NULL), 그리고 <strong>NULL을 허용하면서 중복을 막는 <code>email CHAR(40) NULL UNIQUE</code></strong>를 완성하세요.",
+        starter: "CREATE TABLE patient (\n    patient_id CHAR(8) NOT NULL PRIMARY KEY,\n    patient_name VARCHAR(20) NOT NULL,\n    \n);",
+        hint: "email CHAR(40) NULL UNIQUE",
+        solution: "CREATE TABLE patient (\n    patient_id CHAR(8) NOT NULL PRIMARY KEY,\n    patient_name VARCHAR(20) NOT NULL,\n    email CHAR(40) NULL UNIQUE\n);",
+        validate: (sql) => /email\s+char\s*\(\s*40\s*\)\s+null\s+unique/i.test(sql)
+      },
+      {
+        part: null, step: "STEP 05",
+        desc: "운동 기록 테이블(<code>exercise_log</code>)을 만들 때, <code>pain_score</code>가 <strong>1~10 사이</strong>만 입력되도록 <code>CHECK</code> 제약조건을 걸고, 진행 상태 <code>status</code>는 생략 시 <code>'진행중'</code>이 되도록 <code>DEFAULT</code>를 지정하세요.",
+        starter: "CREATE TABLE exercise_log (\n    log_id INT AUTO_INCREMENT PRIMARY KEY,\n    patient_id CHAR(8) NOT NULL,\n    pain_score TINYINT UNSIGNED NOT NULL ,\n    status VARCHAR(10) NOT NULL \n);",
+        hint: "CHECK (pain_score BETWEEN 1 AND 10), DEFAULT '진행중'",
+        solution: "CREATE TABLE exercise_log (\n    log_id INT AUTO_INCREMENT PRIMARY KEY,\n    patient_id CHAR(8) NOT NULL,\n    pain_score TINYINT UNSIGNED NOT NULL CHECK (pain_score BETWEEN 1 AND 10),\n    status VARCHAR(10) NOT NULL DEFAULT '진행중'\n);",
+        validate: (sql) => /check\s*\(\s*pain_score\s+between\s+1\s+and\s+10\s*\)/i.test(sql) && /default\s+'진행중'/i.test(sql)
+      },
+      {
+        part: null, step: "STEP 06",
+        desc: "<code>exercise_log</code> 테이블의 <code>patient_id</code>가 <code>patient(patient_id)</code>를 참조하도록 <code>CONSTRAINT FK_log_patient</code> 이름과 함께 외래 키를 사후 추가하세요.",
+        starter: "ALTER TABLE exercise_log\n    ;",
+        hint: "ADD CONSTRAINT FK_log_patient FOREIGN KEY (patient_id) REFERENCES patient(patient_id);",
+        solution: "ALTER TABLE exercise_log\n    ADD CONSTRAINT FK_log_patient\n    FOREIGN KEY (patient_id) REFERENCES patient(patient_id);",
+        validate: (sql) => /add\s+constraint\s+fk_log_patient\s+foreign\s+key\s*\(\s*patient_id\s*\)\s+references\s+patient\s*\(\s*patient_id\s*\)/i.test(sql)
+      }
+    ];
+
+    const solvedState = new Array(missions.length).fill(false);
+    const attemptCount = new Array(missions.length).fill(0);
+
+    function renderPractice() {
+      document.getElementById('practiceContainer').innerHTML = missions.map((m, idx) => `
+        ${m.part ? `<h2 class="part-title"><span class="part-badge">SECTION</span>${m.part}</h2>` : ''}
+        <article class="mission-card" id="card_${idx}">
+          <div class="mission-top"><span class="step-label">${m.step}</span><span id="status_${idx}" style="font-size:13px;font-weight:700;color:var(--text-muted);">미완료</span></div>
+          <div class="mission-desc">${m.desc}</div>
+          <textarea class="sql-editor" id="input_${idx}" placeholder="SQL 문을 입력하세요...">${m.starter || ''}</textarea>
+          <div class="card-toolbar">
+            <div class="tool-group">
+              <button type="button" class="btn btn-primary btn-sm" onclick="checkQuery(${idx})">쿼리 채점</button>
+              <button type="button" class="btn btn-sm" onclick="toggleBox('hint_${idx}')">힌트</button>
+              <button type="button" class="btn btn-sm" id="solBtn_${idx}" disabled onclick="toggleBox('sol_${idx}')">정답 보기 (2회 오답 후 열림)</button>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="clearInput(${idx})">지우기</button>
+          </div>
+          <div class="feedback-box" id="fb_${idx}"></div>
+          <div class="hint-box" id="hint_${idx}"><strong>[힌트]</strong> ${m.hint}</div>
+          <div class="solution-box" id="sol_${idx}"><strong>[모범 답안]</strong>\n${m.solution}</div>
+        </article>
+      `).join('');
+    }
+    function normalizeSql(raw) { return raw.replace(/--.*$/gm, '').replace(/\s+/g, ' ').trim(); }
+    function checkQuery(idx) {
+      const sql = normalizeSql(document.getElementById(`input_${idx}`).value);
+      const fb = document.getElementById(`fb_${idx}`), card = document.getElementById(`card_${idx}`), status = document.getElementById(`status_${idx}`), solBtn = document.getElementById(`solBtn_${idx}`);
+      if (!sql) { fb.className = 'feedback-box show err'; fb.textContent = '쿼리를 먼저 입력해 주세요.'; return; }
+      if (missions[idx].validate(sql)) {
+        solvedState[idx] = true; card.classList.add('solved'); status.textContent = '통과 ✔'; status.style.color = 'var(--success)';
+        fb.className = 'feedback-box show ok'; fb.textContent = '정확합니다! 심화 무결성 설계가 완벽합니다.';
+        solBtn.disabled = false; solBtn.textContent = '정답 보기';
+      } else {
+        solvedState[idx] = false; attemptCount[idx]++; card.classList.remove('solved'); status.textContent = '재확인 필요'; status.style.color = 'var(--danger)';
+        const rem = 2 - attemptCount[idx];
+        if (rem <= 0) { solBtn.disabled = false; solBtn.textContent = '정답 보기'; fb.className = 'feedback-box show err'; fb.textContent = '다시 확인해 보세요. (정답 보기가 열렸습니다.)'; }
+        else { solBtn.textContent = `정답 보기 (${rem}회 남음)`; fb.className = 'feedback-box show err'; fb.textContent = '구문과 제약조건 키워드를 다시 확인해 보세요.'; }
+      }
+      document.getElementById('progressPill').textContent = `완료: ${solvedState.filter(Boolean).length} / ${missions.length}`;
+    }
+    function toggleBox(id) { document.getElementById(id).classList.toggle('show'); }
+    function clearInput(idx) { document.getElementById(`input_${idx}`).value = ''; document.getElementById(`fb_${idx}`).classList.remove('show'); document.getElementById(`card_${idx}`).classList.remove('solved'); solvedState[idx] = false; document.getElementById('progressPill').textContent = `완료: ${solvedState.filter(Boolean).length} / ${missions.length}`; }
+    function resetAll() { if (!confirm('전체 초기화할까요?')) return; solvedState.fill(false); attemptCount.fill(0); document.getElementById('progressPill').textContent = `완료: 0 / ${missions.length}`; renderPractice(); }
+    renderPractice();
+  </script>
+</body>
+</html>

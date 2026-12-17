@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>제약조건 기초 SQL 실습 (초급 필수)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <style>
+    :root {
+      --bg-page: #FFFFFF; --bg-subtle: #F8FAFC; --bg-code: #0F172A;
+      --text-main: #0F172A; --text-sub: #334155; --text-muted: #64748B;
+      --border-light: #CBD5E1; --border-dark: #1E293B;
+      --primary: #1D4ED8; --primary-hover: #1E40AF;
+      --success: #15803D; --success-bg: #F0FDF4;
+      --danger: #B91C1C; --danger-bg: #FEF2F2;
+      --amber: #B45309; --amber-bg: #FFFBEB;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16.5px; line-height: 1.65; color: var(--text-main); background: var(--bg-page); }
+    .top-nav { position: sticky; top: 0; z-index: 100; background: #FFF; border-bottom: 1px solid var(--border-light); }
+    .nav-inner { max-width: 1080px; margin: 0 auto; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .nav-left { display: flex; align-items: center; gap: 14px; }
+    .back-link { color: var(--primary); text-decoration: none; font-weight: 700; font-size: 14.5px; }
+    .chapter-badge { background: #DBEAFE; color: var(--primary); font-family: 'Consolas', monospace; font-size: 13.5px; font-weight: 700; padding: 2px 8px; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .progress-pill { font-family: 'Consolas', monospace; font-size: 14px; font-weight: 700; background: #EFF6FF; border: 1px solid #BFDBFE; color: var(--primary); padding: 4px 12px; }
+    .btn { font-family: inherit; font-size: 14px; font-weight: 700; padding: 7px 14px; border: 1px solid var(--border-dark); background: #FFF; color: var(--text-main); cursor: pointer; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #FFF; }
+    .btn-sm { font-size: 13.5px; padding: 6px 12px; }
+    .page-container { max-width: 1080px; margin: 0 auto; padding: 32px 24px 90px; }
+    .doc-title { font-size: 24px; font-weight: 700; margin-bottom: 10px; }
+    .help-callout { background: var(--bg-subtle); border: 1px solid var(--border-light); border-left: 4px solid var(--primary); padding: 14px 18px; font-size: 15px; color: var(--text-sub); margin-bottom: 24px; }
+    .part-title { font-size: 19px; font-weight: 700; padding-bottom: 8px; border-bottom: 2px solid var(--border-dark); margin: 36px 0 18px; display: flex; align-items: center; gap: 10px; }
+    .part-badge { background: var(--border-dark); color: #FFF; font-size: 12.5px; padding: 2px 8px; font-family: 'Consolas', monospace; }
+    .mission-card { border: 1px solid var(--border-light); border-left: 4px solid var(--border-dark); background: #FFF; padding: 20px 22px; margin-bottom: 18px; }
+    .mission-card.solved { border-left-color: var(--success); background: #FAFFFC; }
+    .mission-card.debug-card { border-left-color: var(--danger); }
+    .mission-top { display: flex; justify-content: space-between; margin-bottom: 10px; }
+    .step-label { font-family: 'Consolas', monospace; font-size: 13.5px; font-weight: 700; color: var(--primary); }
+    .debug-card .step-label { color: var(--danger); }
+    .mission-desc { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+    .mission-desc code { background: #E2E8F0; padding: 1px 6px; font-family: 'Consolas', monospace; font-size: 14.5px; }
+    .buggy-box { background: var(--danger-bg); border: 1px solid #FCA5A5; padding: 10px 14px; font-family: 'Consolas', monospace; font-size: 14.5px; color: var(--danger); margin-bottom: 12px; white-space: pre-wrap; }
+    .sql-editor { width: 100%; min-height: 108px; background: var(--bg-code); color: #F8FAFC; font-family: 'Consolas', monospace; font-size: 15px; line-height: 1.5; padding: 12px 14px; border: 1px solid var(--border-dark); resize: vertical; margin-bottom: 10px; }
+    .card-toolbar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .tool-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .feedback-box, .hint-box, .solution-box { display: none; margin-top: 10px; padding: 10px 14px; font-size: 14.5px; }
+    .feedback-box.show, .hint-box.show, .solution-box.show { display: block; }
+    .feedback-box.ok { background: var(--success-bg); border: 1px solid #86EFAC; color: var(--success); font-weight: 600; }
+    .feedback-box.err { background: var(--danger-bg); border: 1px solid #FCA5A5; color: var(--danger); font-weight: 600; }
+    .hint-box { background: var(--amber-bg); border: 1px solid #FDE68A; color: var(--amber); }
+    .solution-box { background: #F1F5F9; border: 1px solid var(--border-light); font-family: 'Consolas', monospace; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CONSTRAINTS BASIC</span>
+      </div>
+      <div class="nav-actions">
+        <span class="progress-pill" id="progressPill">완료: 0 / 12</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <h1 class="doc-title">제약조건 기초 SQL 실습 (총 12단계 · 초급 필수)</h1>
+    <div class="help-callout">
+      <code>PRIMARY KEY</code> 설정 3가지 방법부터 <code>FOREIGN KEY</code>, <code>UNIQUE</code>, <code>CHECK</code>, <code>DEFAULT</code>, 그리고 자주 발생하는 오류 디버깅까지 단계별로 훈련합니다. (<strong>2회 오답 후</strong> 정답 보기가 열립니다.)
+    </div>
+    <div id="practiceContainer"></div>
+  </main>
+
+  <script>
+    const missions = [
+      {
+        part: "PART 1 · 기본 키(PRIMARY KEY) 설정 3가지 방법 (1~4단계)",
+        step: "STEP 01", isDebug: false,
+        desc: "<code>member</code> 테이블 생성 시 <strong>인라인 방식</strong>으로 <code>mem_id</code> 열 끝에 <code>PRIMARY KEY</code>를 지정하세요.",
+        starter: "CREATE TABLE member (\n    mem_id CHAR(8) NOT NULL ,\n    mem_name VARCHAR(10) NOT NULL\n);",
+        hint: "mem_id CHAR(8) NOT NULL PRIMARY KEY",
+        solution: "CREATE TABLE member (\n    mem_id CHAR(8) NOT NULL PRIMARY KEY,\n    mem_name VARCHAR(10) NOT NULL\n);",
+        validate: (sql) => /mem_id\s+char\s*\(\s*8\s*\)\s+not\s+null\s+primary\s+key/i.test(sql)
+      },
+      {
+        part: null, step: "STEP 02", isDebug: false,
+        desc: "모든 열 정의 후 <strong>마지막 줄(하단 분리 방식)</strong>에서 <code>mem_id</code>를 기본 키로 지정하세요.",
+        starter: "CREATE TABLE member (\n    mem_id CHAR(8) NOT NULL,\n    mem_name VARCHAR(10) NOT NULL,\n    \n);",
+        hint: "PRIMARY KEY (mem_id)",
+        solution: "CREATE TABLE member (\n    mem_id CHAR(8) NOT NULL,\n    mem_name VARCHAR(10) NOT NULL,\n    PRIMARY KEY (mem_id)\n);",
+        validate: (sql) => /primary\s+key\s*\(\s*mem_id\s*\)\s*\)/i.test(sql)
+      },
+      {
+        part: null, step: "STEP 03", isDebug: false,
+        desc: "이미 만들어진 <code>member</code> 테이블에 <code>ALTER TABLE</code> 문으로 <code>mem_id</code> 기본 키를 사후 추가하세요.",
+        starter: "ALTER TABLE member\n    ;",
+        hint: "ADD CONSTRAINT PRIMARY KEY (mem_id);",
+        solution: "ALTER TABLE member\n    ADD CONSTRAINT PRIMARY KEY (mem_id);",
+        validate: (sql) => /alter\s+table\s+member\s+add\s+constraint\s+primary\s+key\s*\(\s*mem_id\s*\)/i.test(sql)
+      },
+      {
+        part: null, step: "STEP 04", isDebug: false,
+        desc: "<code>member</code> 테이블의 구조와 <code>PK</code> 설정 여부(<code>PRI</code>)를 확인하는 명령어를 작성하세요.",
+        starter: "",
+        hint: "DESCRIBE member; 또는 DESC member;",
+        solution: "DESCRIBE member;",
+        validate: (sql) => /(describe|desc)\s+member\s*;?$/i.test(sql)
+      },
+      {
+        part: "PART 2 · 외래 키(FOREIGN KEY)와 UNIQUE · CHECK · DEFAULT (5~10단계)",
+        step: "STEP 05", isDebug: false,
+        desc: "<code>buy</code> 테이블 생성 시 <code>mem_id</code>가 <code>member(mem_id)</code>를 참조하는 외래 키(<code>FOREIGN KEY</code>)를 하단에 선언하세요.",
+        starter: "CREATE TABLE buy (\n    num INT AUTO_INCREMENT NOT NULL PRIMARY KEY,\n    mem_id CHAR(8) NOT NULL,\n    prod_name CHAR(6) NOT NULL,\n    \n);",
+        hint: "FOREIGN KEY (mem_id) REFERENCES member(mem_id)",
+        solution: "CREATE TABLE buy (\n    num INT AUTO_INCREMENT NOT NULL PRIMARY KEY,\n    mem_id CHAR(8) NOT NULL,\n    prod_name CHAR(6) NOT NULL,\n    FOREIGN KEY (mem_id) REFERENCES member(mem_id)\n);",
+        validate: (sql) => /foreign\s+key\s*\(\s*mem_id\s*\)\s+references\s+member\s*\(\s*mem_id\s*\)/i.test(sql)
+      },
+      {
+        part: null, step: "STEP 06", isDebug: false,
+        desc: "이미 만들어진 <code>buy</code> 테이블에 <code>ALTER TABLE</code> 문으로 외래 키를 사후 추가하세요.",
+        starter: "ALTER TABLE buy\n    ;",
+        hint: "ADD CONSTRAINT FOREIGN KEY (mem_id) REFERENCES member(mem_id);",
+        solution: "ALTER TABLE buy\n    ADD CONSTRAINT FOREIGN KEY (mem_id) REFERENCES member(mem_id);",
+        validate: (sql) => /alter\s+table\s+buy\s+add\s+constraint(\s+\w+)?\s+foreign\s+key\s*\(\s*mem_id\s*\)\s+references\s+member\s*\(\s*mem_id\s*\)/i.test(sql)
+      },
+      {
+        part: null, step: "STEP 07", isDebug: false,
+        desc: "<code>member</code> 테이블에 <code>email</code> 열(<code>CHAR(30) NULL</code>)을 추가하되 중복은 허용하지 않는 <strong>고유 키(<code>UNIQUE</code>)</strong>로 정의하세요.",
+        starter: "CREATE TABLE member (\n    mem_id CHAR(8) NOT NULL PRIMARY KEY,\n    \n);",
+        hint: "email CHAR(30) NULL UNIQUE",
+        solution: "CREATE TABLE member (\n    mem_id CHAR(8) NOT NULL PRIMARY KEY,\n    email CHAR(30) NULL UNIQUE\n);",
+        validate: (sql) => /email\s+char\s*\(\s*30\s*\)\s+null\s+unique/i.test(sql)
+      },
+      {
+        part: null, step: "STEP 08", isDebug: false,
+        desc: "<code>height</code> 열(<code>TINYINT UNSIGNED NULL</code>)에 <strong>100 이상</strong>의 값만 들어오도록 <code>CHECK</code> 제약조건을 추가하세요.",
+        starter: "CREATE TABLE member (\n    mem_id CHAR(8) NOT NULL PRIMARY KEY,\n    height TINYINT UNSIGNED NULL \n);",
+        hint: "CHECK (height >= 100)",
+        solution: "CREATE TABLE member (\n    mem_id CHAR(8) NOT NULL PRIMARY KEY,\n    height TINYINT UNSIGNED NULL CHECK (height >= 100)\n);",
+        validate: (sql) => /check\s*\(\s*height\s*>=\s*100\s*\)/i.test(sql)
+      },
+      {
+        part: null, step: "STEP 09", isDebug: false,
+        desc: "이미 만들어진 <code>member</code> 테이블의 <code>phone1</code> 열에 <strong>기본값(<code>DEFAULT</code>)으로 <code>'02'</code></strong>만 단독 지정하세요.",
+        starter: "ALTER TABLE member\n    ;",
+        hint: "ALTER COLUMN phone1 SET DEFAULT '02';",
+        solution: "ALTER TABLE member\n    ALTER COLUMN phone1 SET DEFAULT '02';",
+        validate: (sql) => /alter\s+table\s+member\s+alter(\s+column)?\s+phone1\s+set\s+default\s+'02'/i.test(sql)
+      },
+      {
+        part: null, step: "STEP 10", isDebug: false,
+        desc: "<code>height</code>와 <code>phone1</code>에 기본값이 설정된 <code>member</code> 테이블에 <code>'ZZU'</code>, <code>'쯔위'</code>를 입력하되 뒤의 두 열은 <code>DEFAULT</code> 키워드를 사용해 넣으세요.",
+        starter: "INSERT INTO member VALUES ();",
+        hint: "INSERT INTO member VALUES ('ZZU', '쯔위', DEFAULT, DEFAULT);",
+        solution: "INSERT INTO member VALUES ('ZZU', '쯔위', DEFAULT, DEFAULT);",
+        validate: (sql) => /insert\s+into\s+member\s+values\s*\(\s*'ZZU'\s*,\s*'쯔위'\s*,\s*default\s*,\s*default\s*\)/i.test(sql)
+      },
+      {
+        part: "PART 3 · 자주 나는 제약조건 오류 디버깅 (11~12단계)",
+        step: "DEBUG 11", isDebug: true,
+        desc: "아래 <code>ALTER TABLE</code> 문은 <code>MODIFY</code>로 기본값을 추가하려다 데이터 형식과 NULL 속성을 빼먹어 오류가 납니다. <code>ALTER COLUMN ~ SET DEFAULT</code>를 사용해 올바르게 고치세요.",
+        buggySql: "ALTER TABLE member\n    MODIFY phone1 DEFAULT '02';",
+        hint: "MODIFY 대신 ALTER COLUMN phone1 SET DEFAULT '02'; 를 사용하세요.",
+        solution: "ALTER TABLE member\n    ALTER COLUMN phone1 SET DEFAULT '02';",
+        validate: (sql) => /alter(\s+column)?\s+phone1\s+set\s+default\s+'02'/i.test(sql)
+      },
+      {
+        part: null, step: "DEBUG 12", isDebug: true,
+        desc: "아래 <code>CHECK</code> 제약조건은 <code>IN()</code> 대신 <code>=</code> 연산자를 잘못 사용해 오류가 발생합니다. 올바르게 수정하세요.",
+        buggySql: "ALTER TABLE member\n    ADD CONSTRAINT CK_member_phone\n    CHECK (phone1 = ('02', '031', '032'));",
+        hint: "= 대신 IN 연산자를 사용하세요.",
+        solution: "ALTER TABLE member\n    ADD CONSTRAINT CK_member_phone\n    CHECK (phone1 IN ('02', '031', '032'));",
+        validate: (sql) => /check\s*\(\s*phone1\s+in\s*\(\s*'02'\s*,\s*'031'\s*,\s*'032'\s*\)\s*\)/i.test(sql)
+      }
+    ];
+
+    const solvedState = new Array(missions.length).fill(false);
+    const attemptCount = new Array(missions.length).fill(0);
+
+    function renderPractice() {
+      document.getElementById('practiceContainer').innerHTML = missions.map((m, idx) => `
+        ${m.part ? `<h2 class="part-title"><span class="part-badge">SECTION</span>${m.part}</h2>` : ''}
+        <article class="mission-card ${m.isDebug ? 'debug-card' : ''}" id="card_${idx}">
+          <div class="mission-top"><span class="step-label">${m.step}</span><span id="status_${idx}" style="font-size:13px;font-weight:700;color:var(--text-muted);">미완료</span></div>
+          <div class="mission-desc">${m.desc}</div>
+          ${m.isDebug ? `<div class="buggy-box">[오류 발생 쿼리]\n${m.buggySql}</div>` : ''}
+          <textarea class="sql-editor" id="input_${idx}" placeholder="SQL 문을 입력하세요...">${m.isDebug ? m.buggySql : (m.starter || '')}</textarea>
+          <div class="card-toolbar">
+            <div class="tool-group">
+              <button type="button" class="btn btn-primary btn-sm" onclick="checkQuery(${idx})">쿼리 채점</button>
+              <button type="button" class="btn btn-sm" onclick="toggleBox('hint_${idx}')">힌트</button>
+              <button type="button" class="btn btn-sm" id="solBtn_${idx}" disabled onclick="toggleBox('sol_${idx}')">정답 보기 (2회 오답 후 열림)</button>
+            </div>
+            <button type="button" class="btn btn-sm" onclick="clearInput(${idx})">지우기</button>
+          </div>
+          <div class="feedback-box" id="fb_${idx}"></div>
+          <div class="hint-box" id="hint_${idx}"><strong>[힌트]</strong> ${m.hint}</div>
+          <div class="solution-box" id="sol_${idx}"><strong>[모범 답안]</strong>\n${m.solution}</div>
+        </article>
+      `).join('');
+    }
+    function normalizeSql(raw) { return raw.replace(/--.*$/gm, '').replace(/\s+/g, ' ').trim(); }
+    function checkQuery(idx) {
+      const sql = normalizeSql(document.getElementById(`input_${idx}`).value);
+      const fb = document.getElementById(`fb_${idx}`), card = document.getElementById(`card_${idx}`), status = document.getElementById(`status_${idx}`), solBtn = document.getElementById(`solBtn_${idx}`);
+      if (!sql) { fb.className = 'feedback-box show err'; fb.textContent = '쿼리를 먼저 입력해 주세요.'; return; }
+      if (missions[idx].validate(sql)) {
+        solvedState[idx] = true; card.classList.add('solved'); status.textContent = '통과 ✔'; status.style.color = 'var(--success)';
+        fb.className = 'feedback-box show ok'; fb.textContent = '정확합니다! 제약조건 구문이 완벽합니다.';
+        solBtn.disabled = false; solBtn.textContent = '정답 보기';
+      } else {
+        solvedState[idx] = false; attemptCount[idx]++; card.classList.remove('solved'); status.textContent = '재확인 필요'; status.style.color = 'var(--danger)';
+        const rem = 2 - attemptCount[idx];
+        if (rem <= 0) { solBtn.disabled = false; solBtn.textContent = '정답 보기'; fb.className = 'feedback-box show err'; fb.textContent = '다시 확인해 보세요. (정답 보기가 열렸습니다.)'; }
+        else { solBtn.textContent = `정답 보기 (${rem}회 남음)`; fb.className = 'feedback-box show err'; fb.textContent = '구문과 제약조건 키워드를 다시 확인해 보세요.'; }
+      }
+      document.getElementById('progressPill').textContent = `완료: ${solvedState.filter(Boolean).length} / ${missions.length}`;
+    }
+    function toggleBox(id) { document.getElementById(id).classList.toggle('show'); }
+    function clearInput(idx) { document.getElementById(`input_${idx}`).value = ''; document.getElementById(`fb_${idx}`).classList.remove('show'); document.getElementById(`card_${idx}`).classList.remove('solved'); solvedState[idx] = false; document.getElementById('progressPill').textContent = `완료: ${solvedState.filter(Boolean).length} / ${missions.length}`; }
+    function resetAll() { if (!confirm('전체 초기화할까요?')) return; solvedState.fill(false); attemptCount.fill(0); document.getElementById('progressPill').textContent = `완료: 0 / ${missions.length}`; renderPractice(); }
+    renderPractice();
+  </script>
+</body>
+</html>

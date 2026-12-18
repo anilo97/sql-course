@@ -6,27 +6,32 @@
   <title>[심화] 헬스케어 스토어드 프로시저 활용 SQL 실습</title>
   <link rel="stylesheet" href="../assets/css/common.css" />
   <style>
-    .ref-panel { border: 1px solid #cbd5e1; background: #f8fafc; margin: 16px 0; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    .top-nav { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%; }
+    .nav-left, .nav-right { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .container { width: 100%; max-width: 1080px; margin: 0 auto; padding: 24px 20px 72px; }
+    .ref-panel { border: 1px solid #cbd5e1; background: #f8fafc; margin: 16px 0; max-width: 100%; }
     .ref-panel summary { padding: 12px 16px; font-weight: 700; cursor: pointer; background: #eef2ff; color: #1e3a8a; }
-    .ref-body { padding: 14px 16px; font-size: 0.92rem; line-height: 1.55; overflow-x: auto; }
-    .prep-sql { background: #0f172a; color: #e2e8f0; padding: 12px 14px; font-family: Consolas, monospace; font-size: 0.88rem; white-space: pre-wrap; margin-top: 8px; }
-    .step-card { border: 1px solid #cbd5e1; background: #fff; padding: 20px; margin: 18px 0; }
+    .ref-body { padding: 14px 16px; font-size: 0.92rem; line-height: 1.55; overflow-x: auto; max-width: 100%; }
+    .prep-sql { background: #0f172a; color: #e2e8f0; padding: 12px 14px; font-family: Consolas, monospace; font-size: 0.88rem; white-space: pre-wrap; overflow-x: auto; max-width: 100%; margin-top: 8px; }
+    .step-card { border: 1px solid #cbd5e1; background: #fff; padding: 20px; margin: 18px 0; max-width: 100%; }
     .step-card.passed { border-left: 5px solid #15803d; background: #f0fdf4; }
     .step-card.debug { border-top: 3px solid #d97706; }
-    .step-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .step-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     .step-tag { font-size: 0.85rem; font-weight: 700; color: #1d4ed8; }
     .step-card.debug .step-tag { color: #b45309; }
     .step-status { font-size: 0.85rem; font-weight: 700; }
-    .sql-editor { width: 100%; min-height: 98px; padding: 12px; font-family: Consolas, monospace; font-size: 0.95rem; border: 1px solid #94a3b8; background: #0f172a; color: #f8fafc; margin-top: 10px; resize: vertical; }
+    .sql-editor { width: 100%; max-width: 100%; min-height: 98px; padding: 12px; font-family: Consolas, monospace; font-size: 0.95rem; border: 1px solid #94a3b8; background: #0f172a; color: #f8fafc; margin-top: 10px; resize: vertical; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     .btn { padding: 8px 14px; border: 1px solid #1e293b; background: #1e293b; color: #fff; cursor: pointer; font-weight: 600; font-family: inherit; font-size: 0.9rem; }
     .btn.secondary { background: #fff; color: #1e293b; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .msg { margin-top: 10px; padding: 10px 12px; font-size: 0.92rem; display: none; }
+    .msg { margin-top: 10px; padding: 10px 12px; font-size: 0.92rem; display: none; max-width: 100%; overflow-wrap: anywhere; }
     .msg.ok { display: block; background: #dcfce7; border-left: 4px solid #15803d; color: #14532d; }
     .msg.err { display: block; background: #fee2e2; border-left: 4px solid #b91c1c; color: #7f1d1d; }
     .msg.info { display: block; background: #eff6ff; border-left: 4px solid #1d4ed8; color: #1e3a8a; }
-    .sol-pre { background: #1e293b; color: #e2e8f0; padding: 10px 12px; font-family: Consolas, monospace; font-size: 0.9rem; white-space: pre-wrap; margin-top: 6px; }
+    .sol-pre { background: #1e293b; color: #e2e8f0; padding: 10px 12px; font-family: Consolas, monospace; font-size: 0.9rem; white-space: pre-wrap; overflow-x: auto; max-width: 100%; margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -35,7 +40,7 @@
       <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
       <span class="chapter-badge">CH 07-1 · 심화 응용</span>
     </div>
-    <div class="nav-right" style="display:flex;gap:12px;align-items:center;">
+    <div class="nav-right">
       <span id="progressText" style="font-weight:700;">완료: 0 / 6</span>
       <button class="btn secondary" id="btnResetAll" type="button">전체 초기화</button>
     </div>

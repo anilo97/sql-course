@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CH 07-2 스토어드 함수 · 커서 개념 & 흐름 퀴즈</title>
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../supabase-config.js"></script>
+  <script src="../assets/js/supabase-service.js"></script>
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --subtle: #F8FAFC;
+      --ink: #0F172A;
+      --sub: #334155;
+      --muted: #64748B;
+      --line: #CBD5E1;
+      --dark: #1E293B;
+      --blue: #1D4ED8;
+      --blue-bg: #EFF6FF;
+      --green: #15803D;
+      --green-bg: #F0FDF4;
+      --red: #B91C1C;
+      --red-bg: #FEF2F2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.6;
+    }
+    .top-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      border-bottom: 2px solid var(--dark);
+      background: #FFFFFF;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav-left, .nav-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .back-link { color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px; }
+    .chapter-badge {
+      background: var(--dark);
+      color: #FFFFFF;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .hud-pill {
+      border: 1px solid var(--line);
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--subtle);
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 24px 20px 72px; }
+    header.page-head { border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 18px; }
+    header.page-head h1 { margin: 0 0 6px; font-size: 24px; }
+    header.page-head p { margin: 0; color: var(--sub); font-size: 14.5px; }
+
+    details.ref-box {
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--blue);
+      background: var(--subtle);
+      padding: 10px 14px;
+      margin-bottom: 20px;
+    }
+    details.ref-box summary { cursor: pointer; font-weight: 700; font-size: 14.5px; }
+    .ref-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; background: #FFFFFF; }
+    .ref-table th, .ref-table td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+    .ref-table th { background: #F1F5F9; }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--dark);
+      padding: 22px;
+      background: #FFFFFF;
+      margin-bottom: 20px;
+    }
+    .start-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .start-row input {
+      padding: 9px 12px;
+      border: 1px solid var(--dark);
+      font-size: 14.5px;
+      min-width: 220px;
+    }
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 9px 16px;
+      border: 1px solid var(--dark);
+      background: #FFFFFF;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: #E2E8F0; }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: #FFFFFF; }
+    .btn-primary:hover:not(:disabled) { background: #1E40AF; }
+
+    #gameArena { display: none; }
+    #gameArena.active { display: block; }
+    #gameoverPanel { display: none; }
+    #gameoverPanel.show { display: block; }
+
+    .q-meta { font-size: 13px; font-weight: 700; color: var(--blue); margin-bottom: 6px; }
+    .q-title { font-size: 19px; font-weight: 700; margin: 0 0 12px; }
+    .q-code {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 12px 14px;
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 680px) { .choices { grid-template-columns: 1fr; } }
+    .choice-btn {
+      text-align: left;
+      padding: 12px 14px;
+      border: 1px solid var(--dark);
+      background: #FFFFFF;
+      font-family: inherit;
+      font-size: 14.5px;
+      cursor: pointer;
+      line-height: 1.45;
+    }
+    .choice-btn:hover:not(:disabled) { background: var(--blue-bg); border-color: var(--blue); }
+    .choice-btn.correct { background: var(--green-bg); border-color: var(--green); color: var(--green); font-weight: 700; }
+    .choice-btn.wrong { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+
+    .feedback {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      background: var(--subtle);
+      font-size: 14px;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.ok { border-color: var(--green); background: var(--green-bg); }
+    .feedback.err { border-color: var(--red); background: var(--red-bg); }
+
+    table.lb-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    table.lb-table th, table.lb-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; }
+    table.lb-table th { background: #F1F5F9; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-left">
+      <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+      <span class="chapter-badge">CH 07-2 · STEP 1</span>
+      <strong>스토어드 함수 · 커서 개념 퀴즈</strong>
+    </div>
+    <div class="nav-right">
+      <span class="hud-pill" id="hudHearts">라이프: ♥♥♥</span>
+      <span class="hud-pill" id="hudScore">점수: 0 PTS</span>
+      <span class="hud-pill" id="hudTimer">00:00</span>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <header class="page-head">
+      <h1>1. 스토어드 함수 & 커서 개념 비교 퀴즈</h1>
+      <p>타이핑 부담 없이 스토어드 함수와 프로시저의 차이, <code>RETURNS</code>/<code>RETURN</code>, 커서 5단계 흐름을 10문제로 가볍게 익힙니다.</p>
+    </header>
+
+    <details class="ref-box">
+      <summary>[참고 공식] 스토어드 함수 vs 프로시저 & 커서 5단계 요약</summary>
+      <table class="ref-table">
+        <thead><tr><th>비교 항목</th><th>스토어드 프로시저</th><th>스토어드 함수</th></tr></thead>
+        <tbody>
+          <tr><td>매개변수</td><td>IN, OUT 모두 가능</td><td>입력만 가능 (<code>IN</code> 생략)</td></tr>
+          <tr><td>호출 방법</td><td><code>CALL 이름();</code></td><td><code>SELECT 이름();</code></td></tr>
+          <tr><td>반환 방식</td><td>OUT 또는 내부 SELECT</td><td><code>RETURNS</code>(형식) / <code>RETURN</code>(값)</td></tr>
+          <tr><td>커서 5단계</td><td colspan="2">① <code>DECLARE</code>(커서 선언) → ② <code>HANDLER</code>(반복 조건) → ③ <code>OPEN</code>(열기) → ④ <code>FETCH / LOOP</code>(처리) → ⑤ <code>CLOSE</code>(닫기)</td></tr>
+        </tbody>
+      </table>
+    </details>
+
+    <section class="panel" id="introPanel">
+      <h2 style="margin:0 0 8px; font-size:19px;">게임 시작하기</h2>
+      <p style="margin:0 0 14px; font-size:14.5px; color:var(--sub);">닉네임을 입력하고 시작하면 10문제 퀴즈와 타이머가 시작됩니다. 오답 3회 시 게임 오버입니다.</p>
+      <div class="start-row">
+        <input type="text" id="nicknameInput" placeholder="별명 입력 (예: SQL러너)" onkeydown="if(event.key==='Enter') startGame()" />
+        <button type="button" class="btn btn-primary" onclick="startGame()">퀴즈 시작</button>
+      </div>
+    </section>
+
+    <section class="panel" id="gameArena">
+      <div class="q-meta" id="qMeta">문제 1 / 10</div>
+      <h2 class="q-title" id="qTitle"></h2>
+      <div class="q-code" id="qCode" style="display:none;"></div>
+      <div class="choices" id="choicesBox"></div>
+      <div class="feedback" id="feedbackBox"></div>
+      <div style="margin-top:14px; text-align:right;">
+        <button type="button" class="btn btn-primary" id="nextBtn" onclick="nextQuestion()" style="display:none;">다음 문제 &rarr;</button>
+      </div>
+    </section>
+
+    <section class="panel" id="gameoverPanel">
+      <h2 id="gameoverTitle" style="margin:0 0 8px;"></h2>
+      <p id="gameoverDesc" style="margin:0 0 8px; font-size:15px;"></p>
+      <p id="dbSaveStatus" style="margin:0 0 14px; font-size:13.5px; color:var(--blue); font-weight:700;"></p>
+      <button type="button" class="btn btn-primary" onclick="location.reload()">다시 도전하기</button>
+    </section>
+
+    <section class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0; font-size:17px;">명예의 전당 (Top 15)</h3>
+        <button type="button" class="btn" onclick="loadLeaderboard()">새로고침</button>
+      </div>
+      <table class="lb-table">
+        <thead><tr><th>순위</th><th>별명</th><th>점수</th><th>정답 수</th><th>소요 시간</th></tr></thead>
+        <tbody id="leaderboardBody"><tr><td colspan="5">순위 데이터를 불러오는 중...</td></tr></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const CHAPTER_ID = 'ch07-2-quiz';
+
+    const stages = [
+      {
+        title: '스토어드 함수(Stored Function)를 호출하는 올바른 SQL 문법은?',
+        code: '',
+        options: ['CALL sumFunc(100, 200);', 'SELECT sumFunc(100, 200);', 'RUN sumFunc(100, 200);', 'EXEC sumFunc(100, 200);'],
+        answer: 1,
+        desc: '스토어드 프로시저는 CALL로 호출하지만, 스토어드 함수는 SELECT 문 안에서 일반 내장 함수처럼 호출합니다.'
+      },
+      {
+        title: '다음 중 스토어드 함수의 매개변수 규칙으로 올바른 것은?',
+        code: 'CREATE FUNCTION calcYearFunc( ______ )
+    RETURNS INT',
+        options: ['IN과 OUT을 모두 쓸 수 있다', 'OUT 매개변수만 허용된다', '입력 매개변수만 가능하며 IN을 적지 않는다', '매개변수를 반드시 2개 이상 써야 한다'],
+        answer: 2,
+        desc: '스토어드 함수는 입력 매개변수만 허용하므로 IN 키워드를 생략하고 (변수명 데이터형식)만 적습니다.'
+      },
+      {
+        title: '함수 선언부에서 "반환할 데이터 형식"을 미리 지정하는 키워드는?',
+        code: 'CREATE FUNCTION sumFunc(num1 INT, num2 INT)
+    ______ INT
+    DETERMINISTIC',
+        options: ['RETURN', 'RETURNS', 'OUTPUT', 'RESULT'],
+        answer: 1,
+        desc: '선언부에는 복수형 RETURNS(s 있음) 뒤에 데이터 형식(INT 등)을 적고, 본문 마지막에는 단수형 RETURN 뒤에 실제 값을 적습니다.'
+      },
+      {
+        title: '아래 DROP 문 중 문법 오류 없이 함수를 삭제하는 올바른 코드는?',
+        code: '',
+        options: ['DROP FUNCTION sumFunc();', 'DROP FUNCTION sumFunc;', 'DELETE FUNCTION sumFunc;', 'REMOVE FUNCTION sumFunc();'],
+        answer: 1,
+        desc: 'DROP FUNCTION 뒤에는 괄호 ()를 붙이지 않습니다.'
+      },
+      {
+        title: '같은 입력값에 항상 같은 결과를 반환할 때 RETURNS 다음에 붙이는 특성 선언은?',
+        code: 'CREATE FUNCTION sumFunc(num1 INT, num2 INT)
+    RETURNS INT
+    ______',
+        options: ['DETERMINISTIC', 'UNIQUE', 'AUTO_INCREMENT', 'PRIMARY KEY'],
+        answer: 0,
+        desc: 'MySQL에서 스토어드 함수 생성 권한을 허용하기 위해 DETERMINISTIC(또는 READS SQL DATA 등)을 선언합니다.'
+      },
+      {
+        title: '스토어드 함수 본문 내부에서 예외적으로 허용되는 SELECT 문 형태는?',
+        code: '',
+        options: ['일반 SELECT * FROM member;', 'SELECT ... INTO @변수명;', 'SELECT ... ORDER BY;', 'SELECT ... LIMIT 10;'],
+        answer: 1,
+        desc: '스토어드 함수는 단일 값 하나만 반환하므로 결과 집합을 그대로 출력하는 일반 SELECT는 불가하며, SELECT ... INTO만 예외적으로 허용됩니다.'
+      },
+      {
+        title: '커서(Cursor)의 5단계 처리 순서로 올바른 것은?',
+        code: '',
+        options: [
+          'OPEN → DECLARE → HANDLER → FETCH → CLOSE',
+          'DECLARE → HANDLER → OPEN → FETCH/LOOP → CLOSE',
+          'HANDLER → OPEN → DECLARE → CLOSE → FETCH',
+          'FETCH → DECLARE → OPEN → HANDLER → CLOSE'
+        ],
+        answer: 1,
+        desc: '커서는 ① 선언(DECLARE) → ② 반복 조건(HANDLER) → ③ 열기(OPEN) → ④ 가져오기/반복(FETCH/LOOP) → ⑤ 닫기(CLOSE) 순서로 실행됩니다.'
+      },
+      {
+        title: '커서에서 "더 이상 읽을 행이 없을 때" 오류 대신 endOfRow를 TRUE로 바꾸는 구문은?',
+        code: 'DECLARE CONTINUE HANDLER
+    FOR ______ SET endOfRow = TRUE;',
+        options: ['END OF TABLE', 'NOT FOUND', 'NULL VALUE', 'EMPTY ROW'],
+        answer: 1,
+        desc: 'FETCH로 다음 행을 읽으려 할 때 더 이상 행이 없으면 NOT FOUND 조건이 발생하며, 핸들러가 endOfRow를 TRUE로 바꿉니다.'
+      },
+      {
+        title: '커서 반복문(LOOP) 안에서 한 행의 값을 읽어 변수에 담고 다음 행으로 이동시키는 명령어는?',
+        code: 'cursor_loop: LOOP
+    ______ memberCursor INTO memWeight;
+    IF endOfRow THEN LEAVE cursor_loop; END IF;
+END LOOP;',
+        options: ['READ', 'NEXT', 'FETCH', 'PULL'],
+        answer: 2,
+        desc: 'FETCH 커서명 INTO 변수명; 구문으로 현재 행의 값을 변수에 저장하고 커서를 다음 행으로 이동시킵니다.'
+      },
+      {
+        title: '파이썬(pymysql) 개발자가 커서(Cursor)와 동일한 개념으로 데이터를 한 행씩 순회할 때 쓰는 패턴은?',
+        code: '',
+        options: ['fetchall() + for 반복문', 'pip install + import', 'try + except만 사용', 'def + class 상속'],
+        answer: 0,
+        desc: '커서는 파이썬에서 fetchall()로 가져온 결과를 for 반복문으로 한 행씩 순회하며 합계·평균을 구하는 것과 동일한 개념입니다.'
+      }
+    ];
+
+    let playerName = '';
+    let curIdx = 0;
+    let score = 0;
+    let hearts = 3;
+    let cleared = 0;
+    let elapsedSec = 0;
+    let timerInterval = null;
+    let answered = false;
+
+    function updateHud() {
+      document.getElementById('hudHearts').textContent = '라이프: ' + '♥'.repeat(Math.max(0, hearts)) + '♡'.repeat(Math.max(0, 3 - hearts));
+      document.getElementById('hudScore').textContent = `점수: ${score} PTS`;
+      const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+      const s = String(elapsedSec % 60).padStart(2, '0');
+      document.getElementById('hudTimer').textContent = `${m}:${s}`;
+    }
+
+    function startGame() {
+      const nick = document.getElementById('nicknameInput').value.trim();
+      if (!nick) {
+        alert('먼저 별명을 입력해 주세요.');
+        document.getElementById('nicknameInput').focus();
+        return;
+      }
+      playerName = nick;
+      document.getElementById('introPanel').style.display = 'none';
+      document.getElementById('gameArena').classList.add('active');
+      curIdx = 0; score = 0; hearts = 3; cleared = 0; elapsedSec = 0;
+      updateHud();
+      timerInterval = setInterval(() => { elapsedSec++; updateHud(); }, 1000);
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      answered = false;
+      const q = stages[curIdx];
+      document.getElementById('qMeta').textContent = `문제 ${curIdx + 1} / ${stages.length}`;
+      document.getElementById('qTitle').textContent = q.title;
+      const codeEl = document.getElementById('qCode');
+      if (q.code) { codeEl.style.display = 'block'; codeEl.textContent = q.code; }
+      else { codeEl.style.display = 'none'; }
+
+      const box = document.getElementById('choicesBox');
+      box.innerHTML = q.options.map((opt, idx) =>
+        `<button type="button" class="choice-btn" id="opt_${idx}" onclick="selectOption(${idx})">${idx + 1}. ${opt}</button>`
+      ).join('');
+      const fb = document.getElementById('feedbackBox');
+      fb.className = 'feedback';
+      fb.textContent = '';
+      document.getElementById('nextBtn').style.display = 'none';
+    }
+
+    function selectOption(idx) {
+      if (answered) return;
+      answered = true;
+      const q = stages[curIdx];
+      const fb = document.getElementById('feedbackBox');
+      document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+
+      if (idx === q.answer) {
+        document.getElementById(`opt_${idx}`).classList.add('correct');
+        score += 100;
+        cleared++;
+        fb.className = 'feedback show ok';
+        fb.textContent = '정답! ' + q.desc;
+      } else {
+        document.getElementById(`opt_${idx}`).classList.add('wrong');
+        document.getElementById(`opt_${q.answer}`).classList.add('correct');
+        hearts--;
+        fb.className = 'feedback show err';
+        fb.textContent = '오답입니다. ' + q.desc;
+      }
+      updateHud();
+
+      if (hearts <= 0) {
+        setTimeout(() => finishGame(false), 700);
+      } else if (curIdx === stages.length - 1) {
+        setTimeout(() => finishGame(true), 700);
+      } else {
+        document.getElementById('nextBtn').style.display = 'inline-block';
+      }
+    }
+
+    function nextQuestion() {
+      curIdx++;
+      renderQuestion();
+    }
+
+    async function finishGame(isClear) {
+      clearInterval(timerInterval);
+      document.getElementById('gameArena').classList.remove('active');
+      document.getElementById('gameoverPanel').classList.add('show');
+      const bonus = isClear ? hearts * 50 + Math.max(0, 180 - elapsedSec) : 0;
+      score += bonus;
+      updateHud();
+
+      document.getElementById('gameoverTitle').textContent = isClear
+        ? `완주 성공! ${playerName}님, 스토어드 함수 & 커서 개념을 마스터했습니다.`
+        : `게임 오버! ${playerName}님, 라이프가 소진되었습니다.`;
+      document.getElementById('gameoverDesc').textContent =
+        `정답: ${cleared} / ${stages.length} | 최종 점수: ${score} PTS (보너스 +${bonus}) | 소요 시간: ${elapsedSec}초`;
+
+      const statusEl = document.getElementById('dbSaveStatus');
+      if (!window.SqlCourseDB || typeof window.SqlCourseDB.submitScore !== 'function') {
+        statusEl.textContent = '로컬 플레이가 완료되었습니다.';
+        return;
+      }
+
+      const res = await window.SqlCourseDB.submitScore({
+        chapterId: CHAPTER_ID,
+        nickname: playerName,
+        score: score,
+        totalQuestions: cleared,
+        elapsedSec: elapsedSec
+      });
+
+      if (res.ok) {
+        statusEl.textContent = '명예의 전당에 기록이 저장되었습니다.';
+        await loadLeaderboard();
+      } else {
+        statusEl.textContent = '저장 오류: ' + (res.error || '알 수 없는 오류');
+      }
+    }
+
+    async function loadLeaderboard() {
+      const tbody = document.getElementById('leaderboardBody');
+      if (!window.SqlCourseDB || typeof window.SqlCourseDB.fetchLeaderboard !== 'function') {
+        tbody.innerHTML = '<tr><td colspan="5">순위표 연동 스크립트가 연결되지 않았습니다.</td></tr>';
+        return;
+      }
+      const res = await window.SqlCourseDB.fetchLeaderboard({
+        chapterId: CHAPTER_ID,
+        limit: 15,
+        sortBy: 'score'
+      });
+      if (res.noConfig) {
+        tbody.innerHTML = '<tr><td colspan="5">루트 폴더의 supabase-config.js 키 설정을 확인해 주세요.</td></tr>';
+        return;
+      }
+      if (!res.ok) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:#B91C1C;">순위 조회 실패: ${window.SqlCourseDB.escapeHtml(res.error)}</td></tr>`;
+        return;
+      }
+      if (!res.data || res.data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5">아직 등록된 기록이 없습니다. 첫 번째 기록에 도전하세요!</td></tr>';
+        return;
+      }
+      tbody.innerHTML = res.data.map((row, idx) => {
+        const sec = Math.floor(Number(row.elapsed_sec || 0));
+        const timeStr = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+        return `<tr><td><strong>${idx + 1}위</strong></td><td>${window.SqlCourseDB.escapeHtml(row.nickname)}</td><td><strong>${row.score} PTS</strong></td><td>${row.total_questions} / ${stages.length}</td><td>${timeStr}</td></tr>`;
+      }).join('');
+    }
+
+    loadLeaderboard();
+  </script>
+</body>
+</html>

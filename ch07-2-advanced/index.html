@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CH 07-2 헬스케어 AI 데이터 가공 & 커서 독해 SQL 실습</title>
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --subtle: #F8FAFC;
+      --ink: #0F172A;
+      --sub: #334155;
+      --muted: #64748B;
+      --line: #CBD5E1;
+      --dark: #1E293B;
+      --blue: #1D4ED8;
+      --blue-bg: #EFF6FF;
+      --teal: #0F766E;
+      --teal-bg: #F0FDFA;
+      --green: #15803D;
+      --green-bg: #F0FDF4;
+      --amber: #B45309;
+      --amber-bg: #FEF3C7;
+      --red: #B91C1C;
+      --red-bg: #FEF2F2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.65;
+    }
+    .top-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      border-bottom: 2px solid var(--dark);
+      background: #FFFFFF;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .nav-left, .nav-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .back-link { color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px; }
+    .chapter-badge {
+      background: var(--teal);
+      color: #FFFFFF;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .progress-pill {
+      border: 1px solid var(--line);
+      background: var(--subtle);
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 24px 20px 80px; }
+    header.page-head { border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 18px; }
+    header.page-head h1 { margin: 0 0 6px; font-size: 24px; }
+    header.page-head p { margin: 0; color: var(--sub); font-size: 14.5px; }
+
+    details.ref-box {
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--teal);
+      background: var(--subtle);
+      padding: 10px 14px;
+      margin-bottom: 20px;
+    }
+    details.ref-box summary { cursor: pointer; font-weight: 700; font-size: 14.5px; }
+    .ref-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; background: #FFFFFF; }
+    .ref-table th, .ref-table td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+    .ref-table th { background: #F1F5F9; }
+
+    .part-banner {
+      margin: 26px 0 12px;
+      padding: 8px 12px;
+      background: var(--teal);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .mission-card {
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--dark);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      background: #FFFFFF;
+    }
+    .mission-card.debug-card { border-top-color: var(--amber); }
+    .mission-card.passed { border-top-color: var(--green); background: #FCFFFD; }
+
+    .m-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .m-step { font-size: 13px; font-weight: 700; color: var(--teal); }
+    .debug-card .m-step { color: var(--amber); }
+    .status-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border: 1px solid var(--line);
+      background: var(--subtle);
+      color: var(--muted);
+    }
+    .status-badge.ok {
+      border-color: var(--green);
+      background: var(--green-bg);
+      color: var(--green);
+    }
+    .m-desc { font-size: 14.5px; margin: 0 0 12px; color: var(--ink); }
+    .m-desc code {
+      background: #F1F5F9;
+      padding: 1px 5px;
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+    }
+    textarea.sql-input {
+      width: 100%;
+      min-height: 125px;
+      padding: 12px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 13.5px;
+      line-height: 1.5;
+      border: 1px solid var(--dark);
+      background: #0F172A;
+      color: #F8FAFC;
+      resize: vertical;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn {
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border: 1px solid var(--dark);
+      background: #FFFFFF;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: #E2E8F0; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
+    .btn-primary:hover:not(:disabled) { background: #115E59; }
+
+    .feedback {
+      margin-top: 10px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      border: 1px solid var(--line);
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.ok { border-color: var(--green); background: var(--green-bg); color: var(--green); font-weight: 700; }
+    .feedback.err { border-color: var(--red); background: var(--red-bg); color: var(--red); font-weight: 700; }
+    .hint-box, .sol-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      border: 1px solid var(--line);
+      display: none;
+    }
+    .hint-box.show { display: block; background: var(--teal-bg); border-color: #5EEAD4; }
+    .sol-box.show { display: block; background: #0F172A; color: #E2E8F0; font-family: 'Consolas', monospace; white-space: pre-wrap; }
+
+    .export-bar {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 2px solid var(--dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-left">
+      <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+      <span class="chapter-badge">CH 07-2 · STEP 3</span>
+      <strong>헬스케어 AI 데이터 가공 & 커서 독해 SQL 실습</strong>
+    </div>
+    <div class="nav-right">
+      <span class="progress-pill" id="progressText">완료: 0 / 6</span>
+      <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <header class="page-head">
+      <h1>3. 헬스케어 AI 데이터 가공 & 커서 독해 SQL 실습 (심화)</h1>
+      <p>디지털 재활·헬스케어 도메인(<code>patient</code>, <code>exercise_log</code>)에 스토어드 함수를 적용하고, 기존 커서 프로시저의 버그를 찾아 수정하는 6단계 실습입니다.</p>
+    </header>
+
+    <details class="ref-box">
+      <summary>[참고] 디지털 재활·헬스케어 테이블 스키마</summary>
+      <table class="ref-table">
+        <thead><tr><th>테이블명</th><th>주요 컬럼</th></tr></thead>
+        <tbody>
+          <tr><td><code>patient</code> (환자)</td><td><code>patient_id</code> (PK), <code>name</code>, <code>birth_year</code> (INT), <code>height_cm</code> (FLOAT), <code>weight_kg</code> (FLOAT)</td></tr>
+          <tr><td><code>exercise_log</code> (운동기록)</td><td><code>log_id</code> (PK), <code>patient_id</code> (FK), <code>rom_angle</code> (INT, 관절각도), <code>pain_score</code> (INT, 통증 1~10)</td></tr>
+        </tbody>
+      </table>
+    </details>
+
+    <div id="missionList"></div>
+
+    <div class="export-bar">
+      <span style="font-size:14px; color:var(--sub);">작성한 모든 쿼리를 마크다운(.md) 파일로 저장해 복습하거나 제출할 수 있습니다.</span>
+      <button type="button" class="btn btn-primary" onclick="exportMarkdown()">작성 쿼리 .md 내보내기</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ch07_2_advanced_sql_v1';
+
+    function normalizeSql(sql) {
+      return sql
+        .replace(/--.*$/gm, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    const missions = [
+      {
+        part: 'PART 1. 헬스케어 스토어드 함수 응용 (STEP 01~03)',
+        step: 'STEP 01 (환자 BMI 계산 함수 만들기)',
+        isDebug: false,
+        desc: '키(<code>height_cm</code>)와 몸무게(<code>weight_kg</code>)를 입력받아 BMI(<code>weight_kg / ((height_cm / 100) * (height_cm / 100))</code>)를 소수점 2자리(<code>ROUND(..., 2)</code>)로 반환하는 <code>calcBmiFunc</code> 함수를 작성하세요.',
+        starter: 'DELIMITER $$
+CREATE FUNCTION calcBmiFunc(weight_kg FLOAT, height_cm FLOAT)
+    RETURNS FLOAT
+    DETERMINISTIC
+BEGIN
+    -- ROUND()로 소수점 2자리까지 BMI를 반환하세요
+END $$
+DELIMITER ;',
+        hint: 'RETURN ROUND(weight_kg / ((height_cm / 100) * (height_cm / 100)), 2); 형태로 작성해 보세요.',
+        solution: 'DELIMITER $$
+CREATE FUNCTION calcBmiFunc(weight_kg FLOAT, height_cm FLOAT)
+    RETURNS FLOAT
+    DETERMINISTIC
+BEGIN
+    RETURN ROUND(weight_kg / ((height_cm / 100) * (height_cm / 100)), 2);
+END $$
+DELIMITER ;',
+        validate: (raw) => {
+          const s = normalizeSql(raw);
+          return /create\s+function\s+calcbmifunc/i.test(s) &&
+                 /returns\s+float/i.test(s) &&
+                 /return\s+round\s*\(/i.test(s) &&
+                 /weight_kg/i.test(s) && /height_cm/i.test(s);
+        }
+      },
+      {
+        part: null,
+        step: 'STEP 02 (통증 점수 등급 분류 함수)',
+        isDebug: false,
+        desc: '<code>pain_score</code>(1~10)를 받아 7 이상이면 <code>'고위험'</code>, 4 이상이면 <code>'주의'</code>, 그 외에는 <code>'양호'</code>를 반환하는 <code>painGradeFunc</code> 함수를 완성하세요.',
+        starter: "DELIMITER $$
+CREATE FUNCTION painGradeFunc(score INT)
+    RETURNS VARCHAR(10)
+    DETERMINISTIC
+BEGIN
+    DECLARE grade VARCHAR(10);
+    IF score >= 7 THEN
+        SET grade = '고위험';
+    -- 4 이상 '주의', 나머지 '양호' 조건을 추가하세요
+    END IF;
+    RETURN grade;
+END $$
+DELIMITER ;",
+        hint: "ELSEIF score >= 4 THEN SET grade = '주의'; ELSE SET grade = '양호'; 를 추가하세요.",
+        solution: "DELIMITER $$
+CREATE FUNCTION painGradeFunc(score INT)
+    RETURNS VARCHAR(10)
+    DETERMINISTIC
+BEGIN
+    DECLARE grade VARCHAR(10);
+    IF score >= 7 THEN
+        SET grade = '고위험';
+    ELSEIF score >= 4 THEN
+        SET grade = '주의';
+    ELSE
+        SET grade = '양호';
+    END IF;
+    RETURN grade;
+END $$
+DELIMITER ;",
+        validate: (raw) => {
+          const s = normalizeSql(raw);
+          return /create\s+function\s+paingradefunc/i.test(s) &&
+                 /returns\s+varchar/i.test(s) &&
+                 /elseif\s+score\s*>=\s*4/i.test(s) &&
+                 /주의/i.test(s) && /양호/i.test(s) &&
+                 /return\s+grade/i.test(s);
+        }
+      },
+      {
+        part: null,
+        step: 'STEP 03 (SELECT 문에서 헬스케어 함수 결합 조회)',
+        isDebug: false,
+        desc: '<code>exercise_log</code> 테이블에서 <code>log_id</code>, <code>patient_id</code>, <code>pain_score</code>와 함께 방금 만든 <code>painGradeFunc(pain_score)</code> 결과를 함께 조회하세요.',
+        starter: 'SELECT log_id, patient_id, pain_score, /* 여기에 함수 호출 */
+  FROM exercise_log;',
+        hint: "SELECT log_id, patient_id, pain_score, painGradeFunc(pain_score) AS '통증등급' FROM exercise_log;",
+        solution: "SELECT log_id, patient_id, pain_score, painGradeFunc(pain_score) AS '통증등급'
+  FROM exercise_log;",
+        validate: (raw) => {
+          const s = normalizeSql(raw);
+          return /select[\s\S]*log_id[\s\S]*patient_id[\s\S]*pain_score[\s\S]*paingradefunc\s*\(\s*pain_score\s*\)[\s\S]*from\s+exercise_log/i.test(s);
+        }
+      },
+      {
+        part: 'PART 2. 사용자 변수 활용 & 커서 코드 독해/수정 (STEP 04~06)',
+        step: 'STEP 04 (두 환자의 나이 차이 계산하기)',
+        isDebug: false,
+        desc: '<code>calcYearFunc(1965)</code>를 <code>@p1</code>에, <code>calcYearFunc(1992)</code>를 <code>@p2</code>에 저장한 뒤, 두 변수의 차이를 <code>SELECT @p1 - @p2</code>로 출력하세요.',
+        starter: '-- 1) @p1, @p2 변수에 각각 저장
+SELECT calcYearFunc(1965) INTO @p1;
+
+-- 2) 나이 차이 출력
+',
+        hint: "SELECT calcYearFunc(1992) INTO @p2; 와 SELECT @p1 - @p2 AS '나이 차이'; 를 작성하세요.",
+        solution: "SELECT calcYearFunc(1965) INTO @p1;
+SELECT calcYearFunc(1992) INTO @p2;
+SELECT @p1 - @p2 AS '나이 차이';",
+        validate: (raw) => {
+          const s = normalizeSql(raw);
+          return /into\s+@p1/i.test(s) && /into\s+@p2/i.test(s) && /select\s+@p1\s*-\s*@p2/i.test(s);
+        }
+      },
+      {
+        part: null,
+        step: 'DEBUG 05 (커서 무한 루프 / 탈출 조건 버그 수정)',
+        isDebug: true,
+        desc: '아래 커서 코드에서 마지막 행까지 다 읽어도 반복문을 빠져나오지 못하는 버그가 있습니다. <code>LEAVE</code> 문을 올바르게 수정하세요.',
+        starter: 'cursor_loop: LOOP
+    FETCH logCursor INTO romVal;
+    IF endOfRow THEN
+        -- 여기에 반복문(cursor_loop)을 탈출하는 명령어를 적으세요
+    END IF;
+    SET cnt = cnt + 1;
+    SET totRom = totRom + romVal;
+END LOOP cursor_loop;',
+        hint: 'IF endOfRow THEN LEAVE cursor_loop; END IF; 처럼 LEAVE 뒤에 루프 이름(cursor_loop)을 적습니다.',
+        solution: 'cursor_loop: LOOP
+    FETCH logCursor INTO romVal;
+    IF endOfRow THEN
+        LEAVE cursor_loop;
+    END IF;
+    SET cnt = cnt + 1;
+    SET totRom = totRom + romVal;
+END LOOP cursor_loop;',
+        validate: (raw) => {
+          const s = normalizeSql(raw);
+          return /if\s+endofrow\s+then\s+leave\s+cursor_loop\s*;\s*end\s+if/i.test(s);
+        }
+      },
+      {
+        part: null,
+        step: 'DEBUG 06 (커서 평균 계산 NULL 오류 방지)',
+        isDebug: true,
+        desc: '아래 커서 변수 선언부에서 초기값(<code>DEFAULT 0</code>)이 빠져 있어 누적 합계와 개수가 <code>NULL</code>이 됩니다. <code>cnt</code>와 <code>totRom</code>에 초기값 <code>0</code>을 지정하고 마지막에 평균(<code>totRom / cnt</code>)을 출력하세요.',
+        starter: "DECLARE romVal INT;
+DECLARE cnt INT;
+DECLARE totRom INT;
+DECLARE endOfRow BOOLEAN DEFAULT FALSE;
+
+-- 루프 종료 후 평균 관절각도 출력
+SELECT /* 여기에 totRom / cnt 작성 */ AS '평균 관절각도';",
+        hint: "DECLARE cnt INT DEFAULT 0; DECLARE totRom INT DEFAULT 0; 와 SELECT (totRom / cnt) AS '평균 관절각도';",
+        solution: "DECLARE romVal INT;
+DECLARE cnt INT DEFAULT 0;
+DECLARE totRom INT DEFAULT 0;
+DECLARE endOfRow BOOLEAN DEFAULT FALSE;
+
+SELECT (totRom / cnt) AS '평균 관절각도';",
+        validate: (raw) => {
+          const s = normalizeSql(raw);
+          return /declare\s+cnt\s+int\s+default\s+0/i.test(s) &&
+                 /declare\s+totrom\s+int\s+default\s+0/i.test(s) &&
+                 /select\s+\(?\s*totrom\s*\/\s*cnt\s*\)?/i.test(s);
+        }
+      }
+    ];
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    function initState() {
+      missions.forEach((_, i) => {
+        if (!state[i]) state[i] = { code: missions[i].starter, passed: false, wrongCount: 0 };
+      });
+    }
+
+    function updateProgress() {
+      const done = missions.filter((_, i) => state[i]?.passed).length;
+      document.getElementById('progressText').textContent = `완료: ${done} / ${missions.length}`;
+    }
+
+    function render() {
+      initState();
+      const root = document.getElementById('missionList');
+      let html = '';
+      missions.forEach((m, i) => {
+        const st = state[i];
+        if (m.part) html += `<div class="part-banner">${m.part}</div>`;
+        const canSol = st.passed || st.wrongCount >= 2;
+        html += `
+          <article class="mission-card ${m.isDebug ? 'debug-card' : ''} ${st.passed ? 'passed' : ''}" id="card_${i}">
+            <div class="m-head">
+              <span class="m-step">${m.step}</span>
+              <span class="status-badge ${st.passed ? 'ok' : ''}" id="badge_${i}">${st.passed ? '통과 ✔' : '미완료'}</span>
+            </div>
+            <p class="m-desc">${m.desc}</p>
+            <textarea class="sql-input" id="in_${i}" oninput="onEdit(${i})">${escapeHtml(st.code)}</textarea>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" onclick="check(${i})">쿼리 채점</button>
+              <button type="button" class="btn" onclick="toggleHint(${i})">힌트</button>
+              <button type="button" class="btn" id="solBtn_${i}" onclick="toggleSol(${i})" ${canSol ? '' : 'disabled'}>정답 보기 ${canSol ? '' : '(2회 오답 후 열림)'}</button>
+              <button type="button" class="btn" onclick="clearOne(${i})">지우기</button>
+            </div>
+            <div class="feedback ${st.passed ? 'show ok' : ''}" id="fb_${i}">${st.passed ? '통과했습니다!' : ''}</div>
+            <div class="hint-box" id="hint_${i}">${m.hint}</div>
+            <div class="sol-box" id="sol_${i}">${escapeHtml(m.solution)}</div>
+          </article>
+        `;
+      });
+      root.innerHTML = html;
+      updateProgress();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function onEdit(i) {
+      state[i].code = document.getElementById(`in_${i}`).value;
+      saveState();
+    }
+
+    function check(i) {
+      const val = document.getElementById(`in_${i}`).value;
+      state[i].code = val;
+      const ok = missions[i].validate(val);
+      const fb = document.getElementById(`fb_${i}`);
+      const badge = document.getElementById(`badge_${i}`);
+      const card = document.getElementById(`card_${i}`);
+      const solBtn = document.getElementById(`solBtn_${i}`);
+
+      if (ok) {
+        state[i].passed = true;
+        fb.className = 'feedback show ok';
+        fb.textContent = '정답입니다! 문법과 핵심 로직이 정확히 작성되었습니다.';
+        badge.className = 'status-badge ok';
+        badge.textContent = '통과 ✔';
+        card.classList.add('passed');
+        solBtn.disabled = false;
+        solBtn.textContent = '정답 보기';
+      } else {
+        state[i].wrongCount = (state[i].wrongCount || 0) + 1;
+        fb.className = 'feedback show err';
+        fb.textContent = `아쉽습니다! (${state[i].wrongCount}회 오답) 힌트를 확인하고 다시 도전해 보세요.`;
+        if (state[i].wrongCount >= 2) {
+          solBtn.disabled = false;
+          solBtn.textContent = '정답 보기';
+        }
+      }
+      saveState();
+      updateProgress();
+    }
+
+    function toggleHint(i) { document.getElementById(`hint_${i}`).classList.toggle('show'); }
+    function toggleSol(i) { document.getElementById(`sol_${i}`).classList.toggle('show'); }
+    function clearOne(i) {
+      state[i].code = '';
+      document.getElementById(`in_${i}`).value = '';
+      saveState();
+    }
+    function resetAll() {
+      if (!confirm('모든 작성 내용과 완료 기록을 초기화할까요?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = {};
+      render();
+    }
+
+    function exportMarkdown() {
+      let md = '# CH 07-2 헬스케어 AI 데이터 가공 & 커서 독해 SQL 실습 결과\n\n';
+      missions.forEach((m, i) => {
+        const st = state[i];
+        md += `## ${m.step} [${st.passed ? '통과' : '미완료'}]\n\n`;
+        md += '```sql\n' + (st.code || '') + '\n```\n\n';
+      });
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ch07-2-advanced-sql-practice.md';
+      a.click();
+    }
+
+    render();
+  </script>
+</body>
+</html>

@@ -952,17 +952,42 @@
         active: true
       }, 
       // CH 07 ~ CH 08 (예정 챕터)
+      // ================= CH 07-1 (스토어드 프로시저 사용 방법) =================
       {
         group: 'CH 07',
-        chapter: 'CH 07',
+        chapter: 'CH 07-1',
+        quizId: 'ch07-1-quiz',
+        typeLabel: '스피드 퀴즈',
+        badgeType: 'type-quiz',
+        title: '1. 스토어드 프로시저 문법 · 매개변수 판별 퀴즈',
+        desc: 'DELIMITER, IN vs OUT 매개변수, @변수와 INTO, CALL vs DROP 괄호 규칙을 클릭으로 빠르게 익히는 워밍업입니다.',
+        href: './ch07-1-quiz/',
+        cta: '퀴즈 시작',
+        active: true
+      },
+      {
+        group: 'CH 07',
+        chapter: 'CH 07-1',
         quizId: null,
-        typeLabel: '준비 중',
-        badgeType: '',
-        title: '스토어드 프로시저 (매개변수 · 스토어드 함수 · 트리거)',
-        desc: '입력·출력 매개변수를 활용한 실전 프로시저, 사용자 정의 함수, 데이터 변경 시 자동 실행되는 트리거(TRIGGER)를 구현합니다.',
-        href: null,
-        cta: '준비 중',
-        active: false
+        typeLabel: 'SQL 실습',
+        badgeType: 'type-sql',
+        title: '2. 스토어드 프로시저 기초 SQL 실습 (초급 필수)',
+        desc: 'CALL·DROP부터 기본 프로시저, IN/OUT 매개변수, DEBUG 오류 수정까지 10단계로 익힙니다.',
+        href: './ch07-1-basic/',
+        cta: '실습 시작',
+        active: true
+      },
+      {
+        group: 'CH 07',
+        chapter: 'CH 07-1',
+        quizId: null,
+        typeLabel: 'SQL 실습',
+        badgeType: 'type-sql',
+        title: '3. 헬스케어 프로시저 활용 SQL 실습 (심화)',
+        desc: 'rehab_db 준비 쿼리로 Workbench에서 직접 실행하며 부위별 환자 조회·기록 추가 프로시저를 활용합니다.',
+        href: './ch07-1-advanced/',
+        cta: '실습 시작',
+        active: true
       },
       {
         group: 'CH 08',

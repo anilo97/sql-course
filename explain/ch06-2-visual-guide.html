@@ -18,6 +18,8 @@
       --dark: #1E293B;
       --blue: #1D4ED8;
       --blue-bg: #EFF6FF;
+      --teal: #0F766E;
+      --teal-bg: #F0FDFA;
       --green: #15803D;
       --green-bg: #F0FDF4;
       --amber: #B45309;
@@ -142,11 +144,19 @@
     .node.done { border-color: var(--green); background: var(--green-bg); }
     .node.new-node { border-color: var(--purple); background: var(--purple-bg); }
 
-    /* STEP 3 전용 클러스터형 트리 시각화 */
+    /* STEP 3 & 4 공통 B-Tree 시각화 */
     .cluster-tree-wrap {
       padding: 16px;
       background: #FFFFFF;
       border: 1px solid var(--line);
+      margin-top: 16px;
+    }
+    .tree-section-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--dark);
+      margin-bottom: 10px;
+      display: block;
     }
     .tree-root-box {
       max-width: 340px;
@@ -155,6 +165,10 @@
       background: var(--blue-bg);
       text-align: center;
     }
+    .tree-root-box.secondary {
+      border-color: var(--teal);
+      background: var(--teal-bg);
+    }
     .tree-box-head {
       background: var(--blue);
       color: #FFFFFF;
@@ -162,6 +176,7 @@
       font-size: 13.5px;
       padding: 6px 12px;
     }
+    .tree-box-head.secondary { background: var(--teal); }
     .tree-box-body {
       font-family: 'Consolas', monospace;
       font-size: 14px;
@@ -178,6 +193,7 @@
       color: var(--blue);
       margin: 8px 0;
     }
+    .tree-arrows.secondary { color: var(--teal); }
     .tree-leaf-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -198,9 +214,10 @@
       font-weight: 700;
       padding: 5px 10px;
     }
+    .tree-leaf-head.secondary { background: var(--teal); }
     .tree-leaf-body {
       font-family: 'Consolas', 'Noto Sans KR', monospace;
-      font-size: 13.5px;
+      font-size: 13px;
       padding: 8px 12px;
       line-height: 1.7;
     }
@@ -220,6 +237,11 @@
       color: #0C4A6E;
       line-height: 1.5;
     }
+    .note-box.secondary {
+      border-color: #99F6E4;
+      background: var(--teal-bg);
+      color: #134E4A;
+    }
 
     .why-box {
       margin-top: 12px;
@@ -237,6 +259,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 13.5px; background: #FFFFFF; }
     th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; }
     th { background: #F1F5F9; font-weight: 700; }
+    tr.row-sorted td { background: var(--amber-bg); }
     .sql-pre {
       background: #0F172A;
       color: #E2E8F0;
@@ -350,7 +373,7 @@
     <!-- STEP 3: 클러스터형 인덱스 구성하기 -->
     <section class="panel" id="step2">
       <h2>3. 클러스터형 인덱스 구성하기 (PRIMARY KEY)</h2>
-      <div class="one-line">핵심: 인덱스 전용 리프 페이지를 따로 만들지 않고, '정렬된 실제 데이터 페이지 자체'가 리프 페이지 역할을 합니다.</div>
+      <div class="one-line">핵심: 별도 찾아보기 페이지를 만들지 않고, '실제 데이터 페이지 자체'를 mem_id 오름차순으로 재정렬해 리프 페이지로 씁니다.</div>
 
       <div class="stage">
         <div class="ctrl">
@@ -370,14 +393,14 @@ SELECT * FROM cluster;  -- mem_id 오름차순(CHA → DAH → JIH ...) 자동 �
     <!-- STEP 4: 보조 인덱스 구성하기 -->
     <section class="panel" id="step3">
       <h2>4. 보조 인덱스 구성하기 (UNIQUE)</h2>
-      <div class="one-line">핵심: 본문 데이터 순서는 그대로 두고, 정렬된 '별도의 찾아보기(리프) 페이지'를 새로 만듭니다.</div>
+      <div class="one-line">핵심: 본문 데이터 순서는 그대로 두고, 정렬된 '별도의 찾아보기(리프) 페이지'와 루트 페이지를 새로 만듭니다.</div>
 
       <div class="stage">
         <div class="ctrl">
-          <button class="btn" onclick="setSecond(false)">1단계: 인덱스 없음</button>
-          <button class="btn btn-primary" onclick="setSecond(true)">2단계: UNIQUE(mem_id) 지정</button>
+          <button class="btn" id="scBtnOff" onclick="setSecond(false)">1단계: 인덱스 없음</button>
+          <button class="btn btn-primary" id="scBtnOn" onclick="setSecond(true)">2단계: UNIQUE(mem_id) 지정</button>
         </div>
-        <div class="grid-2" id="secondView"></div>
+        <div id="secondView"></div>
         <div class="why-box" id="secondWhy"></div>
       </div>
 
@@ -506,10 +529,10 @@ SELECT * FROM second;  -- 본문은 입력 순서(NAY, MOM, JUN ...) 그대로 �
       ['JIH','지효'], ['MIN','미나'], ['DAH','다현'], ['CHA','채영'],
       ['ZZU','쯔위'], ['JYP','진영']
     ];
-    function renderPagesHtml(rows, title) {
+    function renderPagesHtml(rows, title, highlight) {
       let html = `<div><strong style="display:block;margin-bottom:6px;">${title}</strong><table><thead><tr><th>페이지</th><th>mem_id</th><th>mem_name</th></tr></thead><tbody>`;
       rows.forEach((r, i) => {
-        html += `<tr><td>#${1000 + Math.floor(i/4)}</td><td><strong>${r[0]}</strong></td><td>${r[1]}</td></tr>`;
+        html += `<tr class="${highlight ? 'row-sorted' : ''}"><td>#${1000 + Math.floor(i/4)}</td><td><strong>${r[0]}</strong></td><td>${r[1]}</td></tr>`;
       });
       return html + `</tbody></table></div>`;
     }
@@ -524,7 +547,7 @@ SELECT * FROM second;  -- 본문은 입력 순서(NAY, MOM, JUN ...) 그대로 �
         btnOff.classList.add('btn-primary');
         btnOn.classList.remove('btn-primary');
         view.innerHTML = `<div class="grid-2">` +
-          renderPagesHtml(sample, '실제 데이터 페이지 (인덱스 없음)') +
+          renderPagesHtml(sample, '실제 데이터 페이지 (인덱스 없음)', false) +
           `<div><strong style="display:block;margin-bottom:6px;">인덱스 구조</strong><div class="node" style="text-align:center;color:var(--muted);">아직 인덱스가 없습니다.</div></div>` +
           `</div>`;
         why.textContent = "인덱스가 없으면 INSERT한 순서(NAY, MOM, JUN...) 그대로 데이터 페이지에 쌓입니다.";
@@ -539,7 +562,12 @@ SELECT * FROM second;  -- 본문은 입력 순서(NAY, MOM, JUN ...) 그대로 �
         const leafRows = (arr) => arr.map(r => `<div class="tree-leaf-row"><strong>${r[0]}</strong><span>${r[1]}</span></div>`).join('');
 
         view.innerHTML = `
+          <div class="grid-2">
+            ${renderPagesHtml(sample, '① 적용 전: 원본 데이터 (입력 순서)', false)}
+            ${renderPagesHtml(sorted, '② 적용 후: 원본 데이터 자체 재정렬됨!', true)}
+          </div>
           <div class="cluster-tree-wrap">
+            <span class="tree-section-label">▼ 클러스터형 인덱스의 B-Tree 구조 (루트 → 리프)</span>
             <div class="tree-root-box">
               <div class="tree-box-head">루트 페이지 (#10)</div>
               <div class="tree-box-body">
@@ -582,17 +610,71 @@ SELECT * FROM second;  -- 본문은 입력 순서(NAY, MOM, JUN ...) 그대로 �
     function setSecond(on) {
       const view = document.getElementById('secondView');
       const why = document.getElementById('secondWhy');
+      const btnOff = document.getElementById('scBtnOff');
+      const btnOn = document.getElementById('scBtnOn');
+
       if (!on) {
-        view.innerHTML = renderPagesHtml(sample, '실제 데이터 페이지 (인덱스 없음)') +
-          `<div><strong style="display:block;margin-bottom:6px;">별도 찾아보기 페이지</strong><div class="node" style="text-align:center;color:var(--muted);">아직 인덱스가 없습니다.</div></div>`;
+        btnOff.classList.add('btn-primary');
+        btnOn.classList.remove('btn-primary');
+        view.innerHTML = `<div class="grid-2">` +
+          renderPagesHtml(sample, '실제 데이터 페이지 (인덱스 없음)', false) +
+          `<div><strong style="display:block;margin-bottom:6px;">별도 찾아보기 페이지</strong><div class="node" style="text-align:center;color:var(--muted);">아직 인덱스가 없습니다.</div></div>` +
+          `</div>`;
         why.textContent = "인덱스가 없으면 본문 데이터만 입력 순서대로 저장됩니다.";
       } else {
+        btnOff.classList.remove('btn-primary');
+        btnOn.classList.add('btn-primary');
         const idxSorted = sample.map((r, i) => [r[0], `#${1000 + Math.floor(i/4)} + #${(i%4)+1}`])
           .sort((a, b) => a[0].localeCompare(b[0]));
         let idxTable = `<div><strong style="display:block;margin-bottom:6px;">별도 찾아보기(리프) 페이지 (정렬됨)</strong><table><thead><tr><th>mem_id</th><th>위치 (페이지+오프셋)</th></tr></thead><tbody>`;
         idxSorted.forEach(r => { idxTable += `<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td></tr>`; });
         idxTable += `</tbody></table></div>`;
-        view.innerHTML = renderPagesHtml(sample, '실제 데이터 페이지 (입력 순서 그대로!)') + idxTable;
+
+        const l200 = idxSorted.slice(0, 4);
+        const l201 = idxSorted.slice(4, 8);
+        const l202 = idxSorted.slice(8, 10);
+        const secLeafRows = (arr) => arr.map(r => `<div class="tree-leaf-row"><strong>${r[0]}</strong><span>${r[1]}</span></div>`).join('');
+
+        view.innerHTML = `
+          <div class="grid-2">
+            ${renderPagesHtml(sample, '실제 데이터 페이지 (입력 순서 그대로!)', false)}
+            ${idxTable}
+          </div>
+          <div class="cluster-tree-wrap">
+            <span class="tree-section-label">▼ 보조 인덱스의 B-Tree 구조 (별도의 루트 → 인덱스 리프)</span>
+            <div class="tree-root-box secondary">
+              <div class="tree-box-head secondary">보조 인덱스 루트 (#50)</div>
+              <div class="tree-box-body">
+                ${l200[0][0]} &rarr; #200<br />
+                ${l201[0][0]} &rarr; #201<br />
+                ${l202[0][0]} &rarr; #202
+              </div>
+            </div>
+            <div class="tree-arrows secondary" aria-hidden="true">
+              <span>&swarr;</span>
+              <span>&darr;</span>
+              <span>&searr;</span>
+            </div>
+            <div class="tree-leaf-grid">
+              <div class="tree-leaf-card">
+                <div class="tree-leaf-head secondary">인덱스 리프 #200</div>
+                <div class="tree-leaf-body">${secLeafRows(l200)}</div>
+              </div>
+              <div class="tree-leaf-card">
+                <div class="tree-leaf-head secondary">인덱스 리프 #201</div>
+                <div class="tree-leaf-body">${secLeafRows(l201)}</div>
+              </div>
+              <div class="tree-leaf-card">
+                <div class="tree-leaf-head secondary">인덱스 리프 #202</div>
+                <div class="tree-leaf-body">${secLeafRows(l202)}</div>
+              </div>
+            </div>
+            <div class="note-box secondary">
+              <strong>클러스터형과의 차이:</strong> 보조 인덱스도 똑같이 <strong>B-Tree(루트 → 리프)</strong> 구조로 만들어집니다.
+              다만 리프 페이지에 실제 이름/데이터가 아니라 <strong>원본 데이터가 있는 위치(페이지+오프셋)</strong>가 저장되어 있어, 검색 시 원본 데이터 페이지로 한 번 더 이동합니다.
+            </div>
+          </div>
+        `;
         why.textContent = "UNIQUE 보조 인덱스는 본문을 건드리지 않습니다. 대신 별도의 찾아보기 페이지에 [키 값 + 페이지 번호 + 위치]를 정렬해 저장합니다.";
       }
     }

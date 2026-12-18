@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[초급 필수] 인덱스의 실제 사용 SQL 실습</title>
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <style>
+    .ref-panel { border: 1px solid #cbd5e1; background: #f8fafc; margin: 16px 0; }
+    .ref-panel summary { padding: 12px 16px; font-weight: 700; cursor: pointer; background: #eef2ff; color: #1e3a8a; }
+    .ref-body { padding: 14px 16px; font-size: 0.92rem; line-height: 1.55; overflow-x: auto; }
+    .ref-table { width: 100%; border-collapse: collapse; margin-top: 8px; background: #fff; }
+    .ref-table th, .ref-table td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
+    .ref-table th { background: #f1f5f9; }
+    .step-card { border: 1px solid #cbd5e1; background: #fff; padding: 20px; margin: 18px 0; }
+    .step-card.passed { border-left: 5px solid #15803d; background: #f0fdf4; }
+    .step-card.debug { border-top: 3px solid #d97706; }
+    .step-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .step-tag { font-size: 0.85rem; font-weight: 700; color: #1d4ed8; }
+    .step-card.debug .step-tag { color: #b45309; }
+    .step-status { font-size: 0.85rem; font-weight: 700; }
+    .sql-editor { width: 100%; min-height: 92px; padding: 12px; font-family: Consolas, monospace; font-size: 0.95rem; border: 1px solid #94a3b8; background: #0f172a; color: #f8fafc; margin-top: 10px; resize: vertical; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .btn { padding: 8px 14px; border: 1px solid #1e293b; background: #1e293b; color: #fff; cursor: pointer; font-weight: 600; font-family: inherit; font-size: 0.9rem; }
+    .btn.secondary { background: #fff; color: #1e293b; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .msg { margin-top: 10px; padding: 10px 12px; font-size: 0.92rem; display: none; }
+    .msg.ok { display: block; background: #dcfce7; border-left: 4px solid #15803d; color: #14532d; }
+    .msg.err { display: block; background: #fee2e2; border-left: 4px solid #b91c1c; color: #7f1d1d; }
+    .msg.info { display: block; background: #eff6ff; border-left: 4px solid #1d4ed8; color: #1e3a8a; }
+    .sol-pre { background: #1e293b; color: #e2e8f0; padding: 10px 12px; font-family: Consolas, monospace; font-size: 0.9rem; white-space: pre-wrap; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-left">
+      <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+      <span class="chapter-badge">SQL 실습 · 초급 필수</span>
+    </div>
+    <div class="nav-right" style="display:flex;gap:12px;align-items:center;">
+      <span id="progressText" style="font-weight:700;">완료: 0 / 12</span>
+      <button class="btn secondary" id="btnResetAll" type="button">전체 초기화</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <h1>[초급 필수] 인덱스의 실제 사용 SQL 실습</h1>
+    <p class="subtitle"><code>market_db</code>의 <code>member</code>·<code>buy</code> 테이블을 기준으로 인덱스 생성, 통계 반영, 실행 계획 검증, 안전 제거를 12단계로 익힙니다.</p>
+
+    <details class="ref-panel">
+      <summary>[참고] 실행 계획(EXPLAIN) 주요 값 뜻 &amp; 스키마 요약</summary>
+      <div class="ref-body">
+        <table class="ref-table">
+          <thead><tr><th><code>type</code> 값</th><th>뜻 (외울 필요 없이 참고)</th><th>인덱스 사용</th></tr></thead>
+          <tbody>
+            <tr><td><code>const</code></td><td>PK / UNIQUE로 <strong>단 1건</strong>을 즉시 조회 (가장 빠름)</td><td>사용</td></tr>
+            <tr><td><code>ref</code></td><td>일반 보조 인덱스로 같은 값 여러 건 조회</td><td>사용</td></tr>
+            <tr><td><code>range</code></td><td><code>&gt;=</code>, <code>&lt;=</code>, <code>BETWEEN</code> 등 범위 조회</td><td>사용</td></tr>
+            <tr><td><code>ALL</code></td><td>인덱스를 쓰지 않고 처음부터 끝까지 <strong>전체 스캔</strong></td><td>미사용</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:8px;"><strong>market_db 주요 열:</strong> <code>member</code>(<code>mem_id</code> PK, <code>mem_name</code>, <code>mem_weight</code>, <code>addr</code>, <code>phone1</code>, <code>phone2</code>, <code>height</code>, <code>birth_date</code>) / <code>buy</code>(<code>num</code>, <code>mem_id</code> FK, <code>prod_name</code>, <code>group_name</code>, <code>price</code>, <code>amount</code>)</p>
+      </div>
+    </details>
+
+    <div id="list"></div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'ch06_3_basic_state_v1';
+    const MISSIONS = [
+      {
+        step: "STEP 01 · 기존 인덱스 확인",
+        desc: "<code>member</code> 테이블에 설정된 기존 인덱스 목록을 확인하는 <code>SHOW INDEX</code> 쿼리를 작성하세요.",
+        starter: "SHOW INDEX\n  FROM ",
+        hint: "SHOW INDEX FROM member; 형식으로 작성합니다.",
+        solution: "SHOW INDEX FROM member;",
+        validate: s => /show\s+index\s+from\s+member/i.test(s)
+      },
+      {
+        step: "STEP 02 · 테이블 및 인덱스 크기 확인",
+        desc: "<code>member</code> 테이블의 <code>Data_length</code>와 <code>Index_length</code>를 확인하는 <code>SHOW TABLE STATUS</code> 쿼리를 작성하세요.",
+        starter: "SHOW TABLE STATUS\n  LIKE ",
+        hint: "LIKE 뒤에 테이블 이름을 작은따옴표로 감싸 'member'라고 적습니다.",
+        solution: "SHOW TABLE STATUS LIKE 'member';",
+        validate: s => /show\s+table\s+status\s+like\s+['"]member['"]/i.test(s)
+      },
+      {
+        step: "STEP 03 · 단순 보조 인덱스 생성",
+        desc: "<code>member</code> 테이블의 <code>addr</code>(주소) 열에 <code>idx_member_addr</code> 이름의 <strong>단순 보조 인덱스</strong>(중복 허용)를 생성하세요.",
+        starter: "CREATE INDEX idx_member_addr\n    ON member ();",
+        hint: "괄호 안에 addr을 넣으면 됩니다.",
+        solution: "CREATE INDEX idx_member_addr\n    ON member (addr);",
+        validate: s => /create\s+index\s+idx_member_addr\s+on\s+member\s*\(\s*addr\s*(?:asc|desc)?\s*\)/i.test(s)
+      },
+      {
+        step: "STEP 04 · 테이블 통계 정보 갱신",
+        desc: "방금 생성한 인덱스가 <code>SHOW TABLE STATUS</code>의 <code>Index_length</code>에 반영되도록 <code>member</code> 테이블을 분석(갱신)하세요.",
+        starter: "",
+        hint: "ANALYZE TABLE member; 명령어를 사용합니다.",
+        solution: "ANALYZE TABLE member;",
+        validate: s => /analyze\s+table\s+member/i.test(s)
+      },
+      {
+        step: "STEP 05 · 단순 보조 인덱스 생성 (중복 있는 열)",
+        desc: "<code>mem_weight</code> 열에는 중복 값이 있어 <code>UNIQUE</code>가 실패합니다. <code>idx_member_mem_weight</code> 이름의 <strong>단순 보조 인덱스</strong>를 생성하세요.",
+        starter: "CREATE INDEX ",
+        hint: "CREATE INDEX idx_member_mem_weight ON member (mem_weight);",
+        solution: "CREATE INDEX idx_member_mem_weight\n    ON member (mem_weight);",
+        validate: s => /create\s+index\s+idx_member_mem_weight\s+on\s+member\s*\(\s*mem_weight\s*(?:asc|desc)?\s*\)/i.test(s)
+      },
+      {
+        step: "STEP 06 · 고유 보조 인덱스 생성",
+        desc: "<code>member</code> 테이블의 <code>mem_name</code> 열에 <code>idx_member_mem_name</code> 이름의 <strong>고유 보조 인덱스</strong>(중복 불가)를 생성하세요.",
+        starter: "CREATE UNIQUE INDEX ",
+        hint: "CREATE UNIQUE INDEX idx_member_mem_name ON member (mem_name);",
+        solution: "CREATE UNIQUE INDEX idx_member_mem_name\n    ON member (mem_name);",
+        validate: s => /create\s+unique\s+index\s+idx_member_mem_name\s+on\s+member\s*\(\s*mem_name\s*(?:asc|desc)?\s*\)/i.test(s)
+      },
+      {
+        step: "STEP 07 · 실행 계획 확인 (const 확인)",
+        desc: "<code>mem_id = 'TWC'</code> 조건으로 <code>mem_id, mem_name, addr</code>를 조회할 때 <code>EXPLAIN FORMAT=TRADITIONAL</code>로 실행 계획을 확인하세요.",
+        starter: "EXPLAIN FORMAT=TRADITIONAL\nSELECT mem_id, mem_name, addr\n  FROM member\n WHERE ",
+        hint: "WHERE mem_id = 'TWC'; 를 완성하세요.",
+        solution: "EXPLAIN FORMAT=TRADITIONAL\nSELECT mem_id, mem_name, addr\n  FROM member\n WHERE mem_id = 'TWC';",
+        validate: s => /explain\s+format\s*=\s*traditional\s+select\s+mem_id\s*,\s*mem_name\s*,\s*addr\s+from\s+member\s+where\s+mem_id\s*=\s*['"]twc['"]/i.test(s)
+      },
+      {
+        step: "STEP 08 · 범위 조회 실행 계획 확인 (range)",
+        desc: "<code>height</code> 열에 <code>idx_member_height</code> 단순 보조 인덱스를 만든 뒤가 아니라, <code>height >= 165</code> 범위 조회의 <code>EXPLAIN FORMAT=TRADITIONAL</code> 쿼리를 작성하세요.",
+        starter: "EXPLAIN FORMAT=TRADITIONAL\nSELECT mem_name, height\n  FROM member\n WHERE ",
+        hint: "WHERE height >= 165; 로 범위 조건을 지정합니다.",
+        solution: "EXPLAIN FORMAT=TRADITIONAL\nSELECT mem_name, height\n  FROM member\n WHERE height >= 165;",
+        validate: s => /explain\s+format\s*=\s*traditional\s+select\s+mem_name\s*,\s*height\s+from\s+member\s+where\s+height\s*>=\s*165/i.test(s)
+      },
+      {
+        step: "STEP 09 · 보조 인덱스 제거",
+        desc: "<code>member</code> 테이블에서 직접 생성한 <code>idx_member_addr</code> 보조 인덱스를 제거하세요.",
+        starter: "DROP INDEX ",
+        hint: "DROP INDEX 인덱스_이름 ON 테이블_이름; 형식입니다.",
+        solution: "DROP INDEX idx_member_addr\n    ON member;",
+        validate: s => /drop\s+index\s+idx_member_addr\s+on\s+member/i.test(s)
+      },
+      {
+        step: "STEP 10 · 외래 키(FK) 먼저 해제하기",
+        desc: "<code>member</code>의 기본 키를 삭제하기 전에, 이를 참조하는 <code>buy</code> 테이블의 외래 키(<code>buy_ibfk_1</code>)를 먼저 제거하세요.",
+        starter: "ALTER TABLE buy\n DROP ",
+        hint: "ALTER TABLE buy DROP FOREIGN KEY buy_ibfk_1;",
+        solution: "ALTER TABLE buy\n DROP FOREIGN KEY buy_ibfk_1;",
+        validate: s => /alter\s+table\s+buy\s+drop\s+foreign\s+key\s+buy_ibfk_1/i.test(s)
+      },
+      {
+        step: "DEBUG 11 · 인덱스 무력화 연산 오류 수정",
+        isDebug: true,
+        desc: "아래 쿼리는 좌변의 <code>height</code> 열을 직접 가공해 인덱스를 무시(<code>ALL</code>)합니다. 연산을 <strong>우변</strong>으로 옮겨 <code>type: range</code>가 되도록 수정하세요.",
+        starter: "EXPLAIN FORMAT=TRADITIONAL\nSELECT mem_name, height\n  FROM member\n WHERE height * 2 >= 330;",
+        hint: "height >= 330 / 2 (또는 height >= 165)로 수정하세요.",
+        solution: "EXPLAIN FORMAT=TRADITIONAL\nSELECT mem_name, height\n  FROM member\n WHERE height >= 330 / 2;",
+        validate: s => /explain\s+format\s*=\s*traditional\s+select\s+mem_name\s*,\s*height\s+from\s+member\s+where\s+height\s*>=\s*(?:330\s*\/\s*2|165)/i.test(s)
+      },
+      {
+        step: "DEBUG 12 · PK 인덱스 잘못된 삭제 문법 수정",
+        isDebug: true,
+        desc: "아래 쿼리는 기본 키(<code>PRIMARY KEY</code>) 인덱스를 <code>DROP INDEX</code>로 지우려 해 오류가 납니다. 올바른 <code>ALTER TABLE</code> 문으로 수정하세요.",
+        starter: "DROP INDEX PRIMARY ON member;",
+        hint: "ALTER TABLE member DROP PRIMARY KEY; 로 바꿉니다.",
+        solution: "ALTER TABLE member\n DROP PRIMARY KEY;",
+        validate: s => /alter\s+table\s+member\s+drop\s+primary\s+key/i.test(s)
+      }
+    ];
+
+    function normalizeSql(raw) {
+      return raw
+        .replace(/--.*$/gm, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/;+\s*$/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function updateProgress() {
+      const done = MISSIONS.filter((_, i) => state[i]?.passed).length;
+      document.getElementById('progressText').textContent = `완료: ${done} / ${MISSIONS.length}`;
+    }
+
+    function render() {
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+      MISSIONS.forEach((m, i) => {
+        if (!state[i]) state[i] = { code: m.starter, tries: 0, passed: false };
+        const st = state[i];
+        const card = document.createElement('section');
+        card.className = 'step-card' + (st.passed ? ' passed' : '') + (m.isDebug ? ' debug' : '');
+        const unlockSol = st.passed || st.tries >= 2;
+        card.innerHTML = `
+          <div class="step-head">
+            <span class="step-tag">${m.step}</span>
+            <span class="step-status" id="status-${i}">${st.passed ? '완료 ✔' : (st.tries ? `오답 ${st.tries}회` : '미완료')}</span>
+          </div>
+          <p>${m.desc}</p>
+          <textarea class="sql-editor" id="ed-${i}" spellcheck="false">${st.code}</textarea>
+          <div class="btn-row">
+            <button class="btn" data-act="check" data-i="${i}">쿼리 채점</button>
+            <button class="btn secondary" data-act="hint" data-i="${i}">힌트</button>
+            <button class="btn secondary" data-act="sol" data-i="${i}" ${unlockSol ? '' : 'disabled'}>정답 보기 (2회 오답 후 열림)</button>
+            <button class="btn secondary" data-act="clear" data-i="${i}">지우기</button>
+          </div>
+          <div class="msg" id="msg-${i}"></div>
+        `;
+        list.appendChild(card);
+        card.querySelector(`#ed-${i}`).addEventListener('input', e => {
+          state[i].code = e.target.value;
+          saveState();
+        });
+      });
+      list.querySelectorAll('button[data-act]').forEach(btn => {
+        btn.addEventListener('click', () => handleAction(btn.dataset.act, Number(btn.dataset.i)));
+      });
+      updateProgress();
+    }
+
+    function handleAction(act, i) {
+      const m = MISSIONS[i];
+      const msg = document.getElementById(`msg-${i}`);
+      if (act === 'hint') {
+        msg.className = 'msg info';
+        msg.textContent = '힌트: ' + m.hint;
+      } else if (act === 'clear') {
+        state[i].code = '';
+        document.getElementById(`ed-${i}`).value = '';
+        msg.className = 'msg';
+        saveState();
+      } else if (act === 'sol') {
+        msg.className = 'msg info';
+        msg.innerHTML = '<strong>모범 정답:</strong><pre class="sol-pre">' + m.solution + '</pre>';
+      } else if (act === 'check') {
+        const sql = normalizeSql(document.getElementById(`ed-${i}`).value);
+        if (m.validate(sql)) {
+          state[i].passed = true;
+          msg.className = 'msg ok';
+          msg.textContent = '정답입니다! 잘 작성하셨습니다.';
+        } else {
+          state[i].tries += 1;
+          msg.className = 'msg err';
+          msg.textContent = `다시 확인해 보세요. (오답 ${state[i].tries}회${state[i].tries >= 2 ? ' · 이제 [정답 보기]를 열 수 있습니다.' : ''})`;
+        }
+        saveState();
+        render();
+      }
+    }
+
+    document.getElementById('btnResetAll').addEventListener('click', () => {
+      if (confirm('모든 진행 기록과 입력 코드를 초기화할까요?')) {
+        state = {};
+        saveState();
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

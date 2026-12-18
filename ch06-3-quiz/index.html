@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>인덱스 실행 계획 &amp; 설계 6원칙 챌린지</title>
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../supabase-config.js"></script>
+  <script src="../assets/js/supabase-service.js"></script>
+  <style>
+    .hud { display: flex; gap: 16px; align-items: center; font-weight: 700; font-size: 0.95rem; }
+    .hud .hearts { color: #dc2626; }
+    .ref-panel { border: 1px solid #cbd5e1; background: #f8fafc; margin: 16px 0; }
+    .ref-panel summary { padding: 12px 16px; font-weight: 700; cursor: pointer; background: #eef2ff; color: #1e3a8a; }
+    .ref-body { padding: 14px 16px; overflow-x: auto; font-size: 0.92rem; line-height: 1.55; }
+    .ref-table { width: 100%; border-collapse: collapse; margin-top: 8px; background: #fff; }
+    .ref-table th, .ref-table td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+    .ref-table th { background: #f1f5f9; }
+    .quiz-card { border: 1px solid #cbd5e1; padding: 24px; background: #fff; margin-top: 16px; }
+    .q-meta { font-size: 0.85rem; font-weight: 700; color: #1d4ed8; margin-bottom: 8px; }
+    .q-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 12px; }
+    .q-sql { background: #0f172a; color: #e2e8f0; padding: 14px 16px; font-family: Consolas, monospace; font-size: 0.95rem; white-space: pre-wrap; margin-bottom: 16px; }
+    .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 680px) { .options { grid-template-columns: 1fr; } }
+    .opt-btn { border: 1px solid #94a3b8; background: #fff; padding: 12px 14px; text-align: left; font-size: 0.95rem; cursor: pointer; font-family: inherit; }
+    .opt-btn:hover:not(:disabled) { background: #eff6ff; border-color: #1d4ed8; }
+    .opt-btn.correct { background: #dcfce7; border-color: #15803d; color: #14532d; font-weight: 700; }
+    .opt-btn.wrong { background: #fee2e2; border-color: #b91c1c; color: #7f1d1d; }
+    .feedback { margin-top: 14px; padding: 12px 14px; border-left: 4px solid #1d4ed8; background: #eff6ff; display: none; font-size: 0.94rem; }
+    .action-row { margin-top: 16px; display: flex; gap: 10px; justify-content: flex-end; }
+    .btn { padding: 9px 16px; border: 1px solid #1e293b; background: #1e293b; color: #fff; cursor: pointer; font-weight: 600; font-family: inherit; }
+    .btn.secondary { background: #fff; color: #1e293b; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .board { margin-top: 24px; border-top: 2px solid #1e293b; padding-top: 16px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-left">
+      <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+      <span class="chapter-badge">인덱스 판별 게임</span>
+    </div>
+    <div class="hud">
+      <span class="hearts" id="hudHearts">♥♥♥</span>
+      <span>점수: <strong id="hudScore">0</strong></span>
+      <span>시간: <strong id="hudTime">0</strong>초</span>
+      <button class="btn secondary" id="btnReset" type="button">처음부터</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <h1>인덱스 실행 계획 &amp; 설계 6원칙 챌린지</h1>
+    <p class="subtitle">쿼리를 보고 실행 계획(<code>type</code>) 결과와 인덱스 설계 판단 기준을 클릭으로 빠르게 익히는 워밍업입니다.</p>
+
+    <details class="ref-panel" open>
+      <summary>[참고] 실행 계획(EXPLAIN) 주요 값 뜻 &amp; 인덱스 설계 6원칙</summary>
+      <div class="ref-body">
+        <strong>1. 실행 계획 <code>type</code> 열 쉽게 읽기 (외울 필요 없이 필요할 때 확인하세요)</strong>
+        <table class="ref-table">
+          <thead><tr><th><code>type</code> 값</th><th>쉬운 뜻</th><th>인덱스 사용</th></tr></thead>
+          <tbody>
+            <tr><td><code>const</code></td><td>기본 키(PK) 또는 고유 키(UNIQUE)로 <strong>딱 1건</strong>을 즉시 찾음 (가장 빠름)</td><td>사용 (최적)</td></tr>
+            <tr><td><code>ref</code></td><td>중복을 허용하는 일반 보조 인덱스로 같은 값 여러 건을 찾음</td><td>사용</td></tr>
+            <tr><td><code>range</code></td><td><code>&gt;=</code>, <code>&lt;=</code>, <code>BETWEEN</code> 등으로 <strong>일부 범위</strong>만 인덱스로 찾음</td><td>사용</td></tr>
+            <tr><td><code>ALL</code></td><td>인덱스를 쓰지 않고 테이블 처음부터 끝까지 <strong>전체 스캔</strong></td><td>미사용</td></tr>
+          </tbody>
+        </table>
+        <strong style="display:block;margin-top:12px;">2. 인덱스 설계 6원칙 요약</strong>
+        <ul style="margin:6px 0 0 18px;">
+          <li>하나의 열에 하나의 인덱스 생성이 기본 / <code>SELECT</code>가 아닌 <code>WHERE</code> 절 열에 생성</li>
+          <li>자주 조회되는 열에만 생성 / 성별처럼 <strong>중복도가 높은 열</strong>에는 생성하지 않음</li>
+          <li>클러스터형(PK)은 테이블당 1개만 가능 / 안 쓰는 인덱스는 <code>DROP INDEX</code>로 정리</li>
+        </ul>
+      </div>
+    </details>
+
+    <section id="startBox" class="quiz-card">
+      <div class="q-title">총 10문제 · 하트 3개로 도전하세요</div>
+      <p style="margin-bottom:14px;color:#334155;">닉네임을 입력하면 완료 시 순위표에 기록됩니다. (비워두면 <code>익명</code>으로 저장)</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <input type="text" id="nickname" placeholder="닉네임 입력 (예: 홍길동)" style="padding:9px 12px;border:1px solid #94a3b8;font-size:0.95rem;" />
+        <button class="btn" id="btnStart" type="button">챌린지 시작</button>
+      </div>
+    </section>
+
+    <section id="quizBox" class="quiz-card hidden">
+      <div class="q-meta" id="qMeta">문제 1 / 10</div>
+      <div class="q-title" id="qTitle"></div>
+      <pre class="q-sql" id="qSql"></pre>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="action-row">
+        <button class="btn" id="btnNext" type="button" disabled>다음 문제 &rarr;</button>
+      </div>
+    </section>
+
+    <section id="resultBox" class="quiz-card hidden">
+      <div class="q-title" id="resTitle">챌린지 완료!</div>
+      <p id="resDesc" style="margin-bottom:14px;"></p>
+      <button class="btn" id="btnRetry" type="button">다시 도전하기</button>
+    </section>
+
+    <section class="board">
+      <h2 style="font-size:1.1rem;margin-bottom:8px;">실시간 순위표 (Top 15)</h2>
+      <table class="ref-table">
+        <thead><tr><th>순위</th><th>닉네임</th><th>점수</th><th>소요 시간</th></tr></thead>
+        <tbody id="leaderBody"><tr><td colspan="4" style="text-align:center;color:#64748b;">불러오는 중...</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const CHAPTER_ID = 'ch06-3-quiz';
+    const QUESTIONS = [
+      {
+        title: "다음 실행 계획의 예상 type 값은?",
+        sql: "EXPLAIN FORMAT=TRADITIONAL\nSELECT mem_id, mem_name, addr\n  FROM member\n WHERE mem_id = 'TWC';  -- mem_id는 PRIMARY KEY",
+        opts: ["const (PK로 1건 즉시 조회)", "ALL (전체 테이블 스캔)", "range (범위 조회)", "index (인덱스 전체 스캔)"],
+        ans: 0,
+        exp: "PRIMARY KEY(클러스터형 인덱스)로 = 조건 단일 값을 찾으면 단 1건을 상수 시간처럼 찾는 type: const가 출력됩니다."
+      },
+      {
+        title: "인덱스가 걸린 열을 SELECT 절에만 나열하면 실행 계획 type은?",
+        sql: "EXPLAIN FORMAT=TRADITIONAL\nSELECT mem_id, mem_name, addr\n  FROM member;  -- WHERE 절 없음",
+        opts: ["const", "range", "ALL (인덱스 미사용)", "ref"],
+        ans: 2,
+        exp: "인덱스는 반드시 WHERE 절 검색 조건으로 써야 작동합니다. SELECT 절에만 나열하면 전체 스캔(ALL)을 합니다."
+      },
+      {
+        title: "WHERE 절의 인덱스 열에 곱셈 연산을 하면 어떻게 될까요?",
+        sql: "EXPLAIN FORMAT=TRADITIONAL\nSELECT mem_name, mem_number\n  FROM member\n WHERE mem_number * 2 >= 14;",
+        opts: ["type: range (정상 사용)", "type: ALL (인덱스 무시됨)", "type: const (최적 사용)", "문법 에러 발생"],
+        ans: 1,
+        exp: "인덱스 열(mem_number)을 좌변에서 직접 가공(* 2)하면 인덱스를 쓰지 못하고 ALL로 바뀝니다. 우변으로 이항(>= 14 / 2)해야 합니다."
+      },
+      {
+        title: "연산을 우변으로 옮긴 쿼리의 실행 계획 type은?",
+        sql: "EXPLAIN FORMAT=TRADITIONAL\nSELECT mem_name, mem_number\n  FROM member\n WHERE mem_number >= 14 / 2;",
+        opts: ["type: ALL", "type: const", "type: range", "인덱스 삭제됨"],
+        ans: 2,
+        exp: "열은 가공하지 않고 비교 값 쪽(14 / 2)만 계산하게 하면 보조 인덱스를 정상 사용해 type: range가 됩니다."
+      },
+      {
+        title: "CREATE INDEX를 실행한 직후 SHOW TABLE STATUS의 Index_length가 0으로 보입니다. 먼저 실행할 명령은?",
+        sql: "-- 보조 인덱스 생성 직후 통계 반영 필요\nCREATE INDEX idx_member_addr ON member (addr);",
+        opts: ["DROP INDEX member;", "ANALYZE TABLE member;", "EXPLAIN member;", "FLUSH PRIVILEGES;"],
+        ans: 1,
+        exp: "새로 생성한 인덱스를 테이블 통계 정보에 반영해 크기를 확인하려면 ANALYZE TABLE 테이블명;을 실행해야 합니다."
+      },
+      {
+        title: "이미 중복된 값(48kg)이 들어 있는 mem_weight 열에 UNIQUE 인덱스를 걸면?",
+        sql: "CREATE UNIQUE INDEX idx_member_mem_weight\n    ON member (mem_weight);",
+        opts: ["자동으로 중복을 지우고 생성", "오류가 발생해 생성되지 않음", "단순 보조 인덱스로 자동 변경", "정상 생성됨"],
+        ans: 1,
+        exp: "UNIQUE 인덱스는 중복을 허용하지 않으므로 기존 데이터에 중복값이 있으면 오류가 발생합니다."
+      },
+      {
+        title: "PRIMARY KEY로 자동 생성된 클러스터형 인덱스를 삭제하는 올바른 방법은?",
+        sql: "-- member 테이블의 기본 키 인덱스 제거",
+        opts: ["DROP INDEX PRIMARY ON member;", "ALTER TABLE member DROP PRIMARY KEY;", "DELETE INDEX PRIMARY;", "TRUNCATE INDEX member;"],
+        ans: 1,
+        exp: "PK나 UNIQUE 제약 조건으로 자동 생성된 인덱스는 DROP INDEX로 지울 수 없으며 ALTER TABLE로 제약 조건을 제거해야 합니다."
+      },
+      {
+        title: "다음 중 인덱스를 만들기에 가장 부적합한 열은? (설계 6원칙)",
+        sql: "-- 후보 열 선택",
+        opts: ["회원 아이디 (중복 없음)", "성별 (M/F 두 값만 반복)", "고유 이메일 (중복 없음)", "사원 번호 (중복 없음)"],
+        ans: 1,
+        exp: "성별처럼 값의 종류가 적고 중복도가 높은 열은 인덱스를 만들어도 효율이 거의 없어 INSERT 성능만 떨어집니다."
+      },
+      {
+        title: "전체 10명 중 10명 모두 해당하는 조건(>= 1)을 조회할 때 옵티마이저의 선택은?",
+        sql: "EXPLAIN FORMAT=TRADITIONAL\nSELECT mem_name, mem_number\n  FROM member\n WHERE mem_number >= 1;",
+        opts: ["type: ALL (전체 스캔이 더 빠름)", "type: const", "type: range", "오류 발생"],
+        ans: 0,
+        exp: "조회 대상이 사실상 전체 데이터이면 인덱스와 데이터 페이지를 오가는 것보다 처음부터 전체 스캔(ALL)하는 것이 더 빠릅니다."
+      },
+      {
+        title: "부모 테이블(member)의 PK가 자식 테이블(buy)의 FK로 참조 중일 때 안전한 삭제 순서는?",
+        sql: "-- 인덱스 완전 정리 순서",
+        opts: ["PK → 보조 인덱스 → FK", "FK → PK → 보조 인덱스", "보조 인덱스 → FK → PK", "순서 상관없음"],
+        ans: 2,
+        exp: "권장 안전 삭제 순서는 [보조 인덱스 DROP INDEX] → [외래 키 DROP FOREIGN KEY] → [기본 키 DROP PRIMARY KEY]입니다."
+      }
+    ];
+
+    let deck = [], idx = 0, score = 0, hearts = 3, elapsed = 0, timer = null, locked = false;
+
+    const $ = id => document.getElementById(id);
+    function renderHud() {
+      $('hudHearts').textContent = '♥'.repeat(hearts) + '♡'.repeat(Math.max(0, 3 - hearts));$('hudScore').textContent = score;
+      $('hudTime').textContent = elapsed;
+    }
+
+    async function loadBoard() {
+      const tbody = $('leaderBody');
+      if (!window.SqlCourseDB || typeof window.SqlCourseDB.fetchLeaderboard !== 'function') {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748b;">로컬 모드 (순위표 비활성)</td></tr>';
+        return;
+      }
+      try {
+        const res = await window.SqlCourseDB.fetchLeaderboard({ chapterId: CHAPTER_ID, limit: 15, sortBy: 'score' });
+        const rows = Array.isArray(res) ? res : (res && res.data ? res.data : []);
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748b;">아직 기록이 없습니다. 첫 번째 도전자에 도전하세요!</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map((r, i) => `
+          <tr><td>${i + 1}</td><td>${r.nickname || '익명'}</td><td>${r.score}점</td><td>${r.elapsed_sec ?? r.elapsedSec ?? 0}초</td></tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748b;">순위표를 불러올 수 없습니다.</td></tr>';
+      }
+    }
+
+    function startQuiz() {
+      deck = [...QUESTIONS].sort(() => Math.random() - 0.5);
+      idx = 0; score = 0; hearts = 3; elapsed = 0; locked = false;
+      clearInterval(timer);
+      timer = setInterval(() => { elapsed++; renderHud(); }, 1000);
+      $('startBox').classList.add('hidden');
+      $('resultBox').classList.add('hidden');$('quizBox').classList.remove('hidden');
+      renderHud();
+      showQuestion();
+    }
+
+    function showQuestion() {
+      locked = false;
+      const q = deck[idx];
+      $('qMeta').textContent = `문제 ${idx + 1} / ${deck.length}`;
+      $('qTitle').textContent = q.title;
+      $('qSql').textContent = q.sql;
+      $('feedback').style.display = 'none';$('btnNext').disabled = true;
+      $('options').innerHTML = q.opts.map((opt, i) =>
+        `<button class="opt-btn" type="button" data-i="${i}">${i + 1}. ${opt}</button>`
+      ).join('');
+      $('options').querySelectorAll('.opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => choose(Number(btn.dataset.i)));
+      });
+    }
+
+    function choose(i) {
+      if (locked) return;
+      locked = true;
+      const q = deck[idx];
+      const btns = $('options').querySelectorAll('.opt-btn');
+      btns.forEach(b => b.disabled = true);
+      if (i === q.ans) {
+        btns[i].classList.add('correct');
+        score += 10;
+        $('feedback').textContent = '정답! ' + q.exp;
+      } else {
+        btns[i].classList.add('wrong');
+        btns[q.ans].classList.add('correct');
+        hearts--;
+        $('feedback').textContent = '오답! ' + q.exp;
+      }
+      $('feedback').style.display = 'block';
+      renderHud();
+      if (hearts <= 0) {
+        $('btnNext').textContent = '결과 보기';
+      } else if (idx === deck.length - 1) {
+        $('btnNext').textContent = '결과 보기';
+      } else {
+        $('btnNext').textContent = '다음 문제 →';
+      }
+      $('btnNext').disabled = false;
+    }
+
+    async function finishQuiz() {
+      clearInterval(timer);
+      $('quizBox').classList.add('hidden');$('resultBox').classList.remove('hidden');
+      const nick = ($('nickname').value || '').trim() || '익명';
+      $('resTitle').textContent = hearts > 0 ? '챌린지 완주!' : '도전 종료!';
+      $('resDesc').textContent = `${nick}님 점수: ${score}점 / ${deck.length * 10}점 · 소요 시간: ${elapsed}초`;
+      if (window.SqlCourseDB && typeof window.SqlCourseDB.submitScore === 'function') {
+        try {
+          await window.SqlCourseDB.submitScore({
+            chapterId: CHAPTER_ID,
+            nickname: nick,
+            score,
+            totalQuestions: deck.length,
+            elapsedSec: elapsed
+          });
+          loadBoard();
+        } catch (e) {}
+      }
+    }
+
+    $('btnStart').addEventListener('click', startQuiz);
+    $('btnRetry').addEventListener('click', startQuiz);$('btnReset').addEventListener('click', () => {
+      clearInterval(timer);
+      $('quizBox').classList.add('hidden');
+      $('resultBox').classList.add('hidden');$('startBox').classList.remove('hidden');
+      hearts = 3; score = 0; elapsed = 0; renderHud();
+    });
+    $('btnNext').addEventListener('click', () => {
+      if (hearts <= 0 || idx === deck.length - 1) finishQuiz();
+      else { idx++; showQuestion(); }
+    });
+
+    loadBoard();
+  </script>
+</body>
+</html>

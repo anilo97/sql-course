@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[심화] 헬스케어 인덱스 최적화 SQL 실습</title>
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <style>
+    .ref-panel { border: 1px solid #cbd5e1; background: #f8fafc; margin: 16px 0; }
+    .ref-panel summary { padding: 12px 16px; font-weight: 700; cursor: pointer; background: #eef2ff; color: #1e3a8a; }
+    .ref-body { padding: 14px 16px; font-size: 0.92rem; line-height: 1.55; overflow-x: auto; }
+    .ref-table { width: 100%; border-collapse: collapse; margin-top: 8px; background: #fff; }
+    .ref-table th, .ref-table td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
+    .ref-table th { background: #f1f5f9; }
+    .prep-sql { background: #0f172a; color: #e2e8f0; padding: 12px 14px; font-family: Consolas, monospace; font-size: 0.88rem; white-space: pre-wrap; margin-top: 8px; }
+    .step-card { border: 1px solid #cbd5e1; background: #fff; padding: 20px; margin: 18px 0; }
+    .step-card.passed { border-left: 5px solid #15803d; background: #f0fdf4; }
+    .step-card.debug { border-top: 3px solid #d97706; }
+    .step-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .step-tag { font-size: 0.85rem; font-weight: 700; color: #1d4ed8; }
+    .step-card.debug .step-tag { color: #b45309; }
+    .step-status { font-size: 0.85rem; font-weight: 700; }
+    .sql-editor { width: 100%; min-height: 96px; padding: 12px; font-family: Consolas, monospace; font-size: 0.95rem; border: 1px solid #94a3b8; background: #0f172a; color: #f8fafc; margin-top: 10px; resize: vertical; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .btn { padding: 8px 14px; border: 1px solid #1e293b; background: #1e293b; color: #fff; cursor: pointer; font-weight: 600; font-family: inherit; font-size: 0.9rem; }
+    .btn.secondary { background: #fff; color: #1e293b; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .msg { margin-top: 10px; padding: 10px 12px; font-size: 0.92rem; display: none; }
+    .msg.ok { display: block; background: #dcfce7; border-left: 4px solid #15803d; color: #14532d; }
+    .msg.err { display: block; background: #fee2e2; border-left: 4px solid #b91c1c; color: #7f1d1d; }
+    .msg.info { display: block; background: #eff6ff; border-left: 4px solid #1d4ed8; color: #1e3a8a; }
+    .sol-pre { background: #1e293b; color: #e2e8f0; padding: 10px 12px; font-family: Consolas, monospace; font-size: 0.9rem; white-space: pre-wrap; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-left">
+      <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+      <span class="chapter-badge">SQL 실습 · 심화 응용</span>
+    </div>
+    <div class="nav-right" style="display:flex;gap:12px;align-items:center;">
+      <span id="progressText" style="font-weight:700;">완료: 0 / 6</span>
+      <button class="btn secondary" id="btnResetAll" type="button">전체 초기화</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <h1>[심화] 헬스케어 인덱스 최적화 SQL 실습</h1>
+    <p class="subtitle">디지털 재활·헬스케어 DB(<code>rehab_db</code>)에서 MySQL Workbench로 직접 테이블을 만들고, 쉽게 따라 하며 실행 계획과 인덱스를 점검하는 6단계 실습입니다.</p>
+
+    <details class="ref-panel" open>
+      <summary>[1] MySQL Workbench 사전 준비 쿼리 (복사해 먼저 실행하세요)</summary>
+      <div class="ref-body">
+        <button class="btn secondary" id="btnCopyPrep" type="button">준비 쿼리 전체 복사</button>
+        <pre class="prep-sql" id="prepSql">DROP DATABASE IF EXISTS rehab_db;
+CREATE DATABASE rehab_db;
+USE rehab_db;
+
+CREATE TABLE patient (
+  patient_id CHAR(4) PRIMARY KEY,
+  name       VARCHAR(20) NOT NULL,
+  rehab_part VARCHAR(20)
+);
+
+CREATE TABLE exercise_log (
+  log_id     INT AUTO_INCREMENT PRIMARY KEY,
+  patient_id CHAR(4) NOT NULL,
+  avg_rom    FLOAT,
+  pain_score INT,
+  FOREIGN KEY (patient_id) REFERENCES patient (patient_id)
+);
+
+INSERT INTO patient VALUES
+  ('P001', '김민수', '어깨'),
+  ('P002', '이지은', '무릎'),
+  ('P003', '박서준', '허리');
+
+INSERT INTO exercise_log (patient_id, avg_rom, pain_score) VALUES
+  ('P001', 142.5, 3),
+  ('P001', 148.0, 2),
+  ('P002', 91.0,  5),
+  ('P002', 96.5,  4),
+  ('P003', 110.0, 6);</pre>
+      </div>
+    </details>
+
+    <details class="ref-panel">
+      <summary>[2] 실행 계획(EXPLAIN) 결과 읽는 법 (외우지 말고 참고하세요)</summary>
+      <div class="ref-body">
+        <table class="ref-table">
+          <thead><tr><th><code>type</code> 값</th><th>쉬운 뜻</th><th>예시</th></tr></thead>
+          <tbody>
+            <tr><td><code>const</code></td><td>기본 키(PK) 등으로 <strong>딱 1건</strong>을 즉시 찾음 (가장 빠름)</td><td><code>WHERE patient_id = 'P001'</code></td></tr>
+            <tr><td><code>ref</code></td><td>중복을 허용하는 보조 인덱스로 같은 값 여러 건을 찾음</td><td><code>WHERE patient_id = 'P001'</code> (로그)</td></tr>
+            <tr><td><code>range</code></td><td><code>&gt;=</code>, <code>&lt;=</code> 등 <strong>일부 범위</strong>를 인덱스로 찾음</td><td><code>WHERE pain_score &gt;= 5</code></td></tr>
+            <tr><td><code>ALL</code></td><td>인덱스를 쓰지 않고 처음부터 끝까지 <strong>전체 스캔</strong></td><td>열 가공 연산(<code>avg_rom + 10 &gt;= 150</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <div id="list"></div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'ch06_3_advanced_state_v1';
+    const MISSIONS = [
+      {
+        step: "STEP 01 · 환자 기본 키 인덱스 조회 (const 확인)",
+        desc: "<code>patient</code> 테이블에서 <code>patient_id = 'P001'</code> 환자를 조회하는 <code>EXPLAIN FORMAT=TRADITIONAL</code> 쿼리를 작성하세요. (PK이므로 <code>type: const</code>)",
+        starter: "EXPLAIN FORMAT=TRADITIONAL\nSELECT *\n  FROM patient\n WHERE ",
+        hint: "WHERE patient_id = 'P001'; 를 작성하세요.",
+        solution: "EXPLAIN FORMAT=TRADITIONAL\nSELECT *\n  FROM patient\n WHERE patient_id = 'P001';",
+        validate: s => /explain\s+format\s*=\s*traditional\s+select\s+\*\s+from\s+patient\s+where\s+patient_id\s*=\s*['"]p001['"]/i.test(s)
+      },
+      {
+        step: "STEP 02 · 통증 점수 보조 인덱스 생성",
+        desc: "<code>exercise_log</code> 테이블의 <code>pain_score</code> 열에 <code>idx_log_pain</code> 이름의 단순 보조 인덱스를 생성하세요.",
+        starter: "CREATE INDEX idx_log_pain\n    ON ",
+        hint: "CREATE INDEX idx_log_pain ON exercise_log (pain_score);",
+        solution: "CREATE INDEX idx_log_pain\n    ON exercise_log (pain_score);",
+        validate: s => /create\s+index\s+idx_log_pain\s+on\s+exercise_log\s*\(\s*pain_score\s*(?:asc|desc)?\s*\)/i.test(s)
+      },
+      {
+        step: "STEP 03 · 테이블 통계 반영",
+        desc: "생성한 <code>idx_log_pain</code> 인덱스가 <code>SHOW TABLE STATUS</code>에 반영되도록 <code>exercise_log</code> 테이블을 분석(갱신)하세요.",
+        starter: "",
+        hint: "ANALYZE TABLE exercise_log;",
+        solution: "ANALYZE TABLE exercise_log;",
+        validate: s => /analyze\s+table\s+exercise_log/i.test(s)
+      },
+      {
+        step: "STEP 04 · 고위험 통증 기록 범위 조회 검증 (range)",
+        desc: "통증 점수(<code>pain_score</code>)가 <code>5</code> 이상인 운동 기록을 <code>EXPLAIN FORMAT=TRADITIONAL</code>로 확인해 인덱스를 타는지 점검하세요.",
+        starter: "EXPLAIN FORMAT=TRADITIONAL\nSELECT patient_id, pain_score\n  FROM exercise_log\n WHERE ",
+        hint: "WHERE pain_score >= 5;",
+        solution: "EXPLAIN FORMAT=TRADITIONAL\nSELECT patient_id, pain_score\n  FROM exercise_log\n WHERE pain_score >= 5;",
+        validate: s => /explain\s+format\s*=\s*traditional\s+select\s+patient_id\s*,\s*pain_score\s+from\s+exercise_log\s+where\s+pain_score\s*>=\s*5/i.test(s)
+      },
+      {
+        step: "DEBUG 05 · 열 가공 연산 우변 이항하기",
+        isDebug: true,
+        desc: "아래 쿼리는 좌변에서 <code>pain_score</code>를 직접 가공(<code>+ 2</code>)해 인덱스를 무시합니다. 연산을 <strong>우변</strong>으로 옮겨 수정하세요.",
+        starter: "EXPLAIN FORMAT=TRADITIONAL\nSELECT patient_id, pain_score\n  FROM exercise_log\n WHERE pain_score + 2 >= 7;",
+        hint: "WHERE pain_score >= 7 - 2 (또는 pain_score >= 5)로 수정합니다.",
+        solution: "EXPLAIN FORMAT=TRADITIONAL\nSELECT patient_id, pain_score\n  FROM exercise_log\n WHERE pain_score >= 7 - 2;",
+        validate: s => /explain\s+format\s*=\s*traditional\s+select\s+patient_id\s*,\s*pain_score\s+from\s+exercise_log\s+where\s+pain_score\s*>=\s*(?:7\s*-\s*2|5)/i.test(s)
+      },
+      {
+        step: "STEP 06 · 사용하지 않는 보조 인덱스 정리",
+        desc: "<code>exercise_log</code> 테이블에서 테스트로 생성한 <code>idx_log_pain</code> 보조 인덱스를 제거해 INSERT 부하를 줄이세요.",
+        starter: "DROP INDEX ",
+        hint: "DROP INDEX idx_log_pain ON exercise_log;",
+        solution: "DROP INDEX idx_log_pain\n    ON exercise_log;",
+        validate: s => /drop\s+index\s+idx_log_pain\s+on\s+exercise_log/i.test(s)
+      }
+    ];
+
+    function normalizeSql(raw) {
+      return raw
+        .replace(/--.*$/gm, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/;+\s*$/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function updateProgress() {
+      const done = MISSIONS.filter((_, i) => state[i]?.passed).length;
+      document.getElementById('progressText').textContent = `완료: ${done} / ${MISSIONS.length}`;
+    }
+
+    function render() {
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+      MISSIONS.forEach((m, i) => {
+        if (!state[i]) state[i] = { code: m.starter, tries: 0, passed: false };
+        const st = state[i];
+        const card = document.createElement('section');
+        card.className = 'step-card' + (st.passed ? ' passed' : '') + (m.isDebug ? ' debug' : '');
+        const unlockSol = st.passed || st.tries >= 2;
+        card.innerHTML = `
+          <div class="step-head">
+            <span class="step-tag">${m.step}</span>
+            <span class="step-status">${st.passed ? '완료 ✔' : (st.tries ? `오답 ${st.tries}회` : '미완료')}</span>
+          </div>
+          <p>${m.desc}</p>
+          <textarea class="sql-editor" id="ed-${i}" spellcheck="false">${st.code}</textarea>
+          <div class="btn-row">
+            <button class="btn" data-act="check" data-i="${i}">쿼리 채점</button>
+            <button class="btn secondary" data-act="hint" data-i="${i}">힌트</button>
+            <button class="btn secondary" data-act="sol" data-i="${i}" ${unlockSol ? '' : 'disabled'}>정답 보기 (2회 오답 후 열림)</button>
+            <button class="btn secondary" data-act="clear" data-i="${i}">지우기</button>
+          </div>
+          <div class="msg" id="msg-${i}"></div>
+        `;
+        list.appendChild(card);
+        card.querySelector(`#ed-${i}`).addEventListener('input', e => {
+          state[i].code = e.target.value;
+          saveState();
+        });
+      });
+      list.querySelectorAll('button[data-act]').forEach(btn => {
+        btn.addEventListener('click', () => handleAction(btn.dataset.act, Number(btn.dataset.i)));
+      });
+      updateProgress();
+    }
+
+    function handleAction(act, i) {
+      const m = MISSIONS[i];
+      const msg = document.getElementById(`msg-${i}`);
+      if (act === 'hint') {
+        msg.className = 'msg info';
+        msg.textContent = '힌트: ' + m.hint;
+      } else if (act === 'clear') {
+        state[i].code = '';
+        document.getElementById(`ed-${i}`).value = '';
+        msg.className = 'msg';
+        saveState();
+      } else if (act === 'sol') {
+        msg.className = 'msg info';
+        msg.innerHTML = '<strong>모범 정답:</strong><pre class="sol-pre">' + m.solution + '</pre>';
+      } else if (act === 'check') {
+        const sql = normalizeSql(document.getElementById(`ed-${i}`).value);
+        if (m.validate(sql)) {
+          state[i].passed = true;
+          msg.className = 'msg ok';
+          msg.textContent = '정답입니다! MySQL Workbench에서도 직접 실행해 실행 계획(type)을 확인해 보세요.';
+        } else {
+          state[i].tries += 1;
+          msg.className = 'msg err';
+          msg.textContent = `다시 확인해 보세요. (오답 ${state[i].tries}회${state[i].tries >= 2 ? ' · 이제 [정답 보기]를 열 수 있습니다.' : ''})`;
+        }
+        saveState();
+        render();
+      }
+    }
+
+    document.getElementById('btnCopyPrep').addEventListener('click', () => {
+      navigator.clipboard.writeText(document.getElementById('prepSql').textContent);
+      document.getElementById('btnCopyPrep').textContent = '복사 완료!';
+      setTimeout(() => { document.getElementById('btnCopyPrep').textContent = '준비 쿼리 전체 복사'; }, 1500);
+    });
+
+    document.getElementById('btnResetAll').addEventListener('click', () => {
+      if (confirm('모든 진행 기록과 입력 코드를 초기화할까요?')) {
+        state = {};
+        saveState();
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

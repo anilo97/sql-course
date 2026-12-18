@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CH 07-3 트리거 작동 원리 &amp; OLD/NEW 판별 퀴즈</title>
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../supabase-config.js"></script>
+  <script src="../assets/js/supabase-service.js"></script>
+  <style>
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .hud-hearts { color: #DC2626; letter-spacing: 2px; font-size: 18px; }
+    .hud-score { color: var(--primary, #1D4ED8); }
+    .hud-timer {
+      background-color: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: var(--primary, #1D4ED8);
+      padding: 2px 10px;
+    }
+    .ref-toggle {
+      margin-bottom: 20px;
+      border: 1px solid var(--border-light, #CBD5E1);
+      background-color: var(--bg-subtle, #F8FAFC);
+    }
+    .ref-toggle summary {
+      padding: 12px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--primary, #1D4ED8);
+      user-select: none;
+    }
+    .ref-content {
+      padding: 0 16px 16px;
+      overflow-x: auto;
+    }
+    .ref-content table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      background-color: #FFFFFF;
+    }
+    .ref-content th, .ref-content td {
+      border: 1px solid var(--border-light, #CBD5E1);
+      padding: 8px 12px;
+      text-align: left;
+    }
+    .ref-content th { background-color: #EFF6FF; font-weight: 700; }
+    .start-panel {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background-color: var(--bg-subtle, #F8FAFC);
+      border: 1px solid var(--border-light, #CBD5E1);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+    }
+    .start-panel label { font-weight: 700; font-size: 15.5px; }
+    .start-panel input {
+      width: 220px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-light, #CBD5E1);
+      font-size: 15px;
+    }
+    .stage-card {
+      border: 2px solid var(--border-dark, #1E293B);
+      background-color: #FFFFFF;
+      padding: 22px 24px;
+      margin-bottom: 32px;
+    }
+    .stage-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .level-tag {
+      font-size: 13px;
+      font-weight: 700;
+      background-color: #FEF3C7;
+      color: #92400E;
+      padding: 2px 8px;
+    }
+    .stage-num {
+      font-family: 'Consolas', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted, #64748B);
+    }
+    .question-text {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    pre.code-box {
+      background-color: var(--bg-code, #0F172A);
+      color: #F8FAFC;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 15px;
+      line-height: 1.6;
+      padding: 16px 18px;
+      overflow-x: auto;
+      margin-bottom: 18px;
+    }
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 680px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+    .option-btn {
+      text-align: left;
+      padding: 13px 16px;
+      border: 1px solid var(--border-light, #CBD5E1);
+      background-color: #FFFFFF;
+      font-family: 'Consolas', 'Noto Sans KR', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main, #0F172A);
+      cursor: pointer;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--primary, #1D4ED8);
+      background-color: #EFF6FF;
+    }
+    .option-btn.correct {
+      border-color: var(--success, #15803D);
+      background-color: var(--success-bg, #F0FDF4);
+      color: var(--success, #15803D);
+    }
+    .option-btn.wrong {
+      border-color: var(--danger, #B91C1C);
+      background-color: var(--danger-bg, #FEF2F2);
+      color: var(--danger, #B91C1C);
+    }
+    .option-btn:disabled { cursor: default; }
+    .feedback-box {
+      display: none;
+      margin-top: 16px;
+      padding: 14px 16px;
+      font-size: 15px;
+    }
+    .feedback-box.ok {
+      background-color: var(--success-bg, #F0FDF4);
+      border: 1px solid #86EFAC;
+      color: var(--success, #15803D);
+    }
+    .feedback-box.no {
+      background-color: var(--danger-bg, #FEF2F2);
+      border: 1px solid #FCA5A5;
+      color: var(--danger, #B91C1C);
+    }
+    .feedback-actions {
+      margin-top: 12px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .gameover-panel {
+      display: none;
+      border: 2px solid var(--border-dark, #1E293B);
+      background-color: var(--bg-subtle, #F8FAFC);
+      padding: 24px;
+      margin-bottom: 32px;
+    }
+    .gameover-panel.show { display: block; }
+    .gameover-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+    .leaderboard-section { border-top: 2px solid var(--border-dark, #1E293B); padding-top: 24px; }
+    .lb-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+    .lb-title { font-size: 19px; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+    th, td { border: 1px solid var(--border-light, #CBD5E1); padding: 8px 12px; text-align: left; }
+    th { background-color: var(--bg-subtle, #F8FAFC); font-weight: 700; }
+  </style>
+</head>
+<body>
+
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CH 07-3 QUIZ</span>
+      </div>
+      <div class="hud-bar">
+        <span class="hud-hearts" id="hudHearts">♥♥♥</span>
+        <span class="hud-score" id="hudScore">0 PTS</span>
+        <span class="hud-timer" id="hudTime">00:00</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <header class="doc-header">
+      <h1 class="doc-title">1. 자동 실행 트리거 &amp; OLD/NEW 판별 퀴즈</h1>
+      <div class="help-callout">
+        테이블에 <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> 이벤트가 발생할 때 자동 실행되는 <strong>트리거(Trigger)</strong>의 작동 원리와 <code>OLD</code>/<code>NEW</code> 임시 테이블 규칙을 10문항으로 빠르게 점검하세요.
+      </div>
+    </header>
+
+    <details class="ref-toggle">
+      <summary>[참고 공식] 임시 테이블 (OLD vs NEW) 비교표 펼쳐보기</summary>
+      <div class="ref-content">
+        <table>
+          <thead>
+            <tr>
+              <th>임시 테이블</th>
+              <th>발생 대상 DML</th>
+              <th>보관되는 데이터 내용</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>OLD</strong></td>
+              <td><code>UPDATE</code>, <code>DELETE</code></td>
+              <td>값이 변경되거나 삭제되기 <strong>전의 기존 데이터</strong></td>
+            </tr>
+            <tr>
+              <td><strong>NEW</strong></td>
+              <td><code>INSERT</code>, <code>UPDATE</code></td>
+              <td>새로 입력되거나 변경된 <strong>후의 새로운 데이터</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <div class="start-panel" id="startPanel">
+      <label for="nickname">플레이어 이름</label>
+      <input type="text" id="nickname" placeholder="예: 홍길동" maxlength="12" onkeydown="if(event.key==='Enter') startGame()" />
+      <button type="button" class="btn btn-primary" onclick="startGame()">퀴즈 시작 (총 10문항)</button>
+    </div>
+
+    <section class="stage-card" id="gameArea">
+      <div class="stage-meta">
+        <span class="level-tag" id="levelTag">기초 원리</span>
+        <span class="stage-num" id="stageNum">Q 1 / 10</span>
+      </div>
+      <div class="question-text" id="questionText">상단의 [퀴즈 시작] 버튼을 눌러 도전을 시작하세요!</div>
+      <pre class="code-box" id="codeBox">-- 아래에 트리거 코드와 DML 이벤트 상황이 표시됩니다.
+-- 오답 시 하트가 1개 차감됩니다. (총 3개)</pre>
+      <div class="options-grid" id="optionsGrid"></div>
+      <div class="feedback-box" id="feedbackBox">
+        <div id="feedbackMsg"></div>
+        <div class="feedback-actions">
+          <button type="button" class="btn btn-primary" id="nextBtn" onclick="nextStage()">다음 문제로 &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="gameover-panel" id="gameoverPanel">
+      <div class="gameover-title" id="gameoverTitle"></div>
+      <p id="gameoverDesc" style="margin-bottom: 12px; font-size: 16px;"></p>
+      <p id="dbSaveStatus" style="font-size: 14.5px; color: var(--text-sub); margin-bottom: 16px;"></p>
+      <button type="button" class="btn btn-primary" onclick="location.reload()">처음부터 다시 도전하기</button>
+    </section>
+
+    <section class="leaderboard-section">
+      <div class="lb-header">
+        <h2 class="lb-title">실시간 명예의 전당 (TOP 15)</h2>
+        <button type="button" class="btn btn-sm" onclick="loadLeaderboard()">새로고침</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 70px;">순위</th>
+            <th>이름</th>
+            <th style="width: 130px;">최종 점수</th>
+            <th style="width: 120px;">정답 수</th>
+            <th style="width: 120px;">소요 시간</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody">
+          <tr><td colspan="5">순위 데이터를 불러오는 중...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const CHAPTER_ID = 'ch07-3-quiz';
+    const QUESTIONS = [
+      {
+        level: "기초 · 트리거 실행 방식",
+        q: "스토어드 프로시저와 달리 트리거(Trigger)를 실행하는 올바른 방법은 무엇일까요?",
+        code: `CREATE TRIGGER myTrigger
+    AFTER DELETE ON trigger_table
+    FOR EACH ROW
+BEGIN
+    SET @msg = '회원이 삭제됨';
+END;`,
+        options: [
+          "직접 CALL할 수 없고 DELETE 이벤트가 발생하면 자동 실행된다.",
+          "CALL myTrigger(); 로 직접 호출한다.",
+          "SELECT myTrigger(); 로 실행한다.",
+          "EXEC myTrigger; 로 실행한다."
+        ],
+        answer: 0,
+        explain: "트리거는 CALL이나 EXEC로 직접 호출할 수 없으며, 부착된 테이블에 지정한 DML 이벤트(INSERT/UPDATE/DELETE)가 발생할 때 자동으로 작동합니다."
+      },
+      {
+        level: "기초 · 필수 구문",
+        q: "MySQL 트리거 정의 시 변경되는 각 행마다 트리거를 한 번씩 실행하도록 하는 필수 구문은?",
+        code: `CREATE TRIGGER myTrigger
+    AFTER UPDATE ON member
+    [     빈칸     ]
+BEGIN
+    ...
+END;`,
+        options: [
+          "FOR EACH ROW",
+          "FOR ALL ROWS",
+          "ON EVERY ROW",
+          "REPEAT EACH ROW"
+        ],
+        answer: 0,
+        explain: "MySQL에서 트리거는 반드시 'FOR EACH ROW'를 명시해야 하며, 누락 시 문법 오류가 발생합니다."
+      },
+      {
+        level: "핵심 · OLD vs NEW",
+        q: "AFTER DELETE 트리거 안에서 방금 삭제된 회원의 기존 아이디(mem_id)를 백업 테이블에 남기려 합니다. 올바른 참조는?",
+        code: `INSERT INTO backup_member (mem_id, modType)
+VALUES ( [ 빈칸 ], '삭제' );`,
+        options: [
+          "OLD.mem_id",
+          "NEW.mem_id",
+          "DEL.mem_id",
+          "BEFORE.mem_id"
+        ],
+        answer: 0,
+        explain: "DELETE 이벤트에는 변경 후 데이터가 없으므로 NEW 테이블이 존재하지 않습니다. 삭제 전 기존 데이터는 반드시 OLD 테이블에서 참조해야 합니다."
+      },
+      {
+        level: "핵심 · OLD vs NEW",
+        q: "AFTER INSERT 트리거에서 새로 입력된 회원의 이름(mem_name)을 로그로 남기려 합니다. 사용할 수 있는 임시 테이블은?",
+        code: `CREATE TRIGGER trg_insert_log
+    AFTER INSERT ON member
+    FOR EACH ROW
+BEGIN
+    SET @last_name = [ 빈칸 ];
+END;`,
+        options: [
+          "NEW.mem_name",
+          "OLD.mem_name",
+          "INSERT.mem_name",
+          "CURRENT.mem_name"
+        ],
+        answer: 0,
+        explain: "INSERT 이벤트는 이전 데이터가 없으므로 OLD 테이블이 없고, 새로 추가된 행을 담은 NEW 테이블만 사용할 수 있습니다."
+      },
+      {
+        level: "핵심 · 이벤트 매칭",
+        q: "아래 myTrigger(AFTER DELETE)가 부착된 테이블에 INSERT와 UPDATE를 실행한 직후 @msg의 값은?",
+        code: `SET @msg = '';
+INSERT INTO trigger_table VALUES (4, '진영');
+UPDATE trigger_table SET txt = '트와이스' WHERE id = 3;
+SELECT @msg;`,
+        options: [
+          "'' (빈 값, 트리거 미작동)",
+          "'회원이 삭제됨'",
+          "'회원이 입력됨'",
+          "NULL 오류 발생"
+        ],
+        answer: 0,
+        explain: "AFTER DELETE 트리거는 DELETE 이벤트에만 반응합니다. INSERT나 UPDATE가 실행될 때는 작동하지 않습니다."
+      },
+      {
+        level: "응용 · AFTER UPDATE",
+        q: "회원의 연락처가 '010-1111'에서 '010-9999'로 바뀌었을 때, AFTER UPDATE 트리거 내부에서 OLD.phone과 NEW.phone의 값은?",
+        code: `UPDATE member SET phone = '010-9999' WHERE mem_id = 'MOM';`,
+        options: [
+          "OLD.phone='010-1111', NEW.phone='010-9999'",
+          "OLD.phone='010-9999', NEW.phone='010-1111'",
+          "둘 다 '010-9999'",
+          "OLD.phone은 사용할 수 없다."
+        ],
+        answer: 0,
+        explain: "UPDATE 이벤트에서는 OLD(수정 전 데이터)와 NEW(수정 후 데이터) 임시 테이블을 모두 참조할 수 있습니다."
+      },
+      {
+        level: "응용 · 내장 함수",
+        q: "백업 테이블에 '오늘 날짜'와 '현재 작업을 수행한 DB 사용자'를 함께 기록하는 올바른 함수 짝은?",
+        code: `INSERT INTO backup_member VALUES (OLD.mem_id, '삭제', [ ① ], [ ② ]);`,
+        options: [
+          "① CURDATE()  /  ② CURRENT_USER()",
+          "① NOWDATE()  /  ② LOGIN_USER()",
+          "① TODAY()    /  ② USER_ID()",
+          "① SYSDATE    /  ② WHOAMI()"
+        ],
+        answer: 0,
+        explain: "CURDATE()는 현재 날짜(YYYY-MM-DD)를, CURRENT_USER()는 현재 접속 중인 MySQL 계정을 반환합니다."
+      },
+      {
+        level: "함정 · TRUNCATE vs DELETE",
+        q: "테이블의 모든 행을 지우면서 AFTER DELETE 트리거도 정상 작동하게 하려면 어떤 명령어를 써야 할까요?",
+        code: `-- 모든 환자 기록 삭제 시 backup_patient 테이블에 자동 백업 필요`,
+        options: [
+          "DELETE FROM patient;",
+          "TRUNCATE TABLE patient;",
+          "DROP TABLE patient;",
+          "CLEAR TABLE patient;"
+        ],
+        answer: 0,
+        explain: "TRUNCATE TABLE은 DDL 성격의 빠른 비우기 명령이라 행 단위 DELETE 트리거를 작동시키지 않습니다. 반드시 DELETE 문을 사용해야 합니다."
+      },
+      {
+        level: "디버깅 · 오류 찾기",
+        q: "아래 트리거 생성 코드가 오류를 일으키는 정확한 이유는 무엇일까요?",
+        code: `CREATE TRIGGER trg_del
+    AFTER DELETE ON patient
+    FOR EACH ROW
+BEGIN
+    SET @deleted_id = NEW.patient_id;
+END;`,
+        options: [
+          "DELETE 트리거에서는 NEW 테이블을 사용할 수 없다.",
+          "AFTER DELETE 대신 BEFORE INSERT를 써야 한다.",
+          "SET @변수 문장은 트리거 안에서 금지된다.",
+          "FOR EACH ROW를 지워야 한다."
+        ],
+        answer: 0,
+        explain: "삭제(DELETE) 후에는 새로 생성되는 행이 없으므로 NEW.patient_id 참조 시 오류가 발생합니다. OLD.patient_id로 고쳐야 합니다."
+      },
+      {
+        level: "관리 · 트리거 삭제",
+        q: "더 이상 사용하지 않는 트리거 'myTrigger'를 데이터베이스에서 완전히 제거하는 SQL 문은?",
+        code: `-- 트리거 목록 확인: SHOW TRIGGERS;`,
+        options: [
+          "DROP TRIGGER myTrigger;",
+          "DELETE TRIGGER myTrigger;",
+          "REMOVE TRIGGER myTrigger;",
+          "ALTER TRIGGER myTrigger DROP;"
+        ],
+        answer: 0,
+        explain: "트리거는 테이블·뷰·프로시저와 마찬가지로 DROP TRIGGER 트리거_이름; 으로 삭제합니다."
+      }
+    ];
+
+    let playerName = "";
+    let deck = [];
+    let currentIdx = 0;
+    let hearts = 3;
+    let score = 0;
+    let correctCount = 0;
+    let timer = null;
+    let seconds = 0;
+    let answered = false;
+
+    function updateHud() {
+      document.getElementById('hudHearts').textContent = '♥'.repeat(hearts) + '♡'.repeat(3 - hearts);
+      document.getElementById('hudScore').textContent = `${score} PTS`;
+    }
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startGame() {
+      const inputName = document.getElementById("nickname").value.trim();
+      if (!inputName) {
+        alert("플레이어 이름을 먼저 입력해 주세요.");
+        document.getElementById("nickname").focus();
+        return;
+      }
+      playerName = inputName;
+      document.getElementById("startPanel").style.display = "none";
+      deck = shuffle(QUESTIONS);
+      currentIdx = 0;
+      hearts = 3;
+      score = 0;
+      correctCount = 0;
+      seconds = 0;
+      updateHud();
+
+      const startTime = Date.now();
+      clearInterval(timer);
+      timer = setInterval(() => {
+        seconds = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById("hudTime").textContent = formatTime(seconds);
+      }, 250);
+
+      document.getElementById("gameoverPanel").classList.remove("show");
+      document.getElementById("gameArea").style.display = "block";
+      renderStage();
+    }
+
+    function renderStage() {
+      answered = false;
+      const item = deck[currentIdx];
+      document.getElementById("levelTag").textContent = item.level;
+      document.getElementById("stageNum").textContent = `Q ${currentIdx + 1} / ${deck.length}`;
+      document.getElementById("questionText").textContent = item.q;
+      document.getElementById("codeBox").textContent = item.code;
+      document.getElementById("feedbackBox").style.display = "none";
+
+      const mixedOpts = shuffle(item.options.map((text, idx) => ({ text, isAnswer: idx === item.answer })));
+      const grid = document.getElementById("optionsGrid");
+      grid.innerHTML = "";
+      mixedOpts.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt.text;
+        btn.onclick = () => selectOption(btn, opt.isAnswer, mixedOpts);
+        grid.appendChild(btn);
+      });
+    }
+
+    function selectOption(clickedBtn, isCorrect, mixedOpts) {
+      if (answered) return;
+      answered = true;
+
+      document.querySelectorAll(".option-btn").forEach((b, idx) => {
+        b.disabled = true;
+        if (mixedOpts[idx].isAnswer) b.classList.add("correct");
+      });
+
+      const fb = document.getElementById("feedbackBox");
+      const msg = document.getElementById("feedbackMsg");
+      if (isCorrect) {
+        correctCount++;
+        score += 100;
+        updateHud();
+        fb.className = "feedback-box ok";
+        msg.innerHTML = `<strong>정답입니다! (+100 PTS)</strong><br>${deck[currentIdx].explain}`;
+      } else {
+        hearts--;
+        updateHud();
+        clickedBtn.classList.add("wrong");
+        fb.className = "feedback-box no";
+        msg.innerHTML = `<strong>오답입니다! (하트 -1)</strong><br>${deck[currentIdx].explain}`;
+      }
+      document.getElementById("nextBtn").innerHTML =
+        (hearts <= 0 || currentIdx === deck.length - 1) ? "최종 결과 확인하기" : "다음 문제로 &rarr;";
+      fb.style.display = "block";
+    }
+
+    function nextStage() {
+      if (hearts <= 0 || currentIdx + 1 >= deck.length) {
+        finishGame(hearts > 0);
+      } else {
+        currentIdx++;
+        renderStage();
+      }
+    }
+
+    async function finishGame(cleared) {
+      clearInterval(timer);
+      document.getElementById("gameArea").style.display = "none";
+      const panel = document.getElementById("gameoverPanel");
+      panel.classList.add("show");
+
+      document.getElementById("gameoverTitle").textContent = cleared
+        ? `축하합니다! ${playerName}님, 트리거 퀴즈 완주!`
+        : `게임 오버! ${playerName}님, 하트가 모두 소진되었습니다.`;
+      document.getElementById("gameoverDesc").textContent =
+        `정답 수: ${correctCount} / ${deck.length} | 최종 점수: ${score} PTS | 소요 시간: ${seconds}초`;
+
+      if (window.SqlCourseDB && typeof window.SqlCourseDB.submitScore === "function") {
+        const res = await window.SqlCourseDB.submitScore({
+          chapterId: CHAPTER_ID,
+          nickname: playerName,
+          score: score,
+          totalQuestions: correctCount,
+          elapsedSec: seconds
+        });
+        document.getElementById("dbSaveStatus").textContent = res.ok
+          ? "명예의 전당 순위표에 최종 점수가 등록되었습니다."
+          : "순위표 기록 저장 안내: " + res.error;
+        loadLeaderboard();
+      } else {
+        document.getElementById("dbSaveStatus").textContent = "Supabase 연결 없이 로컬 모드로 완료되었습니다.";
+      }
+    }
+
+    async function loadLeaderboard() {
+      const tbody = document.getElementById("leaderboardBody");
+      if (!window.SqlCourseDB || typeof window.SqlCourseDB.fetchLeaderboard !== "function") {
+        tbody.innerHTML = '<tr><td colspan="5">supabase-config.js / supabase-service.js 연결을 확인해 주세요.</td></tr>';
+        return;
+      }
+      const res = await window.SqlCourseDB.fetchLeaderboard({ chapterId: CHAPTER_ID, limit: 15, sortBy: "score" });
+      if (!res.ok) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:#B91C1C;">DB 오류: ${res.error}</td></tr>`;
+        return;
+      }
+      if (!res.data || res.data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5">아직 등록된 기록이 없습니다. 첫 번째 도전자가 되어 보세요!</td></tr>';
+        return;
+      }
+      tbody.innerHTML = res.data.map((row, idx) => {
+        const sec = Math.floor(Number(row.elapsed_sec));
+        return `
+          <tr>
+            <td><strong>${idx + 1}위</strong></td>
+            <td>${window.SqlCourseDB.escapeHtml(row.nickname)}</td>
+            <td><strong>${row.score} PTS</strong></td>
+            <td>${row.total_questions} / 10</td>
+            <td>${formatTime(sec)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    loadLeaderboard();
+  </script>
+</body>
+</html>

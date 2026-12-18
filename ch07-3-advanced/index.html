@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CH 07-3 헬스케어 환자 이력 백업 트리거 SQL 실습</title>
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <style>
+    .progress-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+    .progress-pill {
+      background-color: #DBEAFE;
+      color: var(--primary, #1D4ED8);
+      padding: 3px 10px;
+      font-family: 'Consolas', monospace;
+    }
+    .schema-box {
+      background-color: var(--bg-subtle, #F8FAFC);
+      border: 1px solid var(--border-light, #CBD5E1);
+      padding: 14px 18px;
+      margin-bottom: 24px;
+      font-size: 14.5px;
+    }
+    .schema-box code { background-color: #E2E8F0; padding: 1px 5px; }
+    .mission-card {
+      border: 1px solid var(--border-light, #CBD5E1);
+      border-top: 3px solid var(--border-dark, #1E293B);
+      background-color: #FFFFFF;
+      padding: 20px 22px;
+      margin-bottom: 20px;
+    }
+    .mission-card.solved {
+      border-top-color: var(--success, #15803D);
+      background-color: #F0FDF4;
+    }
+    .mission-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .step-badge {
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      background-color: #DBEAFE;
+      color: #1E40AF;
+      padding: 2px 8px;
+    }
+    .status-badge { font-size: 13px; font-weight: 700; color: var(--text-muted, #64748B); }
+    .status-badge.ok { color: var(--success, #15803D); }
+    .mission-desc { font-size: 16px; margin-bottom: 12px; color: var(--text-main, #0F172A); }
+    .mission-hint {
+      font-size: 14px;
+      color: var(--text-sub, #334155);
+      background-color: var(--bg-subtle, #F8FAFC);
+      border-left: 3px solid var(--primary, #1D4ED8);
+      padding: 8px 12px;
+      margin-bottom: 12px;
+    }
+    textarea.sql-input {
+      width: 100%;
+      min-height: 120px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 14.5px;
+      line-height: 1.55;
+      padding: 12px;
+      border: 1px solid var(--border-dark, #1E293B);
+      background-color: #FFFFFF;
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .feedback { margin-top: 10px; padding: 10px 14px; font-size: 14.5px; display: none; }
+    .feedback.ok { display: block; background-color: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
+    .feedback.err { display: block; background-color: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+    .answer-box {
+      display: none;
+      margin-top: 10px;
+      background-color: #0F172A;
+      color: #E2E8F0;
+      padding: 12px 14px;
+      font-family: 'Consolas', monospace;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CH 07-3 ADVANCED</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <span class="progress-pill" id="progressPill">완료: 0 / 6</span>
+        <button type="button" class="btn btn-sm" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <header class="doc-header">
+      <h1 class="doc-title">3. 헬스케어 환자 이력 백업 트리거 SQL 실습 (심화 6단계)</h1>
+      <div class="help-callout">
+        <code>patient</code>, <code>backup_patient</code>, <code>exercise_log</code> 테이블을 대상으로 실무 감사 로그(Audit Log) 트리거를 구축하고, <code>NEW.pain_score</code> 알림 변수 설정과 안전 삭제 시나리오를 완성합니다.
+      </div>
+    </header>
+
+    <div class="schema-box">
+      <strong>실습 테이블 구조 안내:</strong><br/>
+      • <code>patient</code>(patient_id, name, phone, status)<br/>
+      • <code>backup_patient</code>(patient_id, name, mod_type, mod_date, mod_user)<br/>
+      • <code>exercise_log</code>(log_id, patient_id, pain_score, created_at)
+    </div>
+
+    <div id="missionList"></div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'ch07_3_advanced_state_v1';
+
+    const MISSIONS = [
+      {
+        step: "STEP 1 · 환자 정보 변경 감사 로그 테이블 생성",
+        desc: "환자 이력 백업을 위한 <code>backup_patient</code> 테이블을 생성하세요. (열: <code>patient_id INT</code>, <code>name VARCHAR(20)</code>, <code>mod_type CHAR(4)</code>, <code>mod_date DATE</code>, <code>mod_user VARCHAR(30)</code>)",
+        hint: "CREATE TABLE backup_patient (...);",
+        regex: /CREATE\s+TABLE\s+backup_patient[\s\S]*patient_id\s+INT[\s\S]*name\s+VARCHAR\s*\(\s*20\s*\)[\s\S]*mod_type\s+CHAR\s*\(\s*4\s*\)[\s\S]*mod_date\s+DATE[\s\S]*mod_user\s+VARCHAR\s*\(\s*30\s*\)/i,
+        answer: "CREATE TABLE backup_patient (
+    patient_id INT,
+    name VARCHAR(20),
+    mod_type CHAR(4),
+    mod_date DATE,
+    mod_user VARCHAR(30)
+);"
+      },
+      {
+        step: "STEP 2 · 환자 정보 수정(UPDATE) 자동 백업 트리거",
+        desc: "<code>patient</code> 테이블이 수정된 직후(<code>AFTER UPDATE</code>) 변경 전 환자 정보(<code>OLD.patient_id</code>, <code>OLD.name</code>)와 <code>'수정'</code>, <code>CURDATE()</code>, <code>CURRENT_USER()</code>를 <code>backup_patient</code>에 기록하는 <code>trg_patient_update</code> 트리거를 작성하세요.",
+        hint: "INSERT INTO backup_patient VALUES (OLD.patient_id, OLD.name, '수정', CURDATE(), CURRENT_USER());",
+        regex: /CREATE\s+TRIGGER\s+trg_patient_update[\s\S]*AFTER\s+UPDATE[\s\S]*ON\s+patient[\s\S]*FOR\s+EACH\s+ROW[\s\S]*INSERT\s+INTO\s+backup_patient[\s\S]*OLD\.patient_id[\s\S]*OLD\.name[\s\S]*'수정'[\s\S]*CURDATE\s*\(\s*\)[\s\S]*CURRENT_USER\s*\(\s*\)/i,
+        answer: "DELIMITER $$
+CREATE TRIGGER trg_patient_update
+    AFTER UPDATE
+    ON patient
+    FOR EACH ROW
+BEGIN
+    INSERT INTO backup_patient VALUES (OLD.patient_id, OLD.name, '수정', CURDATE(), CURRENT_USER());
+END $$
+DELIMITER ;"
+      },
+      {
+        step: "STEP 3 · 환자 삭제(DELETE) 자동 백업 트리거",
+        desc: "<code>patient</code> 테이블에서 환자가 삭제된 직후(<code>AFTER DELETE</code>) <code>OLD.patient_id</code>, <code>OLD.name</code>, <code>'삭제'</code>, <code>CURDATE()</code>, <code>CURRENT_USER()</code>를 기록하는 <code>trg_patient_delete</code> 트리거를 작성하세요.",
+        hint: "AFTER DELETE ON patient FOR EACH ROW ...",
+        regex: /CREATE\s+TRIGGER\s+trg_patient_delete[\s\S]*AFTER\s+DELETE[\s\S]*ON\s+patient[\s\S]*FOR\s+EACH\s+ROW[\s\S]*INSERT\s+INTO\s+backup_patient[\s\S]*OLD\.patient_id[\s\S]*OLD\.name[\s\S]*'삭제'[\s\S]*CURDATE\s*\(\s*\)[\s\S]*CURRENT_USER\s*\(\s*\)/i,
+        answer: "DELIMITER $$
+CREATE TRIGGER trg_patient_delete
+    AFTER DELETE
+    ON patient
+    FOR EACH ROW
+BEGIN
+    INSERT INTO backup_patient VALUES (OLD.patient_id, OLD.name, '삭제', CURDATE(), CURRENT_USER());
+END $$
+DELIMITER ;"
+      },
+      {
+        step: "STEP 4 · 고위험 통증 점수 알림 트리거 (NEW.pain_score)",
+        desc: "<code>exercise_log</code>에 새 운동 기록이 추가된 직후(<code>AFTER INSERT</code>), <code>NEW.pain_score &gt;= 8</code>이면 <code>@alert_msg</code> 변수에 <code>'위험: 고강도 통증 감지'</code>를 저장하는 <code>trg_pain_alert</code> 트리거를 작성하세요.",
+        hint: "IF NEW.pain_score >= 8 THEN SET @alert_msg = '위험: 고강도 통증 감지'; END IF;",
+        regex: /CREATE\s+TRIGGER\s+trg_pain_alert[\s\S]*AFTER\s+INSERT[\s\S]*ON\s+exercise_log[\s\S]*FOR\s+EACH\s+ROW[\s\S]*IF\s+NEW\.pain_score\s*>=\s*8\s+THEN[\s\S]*SET\s+@alert_msg\s*=\s*'위험:\s*고강도\s*통증\s*감지'\s*;[\s\S]*END\s+IF/i,
+        answer: "DELIMITER $$
+CREATE TRIGGER trg_pain_alert
+    AFTER INSERT
+    ON exercise_log
+    FOR EACH ROW
+BEGIN
+    IF NEW.pain_score >= 8 THEN
+        SET @alert_msg = '위험: 고강도 통증 감지';
+    END IF;
+END $$
+DELIMITER ;"
+      },
+      {
+        step: "STEP 5 · 트리거 작동 보장 안전 삭제 (TRUNCATE 대신 DELETE)",
+        desc: "모든 환자 데이터를 비우면서 <code>trg_patient_delete</code> 백업 트리거도 반드시 실행되도록 <code>patient</code> 테이블의 모든 행을 삭제하는 안전한 쿼리를 작성하세요.",
+        hint: "TRUNCATE TABLE은 트리거를 작동시키지 않습니다. DELETE 문을 사용하세요.",
+        regex: /^DELETE\s+FROM\s+patient\s*;?$/i,
+        answer: "DELETE FROM patient;"
+      },
+      {
+        step: "STEP 6 · 감사 로그(Audit Log) 확인 쿼리",
+        desc: "백업된 <code>backup_patient</code> 테이블의 모든 이력을 <code>mod_date</code> 내림차순으로 조회하세요.",
+        hint: "SELECT * FROM backup_patient ORDER BY mod_date DESC;",
+        regex: /SELECT\s+\*\s+FROM\s+backup_patient\s+ORDER\s+BY\s+mod_date\s+DESC\s*;?/i,
+        answer: "SELECT * FROM backup_patient ORDER BY mod_date DESC;"
+      }
+    ];
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const doneCount = MISSIONS.filter((_, i) => state[i]?.solved).length;
+      document.getElementById('progressPill').textContent = `완료: ${doneCount} / ${MISSIONS.length}`;
+    }
+
+    function render() {
+      const container = document.getElementById('missionList');
+      container.innerHTML = MISSIONS.map((m, i) => {
+        const s = state[i] || { code: '', solved: false, wrongCount: 0 };
+        const showAnswerBtn = s.wrongCount >= 2 || s.solved;
+        return `
+          <section class="mission-card ${s.solved ? 'solved' : ''}" id="card_${i}">
+            <div class="mission-header">
+              <span class="step-badge">${m.step}</span>
+              <span class="status-badge ${s.solved ? 'ok' : ''}" id="status_${i}">${s.solved ? '✅ 통과' : '⬜ 미완료'}</span>
+            </div>
+            <p class="mission-desc">${m.desc}</p>
+            <div class="mission-hint"><strong>힌트:</strong> ${m.hint}</div>
+            <textarea class="sql-input" id="input_${i}" placeholder="여기에 SQL을 입력하세요..." oninput="onInput(${i})">${s.code || ''}</textarea>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" onclick="check(${i})">채점하기</button>
+              <button type="button" class="btn" id="ansBtn_${i}" style="display:${showAnswerBtn ? 'inline-block' : 'none'};" onclick="toggleAnswer(${i})">정답 보기</button>
+            </div>
+            <div class="feedback" id="fb_${i}"></div>
+            <div class="answer-box" id="ans_${i}">${m.answer}</div>
+          </section>
+        `;
+      }).join('');
+      saveState();
+    }
+
+    function onInput(i) {
+      if (!state[i]) state[i] = { code: '', solved: false, wrongCount: 0 };
+      state[i].code = document.getElementById(`input_${i}`).value;
+      saveState();
+    }
+
+    function check(i) {
+      const val = document.getElementById(`input_${i}`).value.trim();
+      const fb = document.getElementById(`fb_${i}`);
+      if (!state[i]) state[i] = { code: val, solved: false, wrongCount: 0 };
+      state[i].code = val;
+
+      if (MISSIONS[i].regex.test(val)) {
+        state[i].solved = true;
+        fb.className = 'feedback ok';
+        fb.textContent = '정답입니다! 헬스케어 감사 로그 트리거가 정확하게 작성되었습니다.';
+        document.getElementById(`card_${i}`).classList.add('solved');
+        document.getElementById(`status_${i}`).className = 'status-badge ok';
+        document.getElementById(`status_${i}`).textContent = '✅ 통과';
+        document.getElementById(`ansBtn_${i}`).style.display = 'inline-block';
+      } else {
+        state[i].wrongCount = (state[i].wrongCount || 0) + 1;
+        fb.className = 'feedback err';
+        fb.textContent = `오답입니다. (${state[i].wrongCount}회) 테이블명, 컬럼명, OLD/NEW 참조를 다시 확인해 보세요.`;
+        if (state[i].wrongCount >= 2) {
+          document.getElementById(`ansBtn_${i}`).style.display = 'inline-block';
+        }
+      }
+      saveState();
+    }
+
+    function toggleAnswer(i) {
+      const box = document.getElementById(`ans_${i}`);
+      box.style.display = box.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function resetAll() {
+      if (!confirm('모든 작성 내용과 완료 기록을 초기화하시겠습니까?')) return;
+      state = {};
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>

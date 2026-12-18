@@ -742,10 +742,11 @@
       },
       // ================= CH 05-2 (제약 조건) =================
       {
+        group: 'CH 05',
         chapter: 'CH 05-2',
         quizId: 'ch05-2-constraints',
         typeLabel: '스피드 퀴즈',
-        isQuiz: true,
+        badgeType: 'type-quiz',
         title: '1. 제약 조건 판별 퀴즈',
         desc: 'PRIMARY KEY, FOREIGN KEY, UNIQUE, CHECK, DEFAULT, NULL의 역할과 위반 오류를 빠르게 판별하는 워밍업 퀴즈입니다.',
         href: './ch05-2-constraints/',
@@ -753,10 +754,11 @@
         active: true
       },
       {
+        group: 'CH 05',
         chapter: 'CH 05-2',
         quizId: null,
         typeLabel: 'SQL 실습',
-        isQuiz: false,
+        badgeType: 'type-sql',
         title: '2. 제약 조건 기초 SQL 실습 (초급 필수)',
         desc: '기본 키, 외래 키, 고유 키, 체크, 기본값 제약 조건을 직접 정의하고 검증하는 기초 실습입니다.',
         href: './ch05-2-basic/',
@@ -764,10 +766,11 @@
         active: true
       },
       {
+        group: 'CH 05',
         chapter: 'CH 05-2',
         quizId: null,
         typeLabel: 'SQL 실습',
-        isQuiz: false,
+        badgeType: 'type-sql',
         title: '3. 제약 조건 심화 SQL 실습 (심화)',
         desc: 'ALTER TABLE 제약 조건 추가·삭제, ON UPDATE/DELETE CASCADE 연동 등 실무 무결성 관리 실습입니다.',
         href: './ch05-2-advanced/',
@@ -777,10 +780,11 @@
 
       // ================= CH 05-3 (뷰) =================
       {
+        group: 'CH 05',
         chapter: 'CH 05-3',
         quizId: 'ch05-3-view-quiz',
         typeLabel: '스피드 퀴즈',
-        isQuiz: true,
+        badgeType: 'type-quiz',
         title: '1. 뷰(View) 작동 원리 & 함정 판별 게임',
         desc: '단순·복합 뷰의 차이, 백틱(``) 별칭 조회, WITH CHECK OPTION, CHECK TABLE 진단법을 10스테이지로 점검합니다.',
         href: './ch05-3-view-quiz/',
@@ -788,10 +792,11 @@
         active: true
       },
       {
+        group: 'CH 05',
         chapter: 'CH 05-3',
         quizId: null,
         typeLabel: 'SQL 실습',
-        isQuiz: false,
+        badgeType: 'type-sql',
         title: '2. 뷰(View) 기초 SQL 실습 (초급 필수)',
         desc: '단순 뷰 생성·조회·수정·삭제와 WITH CHECK OPTION, 오류 디버깅까지 12단계로 익힙니다.',
         href: './ch05-3-basic/',
@@ -799,22 +804,25 @@
         active: true
       },
       {
+        group: 'CH 05',
         chapter: 'CH 05-3',
         quizId: null,
         typeLabel: 'SQL 실습',
-        isQuiz: false,
+        badgeType: 'type-sql',
         title: '3. 복합 뷰 & 헬스케어 AI 피처 뷰 SQL 실습 (심화)',
         desc: '2개 테이블 INNER JOIN 복합 뷰(v_memberbuy, v_rehab_features)로 쿼리를 단순화하는 6단계 실습입니다.',
         href: './ch05-3-advanced/',
         cta: '실습 시작',
         active: true
       },
+
       // ================= CH 06-1 (인덱스의 개념) =================
       {
+        group: 'CH 06',
         chapter: 'CH 06-1',
         quizId: 'ch06-1-quiz',
         typeLabel: '스피드 퀴즈',
-        isQuiz: true,
+        badgeType: 'type-quiz',
         title: '1. 인덱스 개념 판별 퀴즈',
         desc: '인덱스의 장단점, 클러스터형(PK)과 보조 인덱스(UNIQUE)의 차이를 빠르게 점검하는 워밍업 퀴즈입니다.',
         href: './ch06-1-quiz/',
@@ -822,10 +830,11 @@
         active: true
       },
       {
+        group: 'CH 06',
         chapter: 'CH 06-1',
         quizId: null,
         typeLabel: 'SQL 실습',
-        isQuiz: false,
+        badgeType: 'type-sql',
         title: '2. 인덱스 개념 기초 SQL 실습 (초급 필수)',
         desc: '기본 키와 고유 키 제약 조건으로 자동 생성되는 클러스터형·보조 인덱스의 정렬 특징을 실습합니다.',
         href: './ch06-1-basic/',
@@ -833,10 +842,11 @@
         active: true
       },
       {
+        group: 'CH 06',
         chapter: 'CH 06-1',
         quizId: null,
         typeLabel: 'SQL 실습',
-        isQuiz: false,
+        badgeType: 'type-sql',
         title: '3. 인덱스 개념 심화 SQL 실습 (심화)',
         desc: '테이블 설계 관점에서 조회 성능과 입력 부하의 트레이드오프를 고려한 인덱스 구성 응용 실습입니다.',
         href: './ch06-1-advanced/',
@@ -846,10 +856,11 @@
 
       // ================= CH 06-2 (인덱스의 내부 작동) =================
       {
+        group: 'CH 06',
         chapter: 'CH 06-2',
         quizId: 'ch06-2-btree-sim',
         typeLabel: '시뮬레이터',
-        isQuiz: true,
+        badgeType: 'type-modeling',
         title: '1. 균형 트리(B-Tree) 작동 시뮬레이터',
         desc: '루트·리프 페이지 구조, 페이지 분할(Page Split), 클러스터형 vs 보조 인덱스 검색 경로를 체험합니다.',
         href: './ch06-2-btree-sim/',
@@ -857,10 +868,11 @@
         active: true
       },
       {
+        group: 'CH 06',
         chapter: 'CH 06-2',
         quizId: null,
         typeLabel: 'SQL 실습',
-        isQuiz: false,
+        badgeType: 'type-sql',
         title: '2. 인덱스 내부 작동 기초 SQL 실습 (초급 필수)',
         desc: '클러스터형 인덱스와 보조 인덱스 생성 시 데이터 페이지 정렬 방식의 차이를 SQL로 확인합니다.',
         href: './ch06-2-basic/',
@@ -868,10 +880,11 @@
         active: true
       },
       {
+        group: 'CH 06',
         chapter: 'CH 06-2',
         quizId: null,
         typeLabel: 'SQL 실습',
-        isQuiz: false,
+        badgeType: 'type-sql',
         title: '3. 인덱스 내부 작동 심화 SQL 실습 (심화)',
         desc: '데이터 페이지 분할과 검색 경로 비용을 고려한 복합·보조 인덱스 설계 응용 실습입니다.',
         href: './ch06-2-advanced/',
@@ -881,14 +894,39 @@
 
       // ================= CH 06-3 (인덱스의 실제 사용) =================
       {
+        group: 'CH 06',
         chapter: 'CH 06-3',
         quizId: 'ch06-3-quiz',
         typeLabel: '스피드 퀴즈',
-        isQuiz: true,
+        badgeType: 'type-quiz',
         title: '1. 인덱스 실행 계획 & 설계 6원칙 챌린지',
         desc: 'EXPLAIN type(const, range, ALL) 결과와 인덱스 설계 6원칙을 클릭으로 빠르게 판별하는 워밍업입니다.',
         href: './ch06-3-quiz/',
         cta: '챌린지 시작',
+        active: true
+      },
+      {
+        group: 'CH 06',
+        chapter: 'CH 06-3',
+        quizId: null,
+        typeLabel: 'SQL 실습',
+        badgeType: 'type-sql',
+        title: '2. 인덱스의 실제 사용 기초 SQL 실습 (초급 필수)',
+        desc: 'SHOW INDEX, CREATE INDEX, ANALYZE TABLE, EXPLAIN 검증, 안전한 FK→PK 삭제를 12단계로 익힙니다.',
+        href: './ch06-3-basic/',
+        cta: '실습 시작',
+        active: true
+      },
+      {
+        group: 'CH 06',
+        chapter: 'CH 06-3',
+        quizId: null,
+        typeLabel: 'SQL 실습',
+        badgeType: 'type-sql',
+        title: '3. 헬스케어 인덱스 최적화 SQL 실습 (심화)',
+        desc: 'rehab_db 준비 쿼리로 Workbench에서 직접 실행하며 통증 점수 인덱스와 열 가공 오류 수정을 실습합니다.',
+        href: './ch06-3-advanced/',
+        cta: '실습 시작',
         active: true
       },
       {

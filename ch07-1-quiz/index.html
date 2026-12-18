@@ -11,7 +11,17 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html, body { max-width: 100%; overflow-x: hidden; }
-    .top-nav { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%; }
+    .top-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 20px;
+    }
     .nav-left { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
     .container { width: 100%; max-width: 1080px; margin: 0 auto; padding: 24px 20px 72px; }
     .hud { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-weight: 700; font-size: 0.95rem; }

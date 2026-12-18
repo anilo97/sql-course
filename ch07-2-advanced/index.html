@@ -16,8 +16,6 @@
       --dark: #1E293B;
       --blue: #1D4ED8;
       --blue-bg: #EFF6FF;
-      --teal: #0F766E;
-      --teal-bg: #F0FDFA;
       --green: #15803D;
       --green-bg: #F0FDF4;
       --amber: #B45309;
@@ -34,22 +32,26 @@
       line-height: 1.65;
     }
     .top-nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 24px;
       border-bottom: 2px solid var(--dark);
       background: #FFFFFF;
       position: sticky;
       top: 0;
       z-index: 20;
+    }
+    .nav-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       flex-wrap: wrap;
       gap: 10px;
     }
     .nav-left, .nav-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .back-link { color: var(--ink); text-decoration: none; font-weight: 700; font-size: 14px; }
     .chapter-badge {
-      background: var(--teal);
+      background: var(--dark);
       color: #FFFFFF;
       padding: 3px 9px;
       font-size: 12px;
@@ -69,7 +71,7 @@
 
     details.ref-box {
       border: 1px solid var(--line);
-      border-left: 4px solid var(--teal);
+      border-left: 4px solid var(--blue);
       background: var(--subtle);
       padding: 10px 14px;
       margin-bottom: 20px;
@@ -82,7 +84,7 @@
     .part-banner {
       margin: 26px 0 12px;
       padding: 8px 12px;
-      background: var(--teal);
+      background: var(--dark);
       color: #FFFFFF;
       font-size: 14px;
       font-weight: 700;
@@ -105,7 +107,7 @@
       gap: 10px;
       flex-wrap: wrap;
     }
-    .m-step { font-size: 13px; font-weight: 700; color: var(--teal); }
+    .m-step { font-size: 13px; font-weight: 700; color: var(--blue); }
     .debug-card .m-step { color: var(--amber); }
     .status-badge {
       font-size: 12px;
@@ -157,8 +159,8 @@
     }
     .btn:hover:not(:disabled) { background: #E2E8F0; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
-    .btn-primary:hover:not(:disabled) { background: #115E59; }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: #FFFFFF; }
+    .btn-primary:hover:not(:disabled) { background: #1E40AF; }
 
     .feedback {
       margin-top: 10px;
@@ -177,7 +179,7 @@
       border: 1px solid var(--line);
       display: none;
     }
-    .hint-box.show { display: block; background: var(--teal-bg); border-color: #5EEAD4; }
+    .hint-box.show { display: block; background: var(--blue-bg); border-color: #93C5FD; }
     .sol-box.show { display: block; background: #0F172A; color: #E2E8F0; font-family: 'Consolas', monospace; white-space: pre-wrap; }
 
     .export-bar {
@@ -194,20 +196,22 @@
 </head>
 <body>
   <nav class="top-nav">
-    <div class="nav-left">
-      <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
-      <span class="chapter-badge">CH 07-2 · STEP 3</span>
-      <strong>헬스케어 AI 데이터 가공 & 커서 독해 SQL 실습</strong>
-    </div>
-    <div class="nav-right">
-      <span class="progress-pill" id="progressText">완료: 0 / 6</span>
-      <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CH 07-2 · STEP 3</span>
+        <strong>헬스케어 AI 데이터 가공 &amp; 커서 독해 SQL 실습</strong>
+      </div>
+      <div class="nav-right">
+        <span class="progress-pill" id="progressText">완료: 0 / 6</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
     </div>
   </nav>
 
   <div class="wrap">
     <header class="page-head">
-      <h1>3. 헬스케어 AI 데이터 가공 & 커서 독해 SQL 실습 (심화)</h1>
+      <h1>3. 헬스케어 AI 데이터 가공 &amp; 커서 독해 SQL 실습 (심화)</h1>
       <p>디지털 재활·헬스케어 도메인(<code>patient</code>, <code>exercise_log</code>)에 스토어드 함수를 적용하고, 기존 커서 프로시저의 버그를 찾아 수정하는 6단계 실습입니다.</p>
     </header>
 
@@ -247,23 +251,23 @@
         step: 'STEP 01 (환자 BMI 계산 함수 만들기)',
         isDebug: false,
         desc: '키(<code>height_cm</code>)와 몸무게(<code>weight_kg</code>)를 입력받아 BMI(<code>weight_kg / ((height_cm / 100) * (height_cm / 100))</code>)를 소수점 2자리(<code>ROUND(..., 2)</code>)로 반환하는 <code>calcBmiFunc</code> 함수를 작성하세요.',
-        starter: 'DELIMITER $$
+        starter: `DELIMITER $$
 CREATE FUNCTION calcBmiFunc(weight_kg FLOAT, height_cm FLOAT)
     RETURNS FLOAT
     DETERMINISTIC
 BEGIN
     -- ROUND()로 소수점 2자리까지 BMI를 반환하세요
 END $$
-DELIMITER ;',
-        hint: 'RETURN ROUND(weight_kg / ((height_cm / 100) * (height_cm / 100)), 2); 형태로 작성해 보세요.',
-        solution: 'DELIMITER $$
+DELIMITER ;`,
+        hint: `RETURN ROUND(weight_kg / ((height_cm / 100) * (height_cm / 100)), 2); 형태로 작성해 보세요.`,
+        solution: `DELIMITER $$
 CREATE FUNCTION calcBmiFunc(weight_kg FLOAT, height_cm FLOAT)
     RETURNS FLOAT
     DETERMINISTIC
 BEGIN
     RETURN ROUND(weight_kg / ((height_cm / 100) * (height_cm / 100)), 2);
 END $$
-DELIMITER ;',
+DELIMITER ;`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /create\s+function\s+calcbmifunc/i.test(s) &&
@@ -276,8 +280,8 @@ DELIMITER ;',
         part: null,
         step: 'STEP 02 (통증 점수 등급 분류 함수)',
         isDebug: false,
-        desc: '<code>pain_score</code>(1~10)를 받아 7 이상이면 <code>'고위험'</code>, 4 이상이면 <code>'주의'</code>, 그 외에는 <code>'양호'</code>를 반환하는 <code>painGradeFunc</code> 함수를 완성하세요.',
-        starter: "DELIMITER $$
+        desc: '<code>pain_score</code>(1~10)를 받아 7 이상이면 <code>&#39;고위험&#39;</code>, 4 이상이면 <code>&#39;주의&#39;</code>, 그 외에는 <code>&#39;양호&#39;</code>를 반환하는 <code>painGradeFunc</code> 함수를 완성하세요.',
+        starter: `DELIMITER $$
 CREATE FUNCTION painGradeFunc(score INT)
     RETURNS VARCHAR(10)
     DETERMINISTIC
@@ -289,9 +293,9 @@ BEGIN
     END IF;
     RETURN grade;
 END $$
-DELIMITER ;",
-        hint: "ELSEIF score >= 4 THEN SET grade = '주의'; ELSE SET grade = '양호'; 를 추가하세요.",
-        solution: "DELIMITER $$
+DELIMITER ;`,
+        hint: `ELSEIF score >= 4 THEN SET grade = '주의'; ELSE SET grade = '양호'; 를 추가하세요.`,
+        solution: `DELIMITER $$
 CREATE FUNCTION painGradeFunc(score INT)
     RETURNS VARCHAR(10)
     DETERMINISTIC
@@ -306,7 +310,7 @@ BEGIN
     END IF;
     RETURN grade;
 END $$
-DELIMITER ;",
+DELIMITER ;`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /create\s+function\s+paingradefunc/i.test(s) &&
@@ -321,11 +325,11 @@ DELIMITER ;",
         step: 'STEP 03 (SELECT 문에서 헬스케어 함수 결합 조회)',
         isDebug: false,
         desc: '<code>exercise_log</code> 테이블에서 <code>log_id</code>, <code>patient_id</code>, <code>pain_score</code>와 함께 방금 만든 <code>painGradeFunc(pain_score)</code> 결과를 함께 조회하세요.',
-        starter: 'SELECT log_id, patient_id, pain_score, /* 여기에 함수 호출 */
-  FROM exercise_log;',
-        hint: "SELECT log_id, patient_id, pain_score, painGradeFunc(pain_score) AS '통증등급' FROM exercise_log;",
-        solution: "SELECT log_id, patient_id, pain_score, painGradeFunc(pain_score) AS '통증등급'
-  FROM exercise_log;",
+        starter: `SELECT log_id, patient_id, pain_score, /* 여기에 함수 호출 */
+  FROM exercise_log;`,
+        hint: `SELECT log_id, patient_id, pain_score, painGradeFunc(pain_score) AS '통증등급' FROM exercise_log;`,
+        solution: `SELECT log_id, patient_id, pain_score, painGradeFunc(pain_score) AS '통증등급'
+  FROM exercise_log;`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /select[\s\S]*log_id[\s\S]*patient_id[\s\S]*pain_score[\s\S]*paingradefunc\s*\(\s*pain_score\s*\)[\s\S]*from\s+exercise_log/i.test(s);
@@ -336,15 +340,15 @@ DELIMITER ;",
         step: 'STEP 04 (두 환자의 나이 차이 계산하기)',
         isDebug: false,
         desc: '<code>calcYearFunc(1965)</code>를 <code>@p1</code>에, <code>calcYearFunc(1992)</code>를 <code>@p2</code>에 저장한 뒤, 두 변수의 차이를 <code>SELECT @p1 - @p2</code>로 출력하세요.',
-        starter: '-- 1) @p1, @p2 변수에 각각 저장
+        starter: `-- 1) @p1, @p2 변수에 각각 저장
 SELECT calcYearFunc(1965) INTO @p1;
 
 -- 2) 나이 차이 출력
-',
-        hint: "SELECT calcYearFunc(1992) INTO @p2; 와 SELECT @p1 - @p2 AS '나이 차이'; 를 작성하세요.",
-        solution: "SELECT calcYearFunc(1965) INTO @p1;
+`,
+        hint: `SELECT calcYearFunc(1992) INTO @p2; 와 SELECT @p1 - @p2 AS '나이 차이'; 를 작성하세요.`,
+        solution: `SELECT calcYearFunc(1965) INTO @p1;
 SELECT calcYearFunc(1992) INTO @p2;
-SELECT @p1 - @p2 AS '나이 차이';",
+SELECT @p1 - @p2 AS '나이 차이';`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /into\s+@p1/i.test(s) && /into\s+@p2/i.test(s) && /select\s+@p1\s*-\s*@p2/i.test(s);
@@ -355,23 +359,23 @@ SELECT @p1 - @p2 AS '나이 차이';",
         step: 'DEBUG 05 (커서 무한 루프 / 탈출 조건 버그 수정)',
         isDebug: true,
         desc: '아래 커서 코드에서 마지막 행까지 다 읽어도 반복문을 빠져나오지 못하는 버그가 있습니다. <code>LEAVE</code> 문을 올바르게 수정하세요.',
-        starter: 'cursor_loop: LOOP
+        starter: `cursor_loop: LOOP
     FETCH logCursor INTO romVal;
     IF endOfRow THEN
         -- 여기에 반복문(cursor_loop)을 탈출하는 명령어를 적으세요
     END IF;
     SET cnt = cnt + 1;
     SET totRom = totRom + romVal;
-END LOOP cursor_loop;',
-        hint: 'IF endOfRow THEN LEAVE cursor_loop; END IF; 처럼 LEAVE 뒤에 루프 이름(cursor_loop)을 적습니다.',
-        solution: 'cursor_loop: LOOP
+END LOOP cursor_loop;`,
+        hint: `IF endOfRow THEN LEAVE cursor_loop; END IF; 처럼 LEAVE 뒤에 루프 이름(cursor_loop)을 적습니다.`,
+        solution: `cursor_loop: LOOP
     FETCH logCursor INTO romVal;
     IF endOfRow THEN
         LEAVE cursor_loop;
     END IF;
     SET cnt = cnt + 1;
     SET totRom = totRom + romVal;
-END LOOP cursor_loop;',
+END LOOP cursor_loop;`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /if\s+endofrow\s+then\s+leave\s+cursor_loop\s*;\s*end\s+if/i.test(s);
@@ -382,20 +386,20 @@ END LOOP cursor_loop;',
         step: 'DEBUG 06 (커서 평균 계산 NULL 오류 방지)',
         isDebug: true,
         desc: '아래 커서 변수 선언부에서 초기값(<code>DEFAULT 0</code>)이 빠져 있어 누적 합계와 개수가 <code>NULL</code>이 됩니다. <code>cnt</code>와 <code>totRom</code>에 초기값 <code>0</code>을 지정하고 마지막에 평균(<code>totRom / cnt</code>)을 출력하세요.',
-        starter: "DECLARE romVal INT;
+        starter: `DECLARE romVal INT;
 DECLARE cnt INT;
 DECLARE totRom INT;
 DECLARE endOfRow BOOLEAN DEFAULT FALSE;
 
 -- 루프 종료 후 평균 관절각도 출력
-SELECT /* 여기에 totRom / cnt 작성 */ AS '평균 관절각도';",
-        hint: "DECLARE cnt INT DEFAULT 0; DECLARE totRom INT DEFAULT 0; 와 SELECT (totRom / cnt) AS '평균 관절각도';",
-        solution: "DECLARE romVal INT;
+SELECT /* 여기에 totRom / cnt 작성 */ AS '평균 관절각도';`,
+        hint: `DECLARE cnt INT DEFAULT 0; DECLARE totRom INT DEFAULT 0; 와 SELECT (totRom / cnt) AS '평균 관절각도';`,
+        solution: `DECLARE romVal INT;
 DECLARE cnt INT DEFAULT 0;
 DECLARE totRom INT DEFAULT 0;
 DECLARE endOfRow BOOLEAN DEFAULT FALSE;
 
-SELECT (totRom / cnt) AS '평균 관절각도';",
+SELECT (totRom / cnt) AS '평균 관절각도';`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /declare\s+cnt\s+int\s+default\s+0/i.test(s) &&
@@ -405,7 +409,12 @@ SELECT (totRom / cnt) AS '평균 관절각도';",
       }
     ];
 
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    let state = {};
+    try {
+      state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    } catch (e) {
+      state = {};
+    }
     function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
     function initState() {
@@ -415,7 +424,7 @@ SELECT (totRom / cnt) AS '평균 관절각도';",
     }
 
     function updateProgress() {
-      const done = missions.filter((_, i) => state[i]?.passed).length;
+      const done = missions.filter((_, i) => state[i] && state[i].passed).length;
       document.getElementById('progressText').textContent = `완료: ${done} / ${missions.length}`;
     }
 
@@ -519,7 +528,12 @@ SELECT (totRom / cnt) AS '평균 관절각도';",
       a.click();
     }
 
-    render();
+    try {
+      render();
+    } catch (err) {
+      document.getElementById('missionList').innerHTML =
+        `<div style="padding:16px;border:1px solid #B91C1C;background:#FEF2F2;color:#991B1B;">렌더 오류: ${err.message}</div>`;
+    }
   </script>
 </body>
 </html>

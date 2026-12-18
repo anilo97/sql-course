@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>인덱스 구조 확인 기초 SQL 실습</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <style>
+    :root {
+      --bg-page: #FFFFFF; --bg-subtle: #F8FAFC; --bg-code: #0F172A;
+      --text-main: #0F172A; --text-sub: #334155; --text-muted: #64748B;
+      --border-light: #CBD5E1; --border-dark: #1E293B;
+      --primary: #1D4ED8; --primary-hover: #1E40AF;
+      --success: #15803D; --success-bg: #F0FDF4;
+      --danger: #B91C1C; --danger-bg: #FEF2F2;
+      --amber: #B45309; --amber-bg: #FFFBEB;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans KR', sans-serif; font-size: 16px; line-height: 1.65; color: var(--text-main); background: var(--bg-page); }
+    .top-nav { position: sticky; top: 0; z-index: 100; background: #FFFFFF; border-bottom: 1px solid var(--border-light); }
+    .nav-inner { max-width: 1080px; margin: 0 auto; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .nav-left { display: flex; align-items: center; gap: 14px; }
+    .back-link { color: var(--primary); text-decoration: none; font-weight: 700; font-size: 14.5px; }
+    .chapter-badge { background: #DBEAFE; color: #1E40AF; font-family: 'Consolas', monospace; font-size: 13px; font-weight: 700; padding: 2px 8px; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .progress-pill { font-family: 'Consolas', sans-serif; font-size: 14px; font-weight: 700; background: #EFF6FF; border: 1px solid #BFDBFE; color: var(--primary); padding: 4px 12px; }
+    .btn { font-family: inherit; font-size: 14px; font-weight: 700; padding: 7px 14px; border: 1px solid var(--border-dark); background: #FFFFFF; cursor: pointer; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
+    .btn-sm { font-size: 13.5px; padding: 6px 12px; }
+    .page-container { max-width: 1080px; margin: 0 auto; padding: 30px 24px 90px; }
+    .doc-title { font-size: 24px; font-weight: 700; margin-bottom: 10px; }
+    .help-callout { background: var(--bg-subtle); border: 1px solid var(--border-light); border-left: 4px solid var(--primary); padding: 14px 18px; font-size: 15px; color: var(--text-sub); margin-bottom: 20px; }
+    .setup-panel { border: 1px solid var(--border-light); background: var(--bg-subtle); padding: 14px 18px; margin-bottom: 24px; }
+    .setup-header { display: flex; justify-content: space-between; cursor: pointer; font-weight: 700; font-size: 15px; }
+    .setup-pre { background: var(--bg-code); color: #F8FAFC; font-family: 'Consolas', monospace; font-size: 13.5px; padding: 12px; overflow-x: auto; margin: 10px 0; }
+    .mission-card { border: 1px solid var(--border-light); border-left: 4px solid var(--border-dark); padding: 20px 22px; margin-bottom: 18px; }
+    .mission-card.solved { border-left-color: var(--success); background: #FAFFFC; }
+    .mission-card.debug-card { border-left-color: var(--danger); }
+    .mission-top { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .step-label { font-family: 'Consolas', monospace; font-size: 13.5px; font-weight: 700; color: var(--primary); }
+    .debug-card .step-label { color: var(--danger); }
+    .mission-desc { font-size: 15.5px; font-weight: 600; margin-bottom: 12px; }
+    .mission-desc code { background: #E2E8F0; padding: 1px 6px; font-family: 'Consolas', monospace; font-size: 14px; }
+    .buggy-box { background: var(--danger-bg); border: 1px solid #FCA5A5; padding: 10px 14px; font-family: 'Consolas', monospace; font-size: 14px; color: var(--danger); margin-bottom: 12px; white-space: pre-wrap; }
+    .sql-editor { width: 100%; min-height: 98px; background: var(--bg-code); color: #F8FAFC; font-family: 'Consolas', monospace; font-size: 14.5px; padding: 12px; border: 1px solid var(--border-dark); margin-bottom: 10px; }
+    .card-toolbar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .tool-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .feedback-box, .hint-box, .solution-box { display: none; margin-top: 10px; padding: 10px 14px; font-size: 14px; }
+    .feedback-box.show, .hint-box.show, .solution-box.show { display: block; }
+    .feedback-box.ok { background: var(--success-bg); border: 1px solid #86EFAC; color: var(--success); font-weight: 600; }
+    .feedback-box.err { background: var(--danger-bg); border: 1px solid #FCA5A5; color: var(--danger); font-weight: 600; }
+    .hint-box { background: var(--amber-bg); border: 1px solid #FDE68A; color: var(--amber); }
+    .solution-box { background: #F1F5F9; border: 1px solid var(--border-light); font-family: 'Consolas', monospace; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CH 06-2 BASIC</span>
+      </div>
+      <div class="nav-actions">
+        <span class="progress-pill" id="progressPill">완료: 0 / 10</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <h1 class="doc-title">인덱스 구조 확인 기초 SQL 실습 (총 10단계)</h1>
+    <div class="help-callout">
+      <code>cluster</code>와 <code>second</code> 테이블을 직접 만들고 <code>PRIMARY KEY</code>·<code>UNIQUE</code>를 적용해 정렬 결과를 비교합니다. <strong>2회 오답 후</strong> [정답 보기] 버튼이 열립니다.
+    </div>
+
+    <section class="setup-panel">
+      <div class="setup-header" onclick="toggleSetup()">
+        <span>[Workbench 실행용] cluster · second 샘플 데이터 준비 SQL 펼쳐보기 / 접기</span>
+        <span id="setupToggleText">펼치기 ▼</span>
+      </div>
+      <div id="setupBody" style="display:none; margin-top:10px; border-top:1px solid var(--border-light); padding-top:10px;">
+        <pre class="setup-pre" id="setupSql">USE market_db;
+
+DROP TABLE IF EXISTS cluster;
+CREATE TABLE cluster ( mem_id CHAR(8), mem_name VARCHAR(10) );
+INSERT INTO cluster VALUES ('NAY','나연'),('MOM','모모'),('JUN','정연'),('SAN','사나'),('JIH','지효'),('MIN','미나'),('DAH','다현'),('CHA','채영'),('ZZU','쯔위'),('JYP','진영');
+
+DROP TABLE IF EXISTS second;
+CREATE TABLE second ( mem_id CHAR(8), mem_name VARCHAR(10) );
+INSERT INTO second VALUES ('NAY','나연'),('MOM','모모'),('JUN','정연'),('SAN','사나'),('JIH','지효'),('MIN','미나'),('DAH','다현'),('CHA','채영'),('ZZU','쯔위'),('JYP','진영');</pre>
+        <button type="button" class="btn btn-sm" onclick="copyText('setupSql', this)">준비 SQL 복사</button>
+      </div>
+    </section>
+
+    <div id="practiceContainer"></div>
+  </main>
+
+  <script>
+    const missions = [
+      { step: "STEP 01", isDebug: false, desc: "클러스터형 인덱스 테스트용 <code>cluster</code> 테이블(<code>mem_id CHAR(8)</code>, <code>mem_name VARCHAR(10)</code>)을 생성하세요.", starter: "CREATE TABLE cluster (\n    \n);", hint: "mem_id CHAR(8), mem_name VARCHAR(10)", solution: "CREATE TABLE cluster (\n    mem_id CHAR(8),\n    mem_name VARCHAR(10)\n);", validate: s => /create\s+table\s+cluster\s*\(\s*mem_id\s+char\s*\(\s*8\s*\)\s*,\s*mem_name\s+varchar\s*\(\s*10\s*\)\s*\)\s*;?$/i.test(s) },
+      { step: "STEP 02", isDebug: false, desc: "인덱스가 없는 <code>cluster</code> 테이블의 전체 데이터를 조회해 입력 순서를 확인하세요.", starter: "", hint: "SELECT * FROM cluster;", solution: "SELECT * FROM cluster;", validate: s => /select\s+\*\s+from\s+cluster\s*;?$/i.test(s) },
+      { step: "STEP 03", isDebug: false, desc: "<code>cluster</code> 테이블의 <code>mem_id</code> 열을 기본 키(클러스터형 인덱스)로 지정하세요.", starter: "ALTER TABLE cluster\n  ADD CONSTRAINT\n      ", hint: "PRIMARY KEY (mem_id);", solution: "ALTER TABLE cluster\n  ADD CONSTRAINT\n      PRIMARY KEY (mem_id);", validate: s => /alter\s+table\s+cluster\s+add\s+(constraint\s+)?primary\s+key\s*\(\s*mem_id\s*\)\s*;?$/i.test(s) },
+      { step: "STEP 04", isDebug: false, desc: "<code>cluster</code> 테이블에 어떤 인덱스가 생성되었는지 <code>SHOW INDEX</code>로 확인하세요.", starter: "", hint: "SHOW INDEX FROM cluster;", solution: "SHOW INDEX FROM cluster;", validate: s => /show\s+index\s+from\s+cluster\s*;?$/i.test(s) },
+      { step: "STEP 05", isDebug: false, desc: "보조 인덱스 테스트용 <code>second</code> 테이블(<code>mem_id CHAR(8)</code>, <code>mem_name VARCHAR(10)</code>)을 생성하세요.", starter: "CREATE TABLE second (\n    \n);", hint: "mem_id CHAR(8), mem_name VARCHAR(10)", solution: "CREATE TABLE second (\n    mem_id CHAR(8),\n    mem_name VARCHAR(10)\n);", validate: s => /create\s+table\s+second\s*\(\s*mem_id\s+char\s*\(\s*8\s*\)\s*,\s*mem_name\s+varchar\s*\(\s*10\s*\)\s*\)\s*;?$/i.test(s) },
+      { step: "STEP 06", isDebug: false, desc: "<code>second</code> 테이블의 <code>mem_id</code> 열에 보조 인덱스(<code>UNIQUE</code>)를 지정하세요.", starter: "ALTER TABLE second\n  ADD CONSTRAINT\n      ", hint: "UNIQUE (mem_id);", solution: "ALTER TABLE second\n  ADD CONSTRAINT\n      UNIQUE (mem_id);", validate: s => /alter\s+table\s+second\s+add\s+(constraint\s+)?unique\s*\(\s*mem_id\s*\)\s*;?$/i.test(s) },
+      { step: "STEP 07", isDebug: false, desc: "보조 인덱스가 지정된 <code>second</code> 테이블을 조회해 입력 순서가 유지되는지 확인하세요.", starter: "", hint: "SELECT * FROM second;", solution: "SELECT * FROM second;", validate: s => /select\s+\*\s+from\s+second\s*;?$/i.test(s) },
+      { step: "STEP 08", isDebug: false, desc: "인덱스가 걸린 <code>mem_id</code> 열로 <code>'NAY'</code> 회원의 <code>mem_name</code>만 조회하세요.", starter: "SELECT mem_name\n  FROM cluster\n WHERE ", hint: "WHERE mem_id = 'NAY';", solution: "SELECT mem_name\n  FROM cluster\n WHERE mem_id = 'NAY';", validate: s => /select\s+mem_name\s+from\s+(cluster|member|second)\s+where\s+mem_id\s*=\s*'NAY'\s*;?$/i.test(s) },
+      { step: "DEBUG 09", isDebug: true, desc: "아래 쿼리는 <code>second</code> 테이블에 넣으려다 실수로 <code>cluster</code> 테이블명을 적은 오류입니다. <code>second</code>로 수정하세요.", buggySql: "INSERT INTO cluster VALUES ('NAY', '나연');", hint: "테이블명을 second로 바꾸세요.", solution: "INSERT INTO second VALUES ('NAY', '나연');", validate: s => /insert\s+into\s+second\s+values\s*\(\s*'NAY'\s*,\s*'나연'\s*\)\s*;?$/i.test(s) },
+      { step: "DEBUG 10", isDebug: true, desc: "아래 쿼리는 <code>SHOW INDEX</code> 구문이 잘못되었습니다. 올바르게 수정하세요.", buggySql: "SHOW INDEX TABLE cluster;", hint: "TABLE 대신 FROM을 사용합니다.", solution: "SHOW INDEX FROM cluster;", validate: s => /show\s+index\s+from\s+cluster\s*;?$/i.test(s) }
+    ];
+
+    const STORAGE_KEY = 'ch06_2_basic_v1';
+    const REQ = 2;
+    let solved = new Array(missions.length).fill(false);
+    let tries = new Array(missions.length).fill(0);
+
+    function toggleSetup() {
+      const b = document.getElementById('setupBody'), t = document.getElementById('setupToggleText');
+      if (b.style.display === 'none') { b.style.display = 'block'; t.textContent = '접기 ▲'; }
+      else { b.style.display = 'none'; t.textContent = '펼치기 ▼'; }
+    }
+    function copyText(id, btn) {
+      navigator.clipboard.writeText(document.getElementById(id).textContent).then(() => {
+        const o = btn.textContent; btn.textContent = '복사 완료!'; setTimeout(() => btn.textContent = o, 1200);
+      });
+    }
+    function norm(s) { return s.replace(/--.*$/gm, '').replace(/\s+/g, ' ').trim(); }
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ solved, tries, inputs: missions.map((_, i) => document.getElementById(`in_${i}`)?.value || '') }));
+    }
+    function load() { try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY)); if (d) { solved = d.solved || solved; tries = d.tries || tries; return d.inputs; } } catch (e) {} return null; }
+
+    function render() {
+      const ins = load();
+      document.getElementById('practiceContainer').innerHTML = missions.map((m, i) => {
+        const v = ins ? ins[i] : (m.isDebug ? m.buggySql : (m.starter || ''));
+        const ok = solved[i], openSol = ok || tries[i] >= REQ;
+        return `
+          <article class="mission-card ${m.isDebug?'debug-card':''} ${ok?'solved':''}" id="card_${i}">
+            <div class="mission-top"><span class="step-label">${m.step}</span><span id="st_${i}" style="font-size:13px;font-weight:700;color:${ok?'var(--success)':'var(--text-muted)'}">${ok?'통과 ✔':'미완료'}</span></div>
+            <div class="mission-desc">${m.desc}</div>
+            ${m.isDebug ? `<div class="buggy-box">[오류 쿼리]\n${m.buggySql}</div>` : ''}
+            <textarea class="sql-editor" id="in_${i}" oninput="save()">${v}</textarea>
+            <div class="card-toolbar">
+              <div class="tool-group">
+                <button type="button" class="btn btn-primary btn-sm" onclick="check(${i})">쿼리 채점</button>
+                <button type="button" class="btn btn-sm" onclick="tgl('h_${i}')">힌트</button>
+                <button type="button" class="btn btn-sm" id="sb_${i}" ${openSol?'':'disabled'} onclick="tgl('s_${i}')">${openSol?'정답 보기':`정답 보기 (${REQ-tries[i]}회 남음)`}</button>
+              </div>
+              <button type="button" class="btn btn-sm" onclick="clr(${i})">지우기</button>
+            </div>
+            <div class="feedback-box" id="fb_${i}"></div>
+            <div class="hint-box" id="h_${i}"><strong>[힌트]</strong> ${m.hint}</div>
+            <div class="solution-box" id="s_${i}"><strong>[모범 답안]</strong>\n${m.solution}</div>
+          </article>
+        `;
+      }).join('');
+      document.getElementById('progressPill').textContent = `완료: ${solved.filter(Boolean).length} / ${missions.length}`;
+    }
+
+    function check(i) {
+      const s = norm(document.getElementById(`in_${i}`).value);
+      const fb = document.getElementById(`fb_${i}`), st = document.getElementById(`st_${i}`), card = document.getElementById(`card_${i}`), sb = document.getElementById(`sb_${i}`);
+      if (!s) { fb.className = 'feedback-box show err'; fb.textContent = '쿼리를 입력해 주세요.'; return; }
+      if (missions[i].validate(s)) {
+        solved[i] = true; card.classList.add('solved'); st.textContent = '통과 ✔'; st.style.color = 'var(--success)';
+        fb.className = 'feedback-box show ok'; fb.textContent = '정확합니다! MySQL Workbench에서도 실행해 보세요.';
+        sb.disabled = false; sb.textContent = '정답 보기';
+      } else {
+        solved[i] = false; tries[i]++; card.classList.remove('solved'); st.textContent = '재확인 필요'; st.style.color = 'var(--danger)';
+        const rem = REQ - tries[i];
+        if (rem <= 0) { sb.disabled = false; sb.textContent = '정답 보기'; fb.className = 'feedback-box show err'; fb.textContent = '다시 확인해 보세요. (정답 보기가 열렸습니다.)'; }
+        else { sb.textContent = `정답 보기 (${rem}회 남음)`; fb.className = 'feedback-box show err'; fb.textContent = '키워드와 열 이름을 다시 확인해 보세요.'; }
+      }
+      document.getElementById('progressPill').textContent = `완료: ${solved.filter(Boolean).length} / ${missions.length}`;
+      save();
+    }
+    function tgl(id) { document.getElementById(id).classList.toggle('show'); }
+    function clr(i) { document.getElementById(`in_${i}`).value = ''; solved[i] = false; document.getElementById(`fb_${i}`).classList.remove('show'); document.getElementById(`card_${i}`).classList.remove('solved'); document.getElementById(`st_${i}`).textContent = '미완료'; document.getElementById('progressPill').textContent = `완료: ${solved.filter(Boolean).length} / ${missions.length}`; save(); }
+    function resetAll() { if (!confirm('초기화할까요?')) return; localStorage.removeItem(STORAGE_KEY); solved.fill(false); tries.fill(0); render(); }
+    render();
+  </script>
+</body>
+</html>

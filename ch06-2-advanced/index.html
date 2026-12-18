@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>헬스케어 DB 인덱스 설계 판단 실습</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <style>
+    :root {
+      --bg-page: #FFFFFF; --bg-subtle: #F8FAFC; --bg-code: #0F172A;
+      --text-main: #0F172A; --text-sub: #334155; --text-muted: #64748B;
+      --border-light: #CBD5E1; --border-dark: #1E293B;
+      --primary: #1D4ED8; --primary-hover: #1E40AF;
+      --success: #15803D; --success-bg: #F0FDF4;
+      --danger: #B91C1C; --danger-bg: #FEF2F2;
+      --amber: #B45309; --amber-bg: #FFFBEB;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans KR', sans-serif; font-size: 16px; line-height: 1.65; color: var(--text-main); background: var(--bg-page); }
+    .top-nav { position: sticky; top: 0; z-index: 100; background: #FFFFFF; border-bottom: 1px solid var(--border-light); }
+    .nav-inner { max-width: 1080px; margin: 0 auto; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .nav-left { display: flex; align-items: center; gap: 14px; }
+    .back-link { color: var(--primary); text-decoration: none; font-weight: 700; font-size: 14.5px; }
+    .chapter-badge { background: #DBEAFE; color: #1E40AF; font-family: 'Consolas', monospace; font-size: 13px; font-weight: 700; padding: 2px 8px; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .progress-pill { font-family: 'Consolas', sans-serif; font-size: 14px; font-weight: 700; background: #EFF6FF; border: 1px solid #BFDBFE; color: var(--primary); padding: 4px 12px; }
+    .btn { font-family: inherit; font-size: 14px; font-weight: 700; padding: 7px 14px; border: 1px solid var(--border-dark); background: #FFFFFF; cursor: pointer; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
+    .btn-sm { font-size: 13.5px; padding: 6px 12px; }
+    .page-container { max-width: 1080px; margin: 0 auto; padding: 30px 24px 90px; }
+    .doc-title { font-size: 24px; font-weight: 700; margin-bottom: 10px; }
+    .help-callout { background: var(--bg-subtle); border: 1px solid var(--border-light); border-left: 4px solid var(--primary); padding: 14px 18px; font-size: 15px; color: var(--text-sub); margin-bottom: 20px; }
+    .setup-panel { border: 1px solid var(--border-light); background: var(--bg-subtle); padding: 14px 18px; margin-bottom: 24px; }
+    .setup-header { display: flex; justify-content: space-between; cursor: pointer; font-weight: 700; font-size: 15px; }
+    .setup-pre { background: var(--bg-code); color: #F8FAFC; font-family: 'Consolas', monospace; font-size: 13.5px; padding: 12px; overflow-x: auto; margin: 10px 0; }
+    .mission-card { border: 1px solid var(--border-light); border-left: 4px solid var(--border-dark); padding: 20px 22px; margin-bottom: 18px; }
+    .mission-card.solved { border-left-color: var(--success); background: #FAFFFC; }
+    .mission-top { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    .step-label { font-family: 'Consolas', monospace; font-size: 13.5px; font-weight: 700; color: var(--primary); }
+    .mission-desc { font-size: 15.5px; font-weight: 600; margin-bottom: 12px; }
+    .mission-desc code { background: #E2E8F0; padding: 1px 6px; font-family: 'Consolas', monospace; font-size: 14px; }
+    .sql-editor { width: 100%; min-height: 98px; background: var(--bg-code); color: #F8FAFC; font-family: 'Consolas', monospace; font-size: 14.5px; padding: 12px; border: 1px solid var(--border-dark); margin-bottom: 10px; }
+    .card-toolbar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .tool-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .feedback-box, .hint-box, .solution-box { display: none; margin-top: 10px; padding: 10px 14px; font-size: 14px; }
+    .feedback-box.show, .hint-box.show, .solution-box.show { display: block; }
+    .feedback-box.ok { background: var(--success-bg); border: 1px solid #86EFAC; color: var(--success); font-weight: 600; }
+    .feedback-box.err { background: var(--danger-bg); border: 1px solid #FCA5A5; color: var(--danger); font-weight: 600; }
+    .hint-box { background: var(--amber-bg); border: 1px solid #FDE68A; color: var(--amber); }
+    .solution-box { background: #F1F5F9; border: 1px solid var(--border-light); font-family: 'Consolas', monospace; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CH 06-2 ADVANCED</span>
+      </div>
+      <div class="nav-actions">
+        <span class="progress-pill" id="progressPill">완료: 0 / 6</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <h1 class="doc-title">헬스케어 DB 인덱스 설계 판단 실습 (총 6단계)</h1>
+    <div class="help-callout">
+      재활 환자(<code>patient</code>)와 운동 로그(<code>exercise_log</code>) 테이블에 클러스터형·보조 인덱스를 배치하고 <code>EXPLAIN</code>으로 탐색 효율을 검증합니다.
+    </div>
+
+    <section class="setup-panel">
+      <div class="setup-header" onclick="toggleSetup()">
+        <span>[Workbench 실행용] rehab_db 준비 SQL 펼쳐보기 / 접기</span>
+        <span id="setupToggleText">펼치기 ▼</span>
+      </div>
+      <div id="setupBody" style="display:none; margin-top:10px; border-top:1px solid var(--border-light); padding-top:10px;">
+        <pre class="setup-pre" id="setupSql">DROP DATABASE IF EXISTS rehab_db;
+CREATE DATABASE rehab_db;
+USE rehab_db;
+
+CREATE TABLE patient (
+    patient_id   CHAR(10),
+    patient_name VARCHAR(20),
+    phone        VARCHAR(20)
+);
+INSERT INTO patient VALUES ('P003','박민수','010-3333-3333'),('P001','김철수','010-1111-1111'),('P002','이영희','010-2222-2222');
+
+CREATE TABLE exercise_log (
+    log_id     INT,
+    patient_id CHAR(10),
+    avg_rom    FLOAT
+);</pre>
+        <button type="button" class="btn btn-sm" onclick="copyText('setupSql', this)">준비 SQL 복사</button>
+      </div>
+    </section>
+
+    <div id="practiceContainer"></div>
+  </main>
+
+  <script>
+    const missions = [
+      { step: "STEP 01", desc: "가장 빠르게 2페이지 탐색이 가능하도록 <code>patient</code> 테이블의 <code>patient_id</code>에 클러스터형 인덱스(<code>PRIMARY KEY</code>)를 지정하세요.", starter: "ALTER TABLE patient\n  ADD CONSTRAINT\n      ", hint: "PRIMARY KEY (patient_id);", solution: "ALTER TABLE patient\n  ADD CONSTRAINT\n      PRIMARY KEY (patient_id);", validate: s => /alter\s+table\s+patient\s+add\s+(constraint\s+)?primary\s+key\s*\(\s*patient_id\s*\)\s*;?$/i.test(s) },
+      { step: "STEP 02", desc: "<code>patient</code> 테이블의 <code>phone</code> 열은 중복 가입 방지 및 검색용으로 보조 인덱스(<code>UNIQUE</code>)를 추가하세요.", starter: "ALTER TABLE patient\n  ADD CONSTRAINT\n      ", hint: "UNIQUE (phone);", solution: "ALTER TABLE patient\n  ADD CONSTRAINT\n      UNIQUE (phone);", validate: s => /alter\s+table\s+patient\s+add\s+(constraint\s+)?unique\s*\(\s*phone\s*\)\s*;?$/i.test(s) },
+      { step: "STEP 03", desc: "클러스터형 인덱스가 걸린 <code>patient_id</code>로 <code>'P001'</code> 환자의 이름(<code>patient_name</code>)을 조회하는 <code>SELECT</code> 문을 작성하세요.", starter: "SELECT \n  FROM patient\n WHERE ", hint: "SELECT patient_name FROM patient WHERE patient_id = 'P001';", solution: "SELECT patient_name\n  FROM patient\n WHERE patient_id = 'P001';", validate: s => /select\s+patient_name\s+from\s+patient\s+where\s+patient_id\s*=\s*'P001'\s*;?$/i.test(s) },
+      { step: "STEP 04", desc: "위 조회 쿼리가 실제로 인덱스를 사용하는지 확인하기 위해 앞에 <code>EXPLAIN FORMAT=TRADITIONAL</code>을 붙여 작성하세요.", starter: "EXPLAIN FORMAT=TRADITIONAL\n", hint: "EXPLAIN FORMAT=TRADITIONAL SELECT patient_name FROM patient WHERE patient_id = 'P001';", solution: "EXPLAIN FORMAT=TRADITIONAL\nSELECT patient_name\n  FROM patient\n WHERE patient_id = 'P001';", validate: s => /explain\s+format\s*=\s*traditional\s+select\s+patient_name\s+from\s+patient\s+where\s+patient_id\s*=\s*'P001'\s*;?$/i.test(s) },
+      { step: "STEP 05", desc: "쓰기(INSERT) 부하가 큰 <code>exercise_log</code> 테이블은 페이지 분할을 줄이기 위해 <code>log_id</code>에만 <code>PRIMARY KEY</code>를 지정하세요.", starter: "ALTER TABLE exercise_log\n  ADD CONSTRAINT\n      ", hint: "PRIMARY KEY (log_id);", solution: "ALTER TABLE exercise_log\n  ADD CONSTRAINT\n      PRIMARY KEY (log_id);", validate: s => /alter\s+table\s+exercise_log\s+add\s+(constraint\s+)?primary\s+key\s*\(\s*log_id\s*\)\s*;?$/i.test(s) },
+      { step: "STEP 06", desc: "<code>patient</code> 테이블의 인덱스 구성(<code>PRIMARY</code> 및 <code>phone</code>)을 최종 확인하는 <code>SHOW INDEX</code> 문을 작성하세요.", starter: "", hint: "SHOW INDEX FROM patient;", solution: "SHOW INDEX FROM patient;", validate: s => /show\s+index\s+from\s+patient\s*;?$/i.test(s) }
+    ];
+
+    const STORAGE_KEY = 'ch06_2_advanced_v1';
+    const REQ = 2;
+    let solved = new Array(missions.length).fill(false);
+    let tries = new Array(missions.length).fill(0);
+
+    function toggleSetup() {
+      const b = document.getElementById('setupBody'), t = document.getElementById('setupToggleText');
+      if (b.style.display === 'none') { b.style.display = 'block'; t.textContent = '접기 ▲'; }
+      else { b.style.display = 'none'; t.textContent = '펼치기 ▼'; }
+    }
+    function copyText(id, btn) {
+      navigator.clipboard.writeText(document.getElementById(id).textContent).then(() => {
+        const o = btn.textContent; btn.textContent = '복사 완료!'; setTimeout(() => btn.textContent = o, 1200);
+      });
+    }
+    function norm(s) { return s.replace(/--.*$/gm, '').replace(/\s+/g, ' ').trim(); }
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ solved, tries, inputs: missions.map((_, i) => document.getElementById(`in_${i}`)?.value || '') }));
+    }
+    function load() { try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY)); if (d) { solved = d.solved || solved; tries = d.tries || tries; return d.inputs; } } catch (e) {} return null; }
+
+    function render() {
+      const ins = load();
+      document.getElementById('practiceContainer').innerHTML = missions.map((m, i) => {
+        const v = ins ? ins[i] : (m.starter || '');
+        const ok = solved[i], openSol = ok || tries[i] >= REQ;
+        return `
+          <article class="mission-card ${ok?'solved':''}" id="card_${i}">
+            <div class="mission-top"><span class="step-label">${m.step}</span><span id="st_${i}" style="font-size:13px;font-weight:700;color:${ok?'var(--success)':'var(--text-muted)'}">${ok?'통과 ✔':'미완료'}</span></div>
+            <div class="mission-desc">${m.desc}</div>
+            <textarea class="sql-editor" id="in_${i}" oninput="save()">${v}</textarea>
+            <div class="card-toolbar">
+              <div class="tool-group">
+                <button type="button" class="btn btn-primary btn-sm" onclick="check(${i})">쿼리 채점</button>
+                <button type="button" class="btn btn-sm" onclick="tgl('h_${i}')">힌트</button>
+                <button type="button" class="btn btn-sm" id="sb_${i}" ${openSol?'':'disabled'} onclick="tgl('s_${i}')">${openSol?'정답 보기':`정답 보기 (${REQ-tries[i]}회 남음)`}</button>
+              </div>
+              <button type="button" class="btn btn-sm" onclick="clr(${i})">지우기</button>
+            </div>
+            <div class="feedback-box" id="fb_${i}"></div>
+            <div class="hint-box" id="h_${i}"><strong>[힌트]</strong> ${m.hint}</div>
+            <div class="solution-box" id="s_${i}"><strong>[모범 답안]</strong>\n${m.solution}</div>
+          </article>
+        `;
+      }).join('');
+      document.getElementById('progressPill').textContent = `완료: ${solved.filter(Boolean).length} / ${missions.length}`;
+    }
+
+    function check(i) {
+      const s = norm(document.getElementById(`in_${i}`).value);
+      const fb = document.getElementById(`fb_${i}`), st = document.getElementById(`st_${i}`), card = document.getElementById(`card_${i}`), sb = document.getElementById(`sb_${i}`);
+      if (!s) { fb.className = 'feedback-box show err'; fb.textContent = '쿼리를 입력해 주세요.'; return; }
+      if (missions[i].validate(s)) {
+        solved[i] = true; card.classList.add('solved'); st.textContent = '통과 ✔'; st.style.color = 'var(--success)';
+        fb.className = 'feedback-box show ok'; fb.textContent = '정확합니다! Workbench에서 직접 실행해 보세요.';
+        sb.disabled = false; sb.textContent = '정답 보기';
+      } else {
+        solved[i] = false; tries[i]++; card.classList.remove('solved'); st.textContent = '재확인 필요'; st.style.color = 'var(--danger)';
+        const rem = REQ - tries[i];
+        if (rem <= 0) { sb.disabled = false; sb.textContent = '정답 보기'; fb.className = 'feedback-box show err'; fb.textContent = '다시 확인해 보세요. (정답 보기가 열렸습니다.)'; }
+        else { sb.textContent = `정답 보기 (${rem}회 남음)`; fb.className = 'feedback-box show err'; fb.textContent = '테이블명, 열 이름, 구문을 다시 확인해 보세요.'; }
+      }
+      document.getElementById('progressPill').textContent = `완료: ${solved.filter(Boolean).length} / ${missions.length}`;
+      save();
+    }
+    function tgl(id) { document.getElementById(id).classList.toggle('show'); }
+    function clr(i) { document.getElementById(`in_${i}`).value = ''; solved[i] = false; document.getElementById(`fb_${i}`).classList.remove('show'); document.getElementById(`card_${i}`).classList.remove('solved'); document.getElementById(`st_${i}`).textContent = '미완료'; document.getElementById('progressPill').textContent = `완료: ${solved.filter(Boolean).length} / ${missions.length}`; save(); }
+    function resetAll() { if (!confirm('초기화할까요?')) return; localStorage.removeItem(STORAGE_KEY); solved.fill(false); tries.fill(0); render(); }
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>인덱스 내부 작동 &amp; 페이지 분할 시뮬레이터</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <style>
+    :root {
+      --bg-page: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --text-main: #0F172A;
+      --text-sub: #334155;
+      --text-muted: #64748B;
+      --border-light: #CBD5E1;
+      --border-dark: #1E293B;
+      --primary: #1D4ED8;
+      --primary-hover: #1E40AF;
+      --amber-bg: #FEF3C7;
+      --amber-text: #92400E;
+      --success: #15803D;
+      --success-bg: #F0FDF4;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--text-main);
+      background-color: var(--bg-page);
+    }
+
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: #FFFFFF;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 14px; }
+    .back-link { color: var(--primary); text-decoration: none; font-weight: 700; font-size: 14.5px; }
+    .back-link:hover { text-decoration: underline; }
+    .chapter-badge {
+      background-color: var(--amber-bg);
+      color: var(--amber-text);
+      font-family: 'Consolas', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 8px;
+    }
+    .hud { display: flex; align-items: center; gap: 10px; font-family: 'Consolas', 'Noto Sans KR', monospace; font-size: 13.5px; font-weight: 700; }
+    .hud-pill { background: var(--bg-subtle); border: 1px solid var(--border-light); padding: 4px 10px; }
+
+    .page-container { max-width: 1120px; margin: 0 auto; padding: 28px 24px 80px; }
+    .doc-title { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+    .doc-sub { color: var(--text-sub); font-size: 15px; margin-bottom: 20px; }
+
+    .ref-panel {
+      border: 1px solid var(--border-light);
+      background-color: var(--bg-subtle);
+      padding: 14px 18px;
+      margin-bottom: 24px;
+    }
+    .ref-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 700; font-size: 15px; }
+    .ref-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-light); overflow-x: auto; }
+    .ref-table { width: 100%; border-collapse: collapse; background: #FFFFFF; font-size: 14px; }
+    .ref-table th, .ref-table td { border: 1px solid var(--border-light); padding: 8px 10px; text-align: left; }
+    .ref-table th { background: #F1F5F9; font-weight: 700; }
+
+    .tabs { display: flex; border-bottom: 2px solid var(--border-dark); margin-bottom: 20px; gap: 4px; flex-wrap: wrap; }
+    .tab-btn {
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border: 1px solid var(--border-light);
+      border-bottom: none;
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--border-dark); border-color: var(--border-dark); color: #FFFFFF; }
+
+    .sim-box {
+      border: 1px solid var(--border-light);
+      border-top: 3px solid var(--border-dark);
+      background: #FFFFFF;
+      padding: 22px;
+      margin-bottom: 26px;
+    }
+    .sim-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+    .sim-desc { font-size: 14.5px; color: var(--text-sub); margin-bottom: 16px; }
+
+    .ctrl-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; padding: 12px; background: var(--bg-subtle); border: 1px solid var(--border-light); }
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border: 1px solid var(--border-dark);
+      background: #FFFFFF;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: #F1F5F9; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    select, .text-input {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 6px 10px;
+      border: 1px solid var(--border-dark);
+      background: #FFFFFF;
+    }
+
+    .race-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 780px) { .race-grid { grid-template-columns: 1fr; } }
+    .lane { border: 1px solid var(--border-light); padding: 14px; background: var(--bg-subtle); }
+    .lane h4 { font-size: 15px; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .page-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+    .db-page {
+      border: 2px solid var(--border-dark);
+      background: #FFFFFF;
+      padding: 8px 10px;
+      min-width: 112px;
+      font-family: 'Consolas', monospace;
+      font-size: 12.5px;
+      transition: background-color 0.25s, border-color 0.25s;
+    }
+    .db-page.root { border-color: var(--primary); background: #EFF6FF; margin: 0 auto 10px; }
+    .db-page.visiting { background: #FEF3C7; border-color: #B45309; }
+    .db-page.found { background: var(--success-bg); border-color: var(--success); }
+    .db-page.split-new { background: #EDE9FE; border-color: #6D28D9; }
+    .page-head { font-weight: 700; border-bottom: 1px solid var(--border-light); margin-bottom: 4px; padding-bottom: 2px; font-size: 12px; color: var(--text-muted); }
+
+    .log-box {
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: #0F172A;
+      color: #F8FAFC;
+      font-family: 'Consolas', monospace;
+      font-size: 13px;
+      min-height: 44px;
+      white-space: pre-wrap;
+    }
+
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 780px) { .compare-grid { grid-template-columns: 1fr; } }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; font-family: 'Consolas', 'Noto Sans KR', monospace; background: #FFFFFF; }
+    .mini-table th, .mini-table td { border: 1px solid var(--border-light); padding: 5px 8px; text-align: left; }
+    .mini-table th { background: #F1F5F9; }
+
+    /* Quiz section */
+    .quiz-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 20px; }
+    @media (max-width: 860px) { .quiz-grid { grid-template-columns: 1fr; } }
+    .opt-btn {
+      display: block;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      font-size: 14.5px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-light);
+      background: #FFFFFF;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .opt-btn:hover:not(:disabled) { background: var(--bg-subtle); border-color: var(--border-dark); }
+    .opt-btn.correct { background: var(--success-bg); border-color: var(--success); color: var(--success); font-weight: 700; }
+    .opt-btn.wrong { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); font-weight: 700; }
+    .explain-box { display: none; margin-top: 10px; padding: 10px 12px; background: var(--bg-subtle); border: 1px solid var(--border-light); font-size: 14px; }
+    .explain-box.show { display: block; }
+    .rank-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .rank-table th, .rank-table td { border-bottom: 1px solid var(--border-light); padding: 6px; text-align: left; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CH 06-2 SIMULATOR</span>
+      </div>
+      <div class="hud">
+        <span class="hud-pill" id="hudScore">퀴즈 점수: 0</span>
+        <span class="hud-pill" id="hudTimer">00:00</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <h1 class="doc-title">인덱스 내부 작동 &amp; 페이지 분할 시뮬레이터</h1>
+    <p class="doc-sub">균형 트리(B-Tree) 검색, 페이지 분할(Page Split), 클러스터형 vs 보조 인덱스 정렬을 직접 눌러보며 눈으로 이해하는 실습입니다.</p>
+
+    <section class="ref-panel">
+      <div class="ref-header" onclick="toggleRef()">
+        <span>[참고] 16KB 페이지 · 균형 트리(B-Tree) 핵심 요약 펼쳐보기 / 접기</span>
+        <span id="refToggleText">펼치기 ▼</span>
+      </div>
+      <div class="ref-body" id="refBody" style="display:none;">
+        <table class="ref-table">
+          <thead>
+            <tr><th>핵심 개념</th><th>핵심 설명</th><th>성능 영향</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>페이지 (Page / Node)</strong></td><td>MySQL이 데이터를 저장·읽는 최소 단위 (기본 약 <strong>16KB</strong>)</td><td>쿼리 성능은 <strong>읽은 페이지 수</strong>에 비례함</td></tr>
+            <tr><td><strong>균형 트리 (B-Tree)</strong></td><td>루트(Root)와 리프(Leaf)의 좌우 균형이 맞는 트리 구조</td><td>대량 데이터에서도 적은 페이지로 빠르게 탐색</td></tr>
+            <tr><td><strong>페이지 분할 (Page Split)</strong></td><td>꽉 찬 페이지 중간에 INSERT 시 2개로 쪼개고 루트에 등록</td><td><strong>INSERT·UPDATE·DELETE</strong>가 느려지는 핵심 원인</td></tr>
+            <tr><td><strong>클러스터형 vs 보조</strong></td><td>클러스터형: 루트 → 데이터(2P) / 보조: 루트 → 리프 → 데이터(3P)</td><td>클러스터형(PK)이 보조(UNIQUE)보다 조금 더 빠름</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" onclick="switchTab(0, this)">① 검색 경로 경주 (Full vs Index)</button>
+      <button type="button" class="tab-btn" onclick="switchTab(1, this)">② 페이지 분할(Page Split) 체험</button>
+      <button type="button" class="tab-btn" onclick="switchTab(2, this)">③ 클러스터형 vs 보조 정렬 비교</button>
+      <button type="button" class="tab-btn" onclick="switchTab(3, this)">④ 확인 퀴즈 &amp; 순위표</button>
+    </div>
+
+    <!-- TAB 0: SEARCH RACE -->
+    <section class="sim-box" id="tab0">
+      <h2 class="sim-title">전체 테이블 검색 vs 인덱스 검색 경주</h2>
+      <p class="sim-desc">찾을 회원 아이디(<code>mem_id</code>)를 고르고 <strong>[탐색 시작]</strong>을 누르면, 두 방식이 몇 페이지를 읽는지 비교할 수 있습니다.</p>
+      <div class="ctrl-bar">
+        <label for="searchTarget"><strong>찾을 값:</strong></label>
+        <select id="searchTarget">
+          <option value="CHA">CHA (채영)</option>
+          <option value="JIH">JIH (지효)</option>
+          <option value="NAY" selected>NAY (나연)</option>
+          <option value="ZZU">ZZU (쯔위)</option>
+        </select>
+        <button type="button" class="btn btn-primary" onclick="runSearchRace()">탐색 시작</button>
+      </div>
+      <div class="race-grid">
+        <div class="lane">
+          <h4><span>전체 테이블 검색 (Full Scan)</span><span id="fullCount" style="color:var(--danger);">읽은 페이지: 0</span></h4>
+          <div class="page-row" id="fullPages">
+            <div class="db-page" id="fp0"><div class="page-head">데이터 #1000</div>CHA, DAH, JIH, JUN</div>
+            <div class="db-page" id="fp1"><div class="page-head">데이터 #1001</div>JYP, MIN, MOM, NAY</div>
+            <div class="db-page" id="fp2"><div class="page-head">데이터 #1002</div>SAN, ZZU</div>
+          </div>
+        </div>
+        <div class="lane">
+          <h4><span>클러스터형 인덱스 검색 (B-Tree)</span><span id="idxCount" style="color:var(--success);">읽은 페이지: 0</span></h4>
+          <div style="text-align:center;">
+            <div class="db-page root" id="ipRoot" style="display:inline-block; min-width:220px;">
+              <div class="page-head">루트 페이지 (#10)</div>
+              CHA→1000 | JYP→1001 | SAN→1002
+            </div>
+          </div>
+          <div class="page-row" id="idxPages">
+            <div class="db-page" id="ip0"><div class="page-head">리프/데이터 #1000</div>CHA, DAH, JIH, JUN</div>
+            <div class="db-page" id="ip1"><div class="page-head">리프/데이터 #1001</div>JYP, MIN, MOM, NAY</div>
+            <div class="db-page" id="ip2"><div class="page-head">리프/데이터 #1002</div>SAN, ZZU</div>
+          </div>
+        </div>
+      </div>
+      <div class="log-box" id="raceLog">찾을 값을 선택하고 [탐색 시작]을 눌러 보세요.</div>
+    </section>
+
+    <!-- TAB 1: PAGE SPLIT -->
+    <section class="sim-box" id="tab1" style="display:none;">
+      <h2 class="sim-title">페이지 분할(Page Split) 직접 일으켜 보기</h2>
+      <p class="sim-desc">1개 페이지에 최대 <strong>4건</strong>만 저장된다고 가정합니다. 이미 꽉 찬 <code>#1000</code> 페이지에 <code>MMM</code>을 <code>INSERT</code>하면 MySQL 내부에서 어떤 일이 벌어지는지 눌러서 확인하세요.</p>
+      <div class="ctrl-bar">
+        <button type="button" class="btn btn-primary" id="splitBtn" onclick="doPageSplit()">INSERT INTO member VALUES ('MMM', '마이')</button>
+        <button type="button" class="btn" onclick="resetPageSplit()">초기 상태로 리셋</button>
+      </div>
+      <div style="text-align:center;">
+        <div class="db-page root" id="spRoot" style="display:inline-block; min-width:240px;">
+          <div class="page-head">루트 페이지 (#10)</div>
+          <span id="spRootText">AAA → #1000 | ZZZ → #1002</span>
+        </div>
+      </div>
+      <div class="page-row" style="justify-content:center; margin-top:12px;">
+        <div class="db-page" id="sp0" style="min-width:155px;"><div class="page-head">리프 #1000 (4/4 꽉 참!)</div>AAA, CCC, JJJ, NNN</div>
+        <div class="db-page split-new" id="spNew" style="display:none; min-width:155px;"><div class="page-head">리프 #1001 (새로 분할됨)</div>MMM, NNN</div>
+        <div class="db-page" id="sp2" style="min-width:155px;"><div class="page-head">리프 #1002 (여유 있음)</div>ZZZ</div>
+      </div>
+      <div class="log-box" id="splitLog">현재 #1000 페이지가 4/4로 가득 차 있습니다. 'MMM'을 INSERT해 보세요!</div>
+    </section>
+
+    <!-- TAB 2: CLUSTER VS SECOND -->
+    <section class="sim-box" id="tab2" style="display:none;">
+      <h2 class="sim-title">클러스터형(PK) vs 보조(UNIQUE) 인덱스 정렬 스위치</h2>
+      <p class="sim-desc">같은 데이터를 입력한 상태에서 아래 버튼을 눌러 본문 데이터 페이지의 순서가 어떻게 달라지는지 비교해 보세요.</p>
+      <div class="ctrl-bar">
+        <button type="button" class="btn" onclick="applyIndexMode('none')">인덱스 없음 (입력 순서)</button>
+        <button type="button" class="btn btn-primary" onclick="applyIndexMode('pk')">PRIMARY KEY (클러스터형) 생성</button>
+        <button type="button" class="btn" onclick="applyIndexMode('unique')">UNIQUE (보조) 생성</button>
+      </div>
+      <div class="compare-grid">
+        <div>
+          <h4 style="margin-bottom:8px;">실제 데이터 페이지 (본문)</h4>
+          <table class="mini-table">
+            <thead><tr><th>페이지</th><th>mem_id</th><th>mem_name</th></tr></thead>
+            <tbody id="dataTableBody"></tbody>
+          </table>
+        </div>
+        <div>
+          <h4 style="margin-bottom:8px;">별도의 보조 인덱스 (찾아보기)</h4>
+          <table class="mini-table">
+            <thead><tr><th>정렬된 mem_id</th><th>위치 (페이지+오프셋)</th></tr></thead>
+            <tbody id="indexTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="log-box" id="modeLog">현재 상태: 인덱스 없음 (INSERT한 순서 그대로 저장되어 있습니다.)</div>
+    </section>
+
+    <!-- TAB 3: MINI QUIZ -->
+    <section class="sim-box" id="tab3" style="display:none;">
+      <div class="quiz-grid">
+        <div>
+          <h2 class="sim-title">핵심 개념 확인 퀴즈 (6문항)</h2>
+          <div id="qStart">
+            <p class="sim-desc">위 시뮬레이터에서 체험한 원리를 6문항으로 확인하고 실시간 순위표에 등록하세요.</p>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="nickInput" class="text-input" placeholder="닉네임 (예: 홍길동)" maxlength="16" />
+              <button type="button" class="btn btn-primary" onclick="startQuiz()">퀴즈 시작</button>
+            </div>
+          </div>
+          <div id="qPlay" style="display:none;">
+            <p style="font-size:13.5px; color:var(--text-muted); font-weight:700; margin-bottom:6px;" id="qProg">1 / 6</p>
+            <p style="font-size:16.5px; font-weight:700; margin-bottom:14px;" id="qTitle"></p>
+            <div id="qOpts"></div>
+            <div class="explain-box" id="qExplain"></div>
+            <div style="text-align:right; margin-top:10px;">
+              <button type="button" class="btn btn-primary" id="qNextBtn" style="display:none;" onclick="nextQuiz()">다음 &rarr;</button>
+            </div>
+          </div>
+          <div id="qEnd" style="display:none;">
+            <p style="font-size:18px; font-weight:700; margin-bottom:8px;">완료!</p>
+            <p id="qSummary" style="margin-bottom:10px; color:var(--text-sub);"></p>
+            <p id="qSaveMsg" style="font-size:13.5px; color:var(--primary); font-weight:700; margin-bottom:14px;"></p>
+            <button type="button" class="btn btn-primary" onclick="resetQuiz()">다시 풀기</button>
+          </div>
+        </div>
+        <aside style="border:1px solid var(--border-light); padding:14px; background:var(--bg-subtle);">
+          <h3 style="font-size:15px; margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid var(--border-light);">실시간 Top 15 순위표</h3>
+          <table class="rank-table">
+            <thead><tr><th>순위</th><th>닉네임</th><th>점수</th><th>시간</th></tr></thead>
+            <tbody id="rankBody"><tr><td colspan="4" style="text-align:center; color:var(--text-muted);">불러오는 중...</td></tr></tbody>
+          </table>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../supabase-config.js"></script>
+  <script src="../assets/js/supabase-service.js"></script>
+  <script>
+    const CHAPTER_ID = 'ch06-2-btree-sim';
+
+    function toggleRef() {
+      const b = document.getElementById('refBody');
+      const t = document.getElementById('refToggleText');
+      if (b.style.display === 'none') { b.style.display = 'block'; t.textContent = '접기 ▲'; }
+      else { b.style.display = 'none'; t.textContent = '펼치기 ▼'; }
+    }
+
+    function switchTab(num, btn) {
+      for (let i = 0; i < 4; i++) document.getElementById(`tab${i}`).style.display = (i === num ? 'block' : 'none');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // --- TAB 0: SEARCH RACE ---
+    function runSearchRace() {
+      const target = document.getElementById('searchTarget').value;
+      const targetPage = (target === 'CHA' || target === 'JIH') ? 0 : (target === 'NAY' ? 1 : 2);
+      ['fp0','fp1','fp2','ipRoot','ip0','ip1','ip2'].forEach(id => {
+        document.getElementById(id).classList.remove('visiting', 'found');
+      });
+
+      const fullReads = targetPage + 1;
+      for (let i = 0; i <= targetPage; i++) {
+        document.getElementById(`fp${i}`).classList.add(i === targetPage ? 'found' : 'visiting');
+      }
+      document.getElementById('ipRoot').classList.add('visiting');
+      document.getElementById(`ip${targetPage}`).classList.add('found');
+
+      document.getElementById('fullCount').textContent = `읽은 페이지: ${fullReads}`;
+      document.getElementById('idxCount').textContent = `읽은 페이지: 2`;
+      document.getElementById('raceLog').textContent =
+        `[검색 결과: ${target}]\n` +
+        `• 전체 테이블 검색: ${fullReads}페이지 읽음 (#1000부터 순차 탐색)\n` +
+        `• 인덱스 검색: 단 2페이지 읽음 (루트 #10 → 데이터 #${1000 + targetPage} 즉시 이동)`;
+    }
+
+    // --- TAB 1: PAGE SPLIT ---
+    let isSplit = false;
+    function doPageSplit() {
+      if (isSplit) return;
+      isSplit = true;
+      document.getElementById('sp0').innerHTML = '<div class="page-head">리프 #1000 (분할 후 3/4)</div>AAA, CCC, JJJ';
+      document.getElementById('spNew').style.display = 'block';
+      document.getElementById('spRootText').textContent = 'AAA → #1000 | MMM → #1001 | ZZZ → #1002';
+      document.getElementById('splitBtn').disabled = true;
+      document.getElementById('splitLog').textContent =
+        `[페이지 분할(Page Split) 발생!]\n` +
+        `1) 꽉 찬 #1000 페이지를 2개(#1000, #1001)로 분할해 데이터를 나눴습니다.\n` +
+        `2) 새 페이지 #1001의 첫 값 'MMM'을 루트 페이지(#10)에 추가 등록했습니다.\n` +
+        `→ 이 작업 때문에 INSERT가 느려집니다!`;
+    }
+    function resetPageSplit() {
+      isSplit = false;
+      document.getElementById('sp0').innerHTML = '<div class="page-head">리프 #1000 (4/4 꽉 참!)</div>AAA, CCC, JJJ, NNN';
+      document.getElementById('spNew').style.display = 'none';
+      document.getElementById('spRootText').textContent = 'AAA → #1000 | ZZZ → #1002';
+      document.getElementById('splitBtn').disabled = false;
+      document.getElementById('splitLog').textContent = "현재 #1000 페이지가 4/4로 가득 차 있습니다. 'MMM'을 INSERT해 보세요!";
+    }
+
+    // --- TAB 2: CLUSTER VS SECOND ---
+    const rawRows = [
+      { id: 'NAY', name: '나연' }, { id: 'MOM', name: '모모' },
+      { id: 'JUN', name: '정연' }, { id: 'SAN', name: '사나' },
+      { id: 'JIH', name: '지효' }, { id: 'CHA', name: '채영' }
+    ];
+    function applyIndexMode(mode) {
+      const dataBody = document.getElementById('dataTableBody');
+      const idxBody = document.getElementById('indexTableBody');
+      const log = document.getElementById('modeLog');
+
+      if (mode === 'none') {
+        dataBody.innerHTML = rawRows.map((r, i) => `<tr><td>#100${Math.floor(i/4)}</td><td>${r.id}</td><td>${r.name}</td></tr>`).join('');
+        idxBody.innerHTML = '<tr><td colspan="2" style="color:var(--text-muted); text-align:center;">(보조 인덱스 없음)</td></tr>';
+        log.textContent = '현재 상태: 인덱스 없음 (INSERT한 순서 그대로 저장되어 있습니다.)';
+      } else if (mode === 'pk') {
+        const sorted = [...rawRows].sort((a, b) => a.id.localeCompare(b.id));
+        dataBody.innerHTML = sorted.map((r, i) => `<tr><td>#100${Math.floor(i/4)}</td><td><strong>${r.id}</strong></td><td>${r.name}</td></tr>`).join('');
+        idxBody.innerHTML = '<tr><td colspan="2" style="color:var(--primary); text-align:center;">데이터 페이지 자체가 리프 역할 (별도 목록 없음)</td></tr>';
+        log.textContent = '현재 상태: PRIMARY KEY (클러스터형 인덱스) — 실제 데이터 페이지가 mem_id 알파벳순으로 재정렬되었습니다!';
+      } else {
+        dataBody.innerHTML = rawRows.map((r, i) => `<tr><td>#100${Math.floor(i/4)}</td><td>${r.id}</td><td>${r.name}</td></tr>`).join('');
+        const idxRows = rawRows.map((r, i) => ({ id: r.id, loc: `#100${Math.floor(i/4)} + #${(i%4)+1}` }))
+          .sort((a, b) => a.id.localeCompare(b.id));
+        idxBody.innerHTML = idxRows.map(r => `<tr><td><strong>${r.id}</strong></td><td>${r.loc}</td></tr>`).join('');
+        log.textContent = '현재 상태: UNIQUE (보조 인덱스) — 본문 순서는 그대로 유지되고, 별도의 정렬된 찾아보기 페이지가 생성되었습니다!';
+      }
+    }
+    applyIndexMode('none');
+
+    // --- TAB 3: QUIZ ---
+    const quizData = [
+      { q: "MySQL에서 데이터를 저장하고 읽는 최소 단위(기본 크기 약 16KB)는?", opts: ["페이지 (Page)", "컬럼 (Column)", "쿼리 (Query)", "뷰 (View)"], a: 0, ex: "MySQL(InnoDB)은 약 16KB 크기의 페이지 단위로 데이터를 읽고 씁니다." },
+      { q: "꽉 찬 리프 페이지 중간에 데이터를 INSERT할 때 2개로 쪼개지는 현상은?", opts: ["페이지 분할 (Page Split)", "테이블 스캔", "자동 증가", "참조 무결성"], a: 0, ex: "페이지 분할이 연쇄적으로 일어나면 INSERT 성능이 크게 저하됩니다." },
+      { q: "클러스터형 인덱스(PK)로 'NAY'를 찾을 때 보통 읽는 페이지 경로는?", opts: ["루트 → 데이터 (2페이지)", "루트 → 인덱스 리프 → 데이터 (3페이지)", "데이터 전체 순차 스캔", "1페이지도 안 읽음"], a: 0, ex: "클러스터형 인덱스는 별도의 찾아보기 리프 없이 데이터 페이지로 바로 이동합니다." },
+      { q: "보조 인덱스(UNIQUE)를 추가했을 때 기존 데이터 페이지의 행 순서는?", opts: ["그대로 유지된다.", "알파벳순으로 재정렬된다.", "역순으로 뒤집힌다.", "무작위로 섞인다."], a: 0, ex: "보조 인덱스는 본문 순서를 건드리지 않고 별도의 찾아보기 페이지만 만듭니다." },
+      { q: "인덱스가 SELECT는 빠르게 하지만 INSERT·UPDATE·DELETE를 느리게 만드는 핵심 이유는?", opts: ["페이지 분할과 인덱스 갱신 비용 때문", "열 이름이 길어져서", "SELECT 권한이 없어져서", "테이블이 자동 삭제돼서"], a: 0, ex: "데이터가 바뀔 때마다 찾아보기 페이지도 갱신해야 하고, 공간이 부족하면 페이지 분할이 일어납니다." },
+      { q: "일반적으로 클러스터형 인덱스와 보조 인덱스 중 조금 더 빠른 것은?", opts: ["클러스터형 인덱스 (PRIMARY KEY)", "보조 인덱스 (UNIQUE)", "항상 완전히 같다", "인덱스 없는 전체 스캔"], a: 0, ex: "클러스터형 인덱스는 거치는 페이지 수가 보조 인덱스보다 1페이지 적습니다." }
+    ];
+    let qIdx = 0, qScore = 0, qSec = 0, qTimer = null, qNick = '';
+
+    function fmt(s) { return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
+
+    function startQuiz() {
+      qNick = document.getElementById('nickInput').value.trim() || '익명수강생';
+      qIdx = 0; qScore = 0; qSec = 0;
+      document.getElementById('qStart').style.display = 'none';
+      document.getElementById('qEnd').style.display = 'none';
+      document.getElementById('qPlay').style.display = 'block';
+      clearInterval(qTimer);
+      qTimer = setInterval(() => { qSec++; document.getElementById('hudTimer').textContent = fmt(qSec); }, 1000);
+      renderQ();
+    }
+
+    function renderQ() {
+      const item = quizData[qIdx];
+      document.getElementById('qProg').textContent = `${qIdx + 1} / ${quizData.length}`;
+      document.getElementById('qTitle').textContent = item.q;
+      document.getElementById('qOpts').innerHTML = item.opts.map((o, i) => `<button type="button" class="opt-btn" onclick="pickQ(${i})">${o}</button>`).join('');
+      document.getElementById('qExplain').className = 'explain-box';
+      document.getElementById('qNextBtn').style.display = 'none';
+    }
+
+    function pickQ(i) {
+      const item = quizData[qIdx];
+      const btns = document.querySelectorAll('#qOpts .opt-btn');
+      btns.forEach(b => b.disabled = true);
+      if (i === item.a) { btns[i].classList.add('correct'); qScore += 10; }
+      else { btns[i].classList.add('wrong'); btns[item.a].classList.add('correct'); }
+      document.getElementById('hudScore').textContent = `퀴즈 점수: ${qScore}`;
+      const ex = document.getElementById('qExplain');
+      ex.innerHTML = `<strong>해설:</strong> ${item.ex}`;
+      ex.className = 'explain-box show';
+      document.getElementById('qNextBtn').style.display = 'inline-block';
+    }
+
+    function nextQuiz() {
+      qIdx++;
+      if (qIdx >= quizData.length) endQuiz();
+      else renderQ();
+    }
+
+    async function endQuiz() {
+      clearInterval(qTimer);
+      document.getElementById('qPlay').style.display = 'none';
+      document.getElementById('qEnd').style.display = 'block';
+      document.getElementById('qSummary').textContent = `${qNick}님 — ${qScore}점 / ${fmt(qSec)}`;
+      const msg = document.getElementById('qSaveMsg');
+      if (window.SqlCourseDB && typeof window.SqlCourseDB.submitScore === 'function') {
+        try {
+          msg.textContent = '저장 중...';
+          await window.SqlCourseDB.submitScore({ chapterId: CHAPTER_ID, nickname: qNick, score: qScore, totalQuestions: quizData.length, elapsedSec: qSec });
+          msg.textContent = '순위표에 저장되었습니다.';
+          loadRank();
+        } catch (e) { msg.textContent = '저장 실패 (DB 연결 확인 필요)'; }
+      } else { msg.textContent = '오프라인 완료'; }
+    }
+
+    function resetQuiz() {
+      document.getElementById('qEnd').style.display = 'none';
+      document.getElementById('qStart').style.display = 'block';
+    }
+
+    async function loadRank() {
+      const tb = document.getElementById('rankBody');
+      if (!window.SqlCourseDB || typeof window.SqlCourseDB.fetchLeaderboard !== 'function') {
+        tb.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">DB 미연결</td></tr>';
+        return;
+      }
+      try {
+        const rows = await window.SqlCourseDB.fetchLeaderboard({ chapterId: CHAPTER_ID, limit: 15, sortBy: 'score' });
+        if (!rows || !rows.length) {
+          tb.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">기록 없음</td></tr>';
+          return;
+        }
+        tb.innerHTML = rows.map((r, i) => `<tr><td>${i+1}</td><td>${r.nickname||'-'}</td><td><strong>${r.score??0}</strong></td><td>${fmt(r.elapsed_sec??r.elapsedSec??0)}</td></tr>`).join('');
+      } catch (e) { tb.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">로드 실패</td></tr>'; }
+    }
+    loadRank();
+  </script>
+</body>
+</html>

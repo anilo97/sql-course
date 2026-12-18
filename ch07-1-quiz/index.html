@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>스토어드 프로시저 문법 · 매개변수 판별 퀴즈</title>
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../supabase-config.js"></script>
+  <script src="../assets/js/supabase-service.js"></script>
+  <style>
+    .hud { display: flex; gap: 16px; align-items: center; font-weight: 700; font-size: 0.95rem; }
+    .hud .hearts { color: #dc2626; }
+    .ref-panel { border: 1px solid #cbd5e1; background: #f8fafc; margin: 16px 0; }
+    .ref-panel summary { padding: 12px 16px; font-weight: 700; cursor: pointer; background: #eef2ff; color: #1e3a8a; }
+    .ref-body { padding: 14px 16px; overflow-x: auto; font-size: 0.92rem; line-height: 1.55; }
+    .ref-table { width: 100%; border-collapse: collapse; margin-top: 8px; background: #fff; }
+    .ref-table th, .ref-table td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+    .ref-table th { background: #f1f5f9; }
+    .quiz-card { border: 1px solid #cbd5e1; padding: 24px; background: #fff; margin-top: 16px; }
+    .q-meta { font-size: 0.85rem; font-weight: 700; color: #1d4ed8; margin-bottom: 8px; }
+    .q-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 12px; }
+    .q-sql { background: #0f172a; color: #e2e8f0; padding: 14px 16px; font-family: Consolas, monospace; font-size: 0.95rem; white-space: pre-wrap; margin-bottom: 16px; }
+    .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 680px) { .options { grid-template-columns: 1fr; } }
+    .opt-btn { border: 1px solid #94a3b8; background: #fff; padding: 12px 14px; text-align: left; font-size: 0.95rem; cursor: pointer; font-family: inherit; }
+    .opt-btn:hover:not(:disabled) { background: #eff6ff; border-color: #1d4ed8; }
+    .opt-btn.correct { background: #dcfce7; border-color: #15803d; color: #14532d; font-weight: 700; }
+    .opt-btn.wrong { background: #fee2e2; border-color: #b91c1c; color: #7f1d1d; }
+    .feedback { margin-top: 14px; padding: 12px 14px; border-left: 4px solid #1d4ed8; background: #eff6ff; display: none; font-size: 0.94rem; }
+    .action-row { margin-top: 16px; display: flex; gap: 10px; justify-content: flex-end; }
+    .btn { padding: 9px 16px; border: 1px solid #1e293b; background: #1e293b; color: #fff; cursor: pointer; font-weight: 600; font-family: inherit; }
+    .btn.secondary { background: #fff; color: #1e293b; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .board { margin-top: 24px; border-top: 2px solid #1e293b; padding-top: 16px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-left">
+      <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+      <span class="chapter-badge">CH 07-1 퀴즈</span>
+    </div>
+    <div class="hud">
+      <span class="hearts" id="hudHearts">♥♥♥</span>
+      <span>점수: <strong id="hudScore">0</strong></span>
+      <span>시간: <strong id="hudTime">0</strong>초</span>
+      <button class="btn secondary" id="btnReset" type="button">처음부터</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <h1>스토어드 프로시저 문법 · 매개변수 판별 퀴즈</h1>
+    <p class="subtitle">타이핑 부담 없이 <code>IN</code> / <code>OUT</code> 매개변수, <code>@변수</code>와 <code>INTO</code>, <code>CALL</code> / <code>DROP</code> 규칙을 빠르게 익히는 워밍업입니다.</p>
+
+    <details class="ref-panel" open>
+      <summary>[참고] 스토어드 프로시저 핵심 규칙 요약</summary>
+      <div class="ref-body">
+        <table class="ref-table">
+          <thead><tr><th>구분</th><th>형식 / 키워드</th><th>핵심 설명</th></tr></thead>
+          <tbody>
+            <tr><td><strong>구분자 변경</strong></td><td><code>DELIMITER $$</code> ~ <code>DELIMITER ;</code></td><td>본문 안의 <code>;</code>와 프로시저 끝을 구분하기 위해 임시로 변경 후 복구</td></tr>
+            <tr><td><strong>생성 vs 실행</strong></td><td><code>CREATE PROCEDURE</code> vs <code>CALL 이름();</code></td><td>생성만 하면 실행되지 않으며, <code>CALL</code>로 호출해야 실행됨 (괄호 필수)</td></tr>
+            <tr><td><strong>삭제</strong></td><td><code>DROP PROCEDURE 이름;</code></td><td><code>CALL</code>과 달리 이름 뒤에 <strong>괄호 <code>()</code>를 붙이지 않음</strong></td></tr>
+            <tr><td><strong>입력 (IN)</strong></td><td><code>IN 변수명 형식</code></td><td>외부 값을 프로시저 안으로 전달 (<code>CALL 이름(값);</code>)</td></tr>
+            <tr><td><strong>출력 (OUT)</strong></td><td><code>OUT 변수명 형식</code></td><td>결과를 <code>INTO</code>로 담아 외부 <code>@변수</code>로 반환 (<code>CALL 이름(@변수);</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <section id="startBox" class="quiz-card">
+      <div class="q-title">총 10문제 · 하트 3개로 도전하세요</div>
+      <p style="margin-bottom:14px;color:#334155;">닉네임을 입력하면 완료 시 순위표에 기록됩니다. (비워두면 <code>익명</code>으로 저장)</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        <input type="text" id="nickname" placeholder="닉네임 입력 (예: 홍길동)" style="padding:9px 12px;border:1px solid #94a3b8;font-size:0.95rem;" />
+        <button class="btn" id="btnStart" type="button">퀴즈 시작</button>
+      </div>
+    </section>
+
+    <section id="quizBox" class="quiz-card hidden">
+      <div class="q-meta" id="qMeta">문제 1 / 10</div>
+      <div class="q-title" id="qTitle"></div>
+      <pre class="q-sql" id="qSql"></pre>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="action-row">
+        <button class="btn" id="btnNext" type="button" disabled>다음 문제 &rarr;</button>
+      </div>
+    </section>
+
+    <section id="resultBox" class="quiz-card hidden">
+      <div class="q-title" id="resTitle">퀴즈 완료!</div>
+      <p id="resDesc" style="margin-bottom:14px;"></p>
+      <button class="btn" id="btnRetry" type="button">다시 도전하기</button>
+    </section>
+
+    <section class="board">
+      <h2 style="font-size:1.1rem;margin-bottom:8px;">실시간 순위표 (Top 15)</h2>
+      <table class="ref-table">
+        <thead><tr><th>순위</th><th>닉네임</th><th>점수</th><th>소요 시간</th></tr></thead>
+        <tbody id="leaderBody"><tr><td colspan="4" style="text-align:center;color:#64748b;">불러오는 중...</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const CHAPTER_ID = 'ch07-1-quiz';
+    const QUESTIONS = [
+      {
+        title: "프로시저 본문 작성 시 DELIMITER $$ 를 쓰는 이유는?",
+        sql: "DELIMITER $$\nCREATE PROCEDURE user_proc()\nBEGIN\n    SELECT * FROM member;\nEND $$\nDELIMITER ;",
+        opts: [
+          "실행 속도를 2배 빠르게 하려고",
+          "내부 세미콜론(;)과 프로시저 끝을 구분하려고",
+          "매개변수를 암호화하려고",
+          "테이블을 자동으로 백업하려고"
+        ],
+        ans: 1,
+        exp: "본문 안의 SQL 문장 끝(;) 때문에 프로시저가 중간에 끊기지 않도록 임시 구분 문자를 $$로 바꿨다가 끝난 뒤 ;로 복구합니다."
+      },
+      {
+        title: "만들어 둔 user_proc 프로시저를 실제로 실행하는 올바른 문법은?",
+        sql: "-- user_proc 실행하기",
+        opts: ["RUN user_proc;", "EXEC user_proc;", "CALL user_proc();", "SELECT user_proc;"],
+        ans: 2,
+        exp: "MySQL에서 스토어드 프로시저를 호출(실행)할 때는 CALL 프로시저_이름(); 형식을 쓰며, 괄호 ()가 필수입니다."
+      },
+      {
+        title: "다음 중 프로시저를 삭제하는 올바른 문법은?",
+        sql: "-- user_proc 삭제하기",
+        opts: ["DROP PROCEDURE user_proc();", "DROP PROCEDURE user_proc;", "DELETE PROCEDURE user_proc;", "REMOVE PROCEDURE user_proc;"],
+        ans: 1,
+        exp: "CALL과 달리 DROP PROCEDURE 뒤에는 괄호 ()를 붙이지 않습니다."
+      },
+      {
+        title: "CREATE PROCEDURE만 실행하고 CALL을 안 하면 어떻게 될까요?",
+        sql: "CREATE PROCEDURE user_proc()\nBEGIN\n    SELECT * FROM member;\nEND $$",
+        opts: [
+          "member 테이블이 즉시 조회된다",
+          "DB에 등록만 되고 내부 SQL은 실행되지 않는다",
+          "기존 member 테이블이 삭제된다",
+          "문법 에러가 발생한다"
+        ],
+        ans: 1,
+        exp: "CREATE PROCEDURE는 자판기를 설치(등록)하는 과정일 뿐이며, 결과를 보려면 별도로 CALL user_proc();을 실행해야 합니다."
+      },
+      {
+        title: "다음 중 외부 값을 프로시저 내부로 전달할 때 쓰는 매개변수는?",
+        sql: "CREATE PROCEDURE user_proc1( ??? userName VARCHAR(10) )",
+        opts: ["OUT", "IN", "INTO", "SET"],
+        ans: 1,
+        exp: "외부 값을 프로시저 내부로 전달받을 때는 IN(입력 매개변수)을 사용합니다."
+      },
+      {
+        title: "SELECT MAX(id) INTO outValue 에서 INTO의 역할은?",
+        sql: "SELECT MAX(id) INTO outValue\n  FROM noTable;",
+        opts: [
+          "결과를 새 테이블에 저장한다",
+          "결과 1개 값을 화면 대신 outValue 변수에 담는다",
+          "noTable의 모든 데이터를 삭제한다",
+          "여러 행을 한꺼번에 출력한다"
+        ],
+        ans: 1,
+        exp: "INTO 변수명은 조회 결과(단 1건, 1행 1열)를 화면에 띄우지 않고 변수 바구니에 조용히 담아 둡니다."
+      },
+      {
+        title: "OUT 매개변수 결과를 외부에서 받을 때 올바른 CALL 문장은?",
+        sql: "CREATE PROCEDURE user_proc3(\n    IN txtValue CHAR(10),\n    OUT outValue INT\n)",
+        opts: [
+          "CALL user_proc3('테스트1', myValue);",
+          "CALL user_proc3('테스트1', @myValue);",
+          "CALL user_proc3(@myValue, '테스트1');",
+          "CALL user_proc3('테스트1');"
+        ],
+        ans: 1,
+        exp: "OUT 매개변수 자리에는 결과를 받아낼 사용자 정의 변수(@변수명)를 순서에 맞춰 넘겨줘야 합니다."
+      },
+      {
+        title: "프로시저 내부에서 참조하는 테이블(noTable)이 아직 없을 때 CREATE PROCEDURE를 실행하면?",
+        sql: "-- 아직 noTable을 만들지 않은 상태\nCREATE PROCEDURE user_proc3(...)",
+        opts: [
+          "즉시 테이블 없음 오류가 난다",
+          "생성(CREATE)은 성공하고, 호출(CALL)할 때만 존재하면 된다",
+          "빈 테이블이 자동으로 생성된다",
+          "MySQL이 강제 종료된다"
+        ],
+        ans: 1,
+        exp: "프로시저는 생성(CREATE) 시점에 테이블이 없어도 오류가 나지 않지만, 실제 호출(CALL) 시점에는 반드시 존재해야 합니다."
+      },
+      {
+        title: "동적 SQL(Dynamic SQL)의 올바른 실행 순서는?",
+        sql: "SET @sqlQuery = CONCAT('SELECT * FROM ', tableName);",
+        opts: [
+          "EXECUTE → PREPARE → DEALLOCATE",
+          "PREPARE → EXECUTE → DEALLOCATE PREPARE",
+          "CALL → PREPARE → DROP",
+          "DECLARE → SET → CALL"
+        ],
+        ans: 1,
+        exp: "동적 SQL은 PREPARE(준비) → EXECUTE(실행) → DEALLOCATE PREPARE(메모리 해제) 순서로 사용합니다."
+      },
+      {
+        title: "프로시저 내부에서 지역 변수를 선언할 때 사용하는 키워드는?",
+        sql: "BEGIN\n    ??? bYear INT;\nEND",
+        opts: ["DECLARE", "CALL", "OUT", "PREPARE"],
+        ans: 0,
+        exp: "BEGIN ~ END 안에서만 쓰는 지역 변수는 DECLARE 변수명 데이터형식; 으로 선언합니다."
+      }
+    ];
+
+    let deck = [], idx = 0, score = 0, hearts = 3, elapsed = 0, timer = null, locked = false;
+    const $ = id => document.getElementById(id);
+
+    function renderHud() {
+      $('hudHearts').textContent = '♥'.repeat(hearts) + '♡'.repeat(Math.max(0, 3 - hearts));
+      $('hudScore').textContent = score;
+      $('hudTime').textContent = elapsed;
+    }
+
+    async function loadBoard() {
+      const tbody = $('leaderBody');
+      if (!window.SqlCourseDB || typeof window.SqlCourseDB.fetchLeaderboard !== 'function') {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748b;">로컬 모드 (순위표 비활성)</td></tr>';
+        return;
+      }
+      try {
+        const res = await window.SqlCourseDB.fetchLeaderboard({ chapterId: CHAPTER_ID, limit: 15, sortBy: 'score' });
+        const rows = Array.isArray(res) ? res : (res && res.data ? res.data : []);
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748b;">아직 기록이 없습니다. 첫 번째 도전자에 도전하세요!</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map((r, i) =>
+          `<tr><td>${i + 1}</td><td>${r.nickname || '익명'}</td><td>${r.score}점</td><td>${r.elapsed_sec ?? r.elapsedSec ?? 0}초</td></tr>`
+        ).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748b;">순위표를 불러올 수 없습니다.</td></tr>';
+      }
+    }
+
+    function startQuiz() {
+      deck = [...QUESTIONS].sort(() => Math.random() - 0.5);
+      idx = 0; score = 0; hearts = 3; elapsed = 0; locked = false;
+      clearInterval(timer);
+      timer = setInterval(() => { elapsed++; renderHud(); }, 1000);
+      $('startBox').classList.add('hidden');
+      $('resultBox').classList.add('hidden');
+      $('quizBox').classList.remove('hidden');
+      renderHud();
+      showQuestion();
+    }
+
+    function showQuestion() {
+      locked = false;
+      const q = deck[idx];
+      $('qMeta').textContent = `문제 ${idx + 1} / ${deck.length}`;
+      $('qTitle').textContent = q.title;
+      $('qSql').textContent = q.sql;
+      $('feedback').style.display = 'none';
+      $('btnNext').disabled = true;
+      $('options').innerHTML = q.opts.map((opt, i) =>
+        `<button class="opt-btn" type="button" data-i="${i}">${i + 1}. ${opt}</button>`
+      ).join('');
+      $('options').querySelectorAll('.opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => choose(Number(btn.dataset.i)));
+      });
+    }
+
+    function choose(i) {
+      if (locked) return;
+      locked = true;
+      const q = deck[idx];
+      const btns = $('options').querySelectorAll('.opt-btn');
+      btns.forEach(b => b.disabled = true);
+      if (i === q.ans) {
+        btns[i].classList.add('correct');
+        score += 10;
+        $('feedback').textContent = '정답! ' + q.exp;
+      } else {
+        btns[i].classList.add('wrong');
+        btns[q.ans].classList.add('correct');
+        hearts--;
+        $('feedback').textContent = '오답! ' + q.exp;
+      }
+      $('feedback').style.display = 'block';
+      renderHud();
+      $('btnNext').textContent = (hearts <= 0 || idx === deck.length - 1) ? '결과 보기' : '다음 문제 →';
+      $('btnNext').disabled = false;
+    }
+
+    async function finishQuiz() {
+      clearInterval(timer);
+      $('quizBox').classList.add('hidden');
+      $('resultBox').classList.remove('hidden');
+      const nick = ($('nickname').value || '').trim() || '익명';
+      $('resTitle').textContent = hearts > 0 ? '퀴즈 완주!' : '도전 종료!';
+      $('resDesc').textContent = `${nick}님 점수: ${score}점 / ${deck.length * 10}점 · 소요 시간: ${elapsed}초`;
+      if (window.SqlCourseDB && typeof window.SqlCourseDB.submitScore === 'function') {
+        try {
+          await window.SqlCourseDB.submitScore({
+            chapterId: CHAPTER_ID,
+            nickname: nick,
+            score,
+            totalQuestions: deck.length,
+            elapsedSec: elapsed
+          });
+          loadBoard();
+        } catch (e) {}
+      }
+    }
+
+    $('btnStart').addEventListener('click', startQuiz);
+    $('btnRetry').addEventListener('click', startQuiz);
+    $('btnReset').addEventListener('click', () => {
+      clearInterval(timer);
+      $('quizBox').classList.add('hidden');
+      $('resultBox').classList.add('hidden');
+      $('startBox').classList.remove('hidden');
+      hearts = 3; score = 0; elapsed = 0; renderHud();
+    });
+    $('btnNext').addEventListener('click', () => {
+      if (hearts <= 0 || idx === deck.length - 1) finishQuiz();
+      else { idx++; showQuestion(); }
+    });
+
+    loadBoard();
+  </script>
+</body>
+</html>

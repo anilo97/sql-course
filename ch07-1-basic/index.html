@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[초급 필수] 스토어드 프로시저 기초 SQL 실습</title>
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <style>
+    .ref-panel { border: 1px solid #cbd5e1; background: #f8fafc; margin: 16px 0; }
+    .ref-panel summary { padding: 12px 16px; font-weight: 700; cursor: pointer; background: #eef2ff; color: #1e3a8a; }
+    .ref-body { padding: 14px 16px; font-size: 0.92rem; line-height: 1.55; }
+    .step-card { border: 1px solid #cbd5e1; background: #fff; padding: 20px; margin: 18px 0; }
+    .step-card.passed { border-left: 5px solid #15803d; background: #f0fdf4; }
+    .step-card.debug { border-top: 3px solid #d97706; }
+    .step-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .step-tag { font-size: 0.85rem; font-weight: 700; color: #1d4ed8; }
+    .step-card.debug .step-tag { color: #b45309; }
+    .step-status { font-size: 0.85rem; font-weight: 700; }
+    .sql-editor { width: 100%; min-height: 105px; padding: 12px; font-family: Consolas, monospace; font-size: 0.95rem; border: 1px solid #94a3b8; background: #0f172a; color: #f8fafc; margin-top: 10px; resize: vertical; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .btn { padding: 8px 14px; border: 1px solid #1e293b; background: #1e293b; color: #fff; cursor: pointer; font-weight: 600; font-family: inherit; font-size: 0.9rem; }
+    .btn.secondary { background: #fff; color: #1e293b; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .msg { margin-top: 10px; padding: 10px 12px; font-size: 0.92rem; display: none; }
+    .msg.ok { display: block; background: #dcfce7; border-left: 4px solid #15803d; color: #14532d; }
+    .msg.err { display: block; background: #fee2e2; border-left: 4px solid #b91c1c; color: #7f1d1d; }
+    .msg.info { display: block; background: #eff6ff; border-left: 4px solid #1d4ed8; color: #1e3a8a; }
+    .sol-pre { background: #1e293b; color: #e2e8f0; padding: 10px 12px; font-family: Consolas, monospace; font-size: 0.9rem; white-space: pre-wrap; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-left">
+      <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+      <span class="chapter-badge">CH 07-1 · 초급 필수</span>
+    </div>
+    <div class="nav-right" style="display:flex;gap:12px;align-items:center;">
+      <span id="progressText" style="font-weight:700;">완료: 0 / 10</span>
+      <button class="btn secondary" id="btnResetAll" type="button">전체 초기화</button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <h1>[초급 필수] 스토어드 프로시저 기초 SQL 실습</h1>
+    <p class="subtitle">짧은 1줄 호출부터 기본 프로시저, <code>IN</code> / <code>OUT</code> 매개변수, <code>DEBUG</code> 오류 수정까지 10단계로 차근차근 익힙니다.</p>
+
+    <details class="ref-panel">
+      <summary>[참고] 스토어드 프로시저 기본 뼈대 &amp; 스키마 요약</summary>
+      <div class="ref-body">
+        <p><strong>market_db 주요 열:</strong> <code>member</code>(<code>mem_id</code>, <code>mem_name</code>, <code>mem_number</code>, <code>addr</code>, <code>birth_date</code>) / <code>noTable</code>(<code>id</code>, <code>txt</code>)</p>
+        <pre class="sol-pre">DELIMITER $$
+CREATE PROCEDURE 프로시저_이름([IN | OUT 매개변수])
+BEGIN
+    -- 실행할 SQL 문장
+END $$
+DELIMITER ;</pre>
+      </div>
+    </details>
+
+    <div id="list"></div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'ch07_1_basic_state_v1';
+    const MISSIONS = [
+      {
+        step: "STEP 01 · 프로시저 호출(실행)하기",
+        desc: "이미 등록된 <code>user_proc</code> 프로시저를 실행하는 1줄 SQL을 작성하세요. (괄호 필수)",
+        starter: "CALL ",
+        hint: "CALL user_proc();",
+        solution: "CALL user_proc();",
+        validate: s => /^call\s+user_proc\s*\(\s*\)$/i.test(s)
+      },
+      {
+        step: "STEP 02 · 프로시저 삭제하기",
+        desc: "등록된 <code>user_proc</code> 프로시저를 삭제하는 1줄 SQL을 작성하세요. (<code>CALL</code>과 달리 괄호 없음)",
+        starter: "DROP PROCEDURE ",
+        hint: "DROP PROCEDURE user_proc;",
+        solution: "DROP PROCEDURE user_proc;",
+        validate: s => /^drop\s+procedure\s+(?:if\s+exists\s+)?user_proc$/i.test(s)
+      },
+      {
+        step: "STEP 03 · 가장 간단한 기본 프로시저 생성",
+        desc: "<code>member</code> 테이블 전체를 조회하는 <code>user_proc</code> 프로시저의 빈칸(본문)을 완성하세요.",
+        starter: "DELIMITER $$\nCREATE PROCEDURE user_proc()\nBEGIN\n    \nEND $$\nDELIMITER ;",
+        hint: "BEGIN과 END $$ 사이에 SELECT * FROM member; 를 작성하세요.",
+        solution: "DELIMITER $$\nCREATE PROCEDURE user_proc()\nBEGIN\n    SELECT * FROM member;\nEND $$\nDELIMITER ;",
+        validate: s => /create\s+procedure\s+user_proc\s*\(\s*\)\s+begin\s+select\s+\*\s+from\s+member\s*;?\s*end/i.test(s)
+      },
+      {
+        step: "STEP 04 · 입력 매개변수(IN) 1개 받기",
+        desc: "회원 이름(<code>IN userName VARCHAR(10)</code>)을 받아 <code>member</code> 테이블에서 해당 회원을 조회하는 <code>user_proc1</code>을 완성하세요.",
+        starter: "CREATE PROCEDURE user_proc1(IN userName VARCHAR(10))\nBEGIN\n    SELECT *\n      FROM member\n     WHERE ;\nEND $$",
+        hint: "WHERE mem_name = userName;",
+        solution: "CREATE PROCEDURE user_proc1(IN userName VARCHAR(10))\nBEGIN\n    SELECT *\n      FROM member\n     WHERE mem_name = userName;\nEND $$",
+        validate: s => /create\s+procedure\s+user_proc1\s*\(\s*in\s+username\s+varchar\s*\(\s*10\s*\)\s*\)\s+begin\s+select\s+\*\s+from\s+member\s+where\s+mem_name\s*=\s*username/i.test(s)
+      },
+      {
+        step: "STEP 05 · IN 매개변수 프로시저 호출하기",
+        desc: "방금 만든 <code>user_proc1</code>에 <code>'소녀시대'</code>를 전달해 호출하세요.",
+        starter: "CALL user_proc1();",
+        hint: "괄호 안에 '소녀시대'를 넣어 호출합니다.",
+        solution: "CALL user_proc1('소녀시대');",
+        validate: s => /^call\s+user_proc1\s*\(\s*['"]소녀시대['"]\s*\)$/i.test(s)
+      },
+      {
+        step: "STEP 06 · 입력 매개변수(IN) 2개 호출하기",
+        desc: "인원 수(<code>4</code>)와 지역(<code>'서울'</code>) 두 개의 값을 <code>user_proc2</code>에 전달해 호출하세요.",
+        starter: "CALL user_proc2(, );",
+        hint: "CALL user_proc2(4, '서울');",
+        solution: "CALL user_proc2(4, '서울');",
+        validate: s => /^call\s+user_proc2\s*\(\s*4\s*,\s*['"]서울['"]\s*\)$/i.test(s)
+      },
+      {
+        step: "STEP 07 · OUT 매개변수에 값 담기 (INTO)",
+        desc: "<code>noTable</code>의 <code>MAX(id)</code> 결과를 출력 매개변수 <code>outValue</code>에 담도록 <code>SELECT ... INTO</code> 문장을 완성하세요.",
+        starter: "SELECT MAX(id) \n  FROM noTable;",
+        hint: "SELECT MAX(id) INTO outValue FROM noTable;",
+        solution: "SELECT MAX(id) INTO outValue\n  FROM noTable;",
+        validate: s => /^select\s+max\s*\(\s*id\s*\)\s+into\s+outvalue\s+from\s+notable$/i.test(s)
+      },
+      {
+        step: "STEP 08 · OUT 매개변수 프로시저 호출하기",
+        desc: "<code>'테스트1'</code>을 입력하고, 출력 결과를 사용자 정의 변수 <code>@myValue</code>에 받아오는 <code>CALL user_proc3</code> 문을 작성하세요.",
+        starter: "CALL user_proc3('테스트1', );",
+        hint: "두 번째 자리에 @myValue 를 적습니다.",
+        solution: "CALL user_proc3('테스트1', @myValue);",
+        validate: s => /^call\s+user_proc3\s*\(\s*['"]테스트1['"]\s*,\s*@myvalue\s*\)$/i.test(s)
+      },
+      {
+        step: "DEBUG 09 · DROP PROCEDURE 괄호 오류 수정",
+        isDebug: true,
+        desc: "아래 쿼리는 <code>DROP PROCEDURE</code> 뒤에 괄호를 붙여 문법 오류가 발생합니다. 올바르게 수정하세요.",
+        starter: "DROP PROCEDURE user_proc1();",
+        hint: "이름 뒤의 ()를 제거하세요.",
+        solution: "DROP PROCEDURE user_proc1;",
+        validate: s => /^drop\s+procedure\s+(?:if\s+exists\s+)?user_proc1$/i.test(s)
+      },
+      {
+        step: "DEBUG 10 · OUT 변수 @ 기호 누락 수정",
+        isDebug: true,
+        desc: "아래 쿼리는 <code>OUT</code> 매개변수 결과를 받을 때 <code>@</code> 기호를 빠뜨렸습니다. <code>@myValue</code>로 수정하세요.",
+        starter: "CALL user_proc3('테스트1', myValue);",
+        hint: "myValue 앞에 @를 붙여 @myValue로 만드세요.",
+        solution: "CALL user_proc3('테스트1', @myValue);",
+        validate: s => /^call\s+user_proc3\s*\(\s*['"]테스트1['"]\s*,\s*@myvalue\s*\)$/i.test(s)
+      }
+    ];
+
+    function normalizeSql(raw) {
+      return raw
+        .replace(/--.*$/gm, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/;+\s*$/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function updateProgress() {
+      const done = MISSIONS.filter((_, i) => state[i]?.passed).length;
+      document.getElementById('progressText').textContent = `완료: ${done} / ${MISSIONS.length}`;
+    }
+
+    function render() {
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+      MISSIONS.forEach((m, i) => {
+        if (!state[i]) state[i] = { code: m.starter, tries: 0, passed: false };
+        const st = state[i];
+        const card = document.createElement('section');
+        card.className = 'step-card' + (st.passed ? ' passed' : '') + (m.isDebug ? ' debug' : '');
+        const unlockSol = st.passed || st.tries >= 2;
+        card.innerHTML = `
+          <div class="step-head">
+            <span class="step-tag">${m.step}</span>
+            <span class="step-status">${st.passed ? '완료 ✔' : (st.tries ? `오답 ${st.tries}회` : '미완료')}</span>
+          </div>
+          <p>${m.desc}</p>
+          <textarea class="sql-editor" id="ed-${i}" spellcheck="false">${st.code}</textarea>
+          <div class="btn-row">
+            <button class="btn" data-act="check" data-i="${i}">쿼리 채점</button>
+            <button class="btn secondary" data-act="hint" data-i="${i}">힌트</button>
+            <button class="btn secondary" data-act="sol" data-i="${i}" ${unlockSol ? '' : 'disabled'}>정답 보기 (2회 오답 후 열림)</button>
+            <button class="btn secondary" data-act="clear" data-i="${i}">지우기</button>
+          </div>
+          <div class="msg" id="msg-${i}"></div>
+        `;
+        list.appendChild(card);
+        card.querySelector(`#ed-${i}`).addEventListener('input', e => {
+          state[i].code = e.target.value;
+          saveState();
+        });
+      });
+      list.querySelectorAll('button[data-act]').forEach(btn => {
+        btn.addEventListener('click', () => handleAction(btn.dataset.act, Number(btn.dataset.i)));
+      });
+      updateProgress();
+    }
+
+    function handleAction(act, i) {
+      const m = MISSIONS[i];
+      const msg = document.getElementById(`msg-${i}`);
+      if (act === 'hint') {
+        msg.className = 'msg info';
+        msg.textContent = '힌트: ' + m.hint;
+      } else if (act === 'clear') {
+        state[i].code = '';
+        document.getElementById(`ed-${i}`).value = '';
+        msg.className = 'msg';
+        saveState();
+      } else if (act === 'sol') {
+        msg.className = 'msg info';
+        msg.innerHTML = '<strong>모범 정답:</strong><pre class="sol-pre">' + m.solution + '</pre>';
+      } else if (act === 'check') {
+        const sql = normalizeSql(document.getElementById(`ed-${i}`).value);
+        if (m.validate(sql)) {
+          state[i].passed = true;
+          msg.className = 'msg ok';
+          msg.textContent = '정답입니다! 잘 작성하셨습니다.';
+        } else {
+          state[i].tries += 1;
+          msg.className = 'msg err';
+          msg.textContent = `다시 확인해 보세요. (오답 ${state[i].tries}회${state[i].tries >= 2 ? ' · 이제 [정답 보기]를 열 수 있습니다.' : ''})`;
+        }
+        saveState();
+        render();
+      }
+    }
+
+    document.getElementById('btnResetAll').addEventListener('click', () => {
+      if (confirm('모든 진행 기록과 입력 코드를 초기화할까요?')) {
+        state = {};
+        saveState();
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

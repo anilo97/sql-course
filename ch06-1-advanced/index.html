@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>헬스케어 인덱스 설계 응용 SQL 실습</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <style>
+    :root {
+      --bg-page: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --bg-code: #0F172A;
+      --text-main: #0F172A;
+      --text-sub: #334155;
+      --text-muted: #64748B;
+      --border-light: #CBD5E1;
+      --border-dark: #1E293B;
+      --primary: #1D4ED8;
+      --primary-hover: #1E40AF;
+      --success: #15803D;
+      --success-bg: #F0FDF4;
+      --danger: #B91C1C;
+      --danger-bg: #FEF2F2;
+      --amber: #B45309;
+      --amber-bg: #FFFBEB;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--text-main);
+      background-color: var(--bg-page);
+    }
+
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background-color: #FFFFFF;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 14px; }
+    .back-link { color: var(--primary); text-decoration: none; font-weight: 700; font-size: 14.5px; }
+    .back-link:hover { text-decoration: underline; }
+    .chapter-badge {
+      background-color: #DBEAFE;
+      color: #1E40AF;
+      font-family: 'Consolas', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 8px;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .progress-pill {
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      background-color: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: var(--primary);
+      padding: 4px 12px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border: 1px solid var(--border-dark);
+      background-color: #FFFFFF;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background-color: #F1F5F9; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; border-color: var(--border-light); color: var(--text-muted); }
+    .btn-primary { background-color: var(--primary); border-color: var(--primary); color: #FFFFFF; }
+    .btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+    .btn-sm { font-size: 13.5px; padding: 6px 12px; }
+
+    .page-container { max-width: 1080px; margin: 0 auto; padding: 30px 24px 90px; }
+    .doc-title { font-size: 24px; font-weight: 700; margin-bottom: 10px; }
+    .help-callout {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--primary);
+      padding: 14px 18px;
+      font-size: 15px;
+      color: var(--text-sub);
+      margin-bottom: 20px;
+    }
+
+    .setup-panel {
+      border: 1px solid var(--border-light);
+      background-color: var(--bg-subtle);
+      padding: 16px 20px;
+      margin-bottom: 28px;
+    }
+    .setup-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 700; font-size: 15px; }
+    .setup-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-light); }
+    .setup-pre {
+      background: var(--bg-code);
+      color: #F8FAFC;
+      font-family: 'Consolas', monospace;
+      font-size: 13.5px;
+      line-height: 1.5;
+      padding: 12px 14px;
+      overflow-x: auto;
+      margin: 10px 0;
+    }
+
+    .mission-card {
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--border-dark);
+      background-color: #FFFFFF;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+    .mission-card.solved { border-left-color: var(--success); background-color: #FAFFFC; }
+    .mission-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .step-label { font-family: 'Consolas', monospace; font-size: 13.5px; font-weight: 700; color: var(--primary); }
+    .mission-card.solved .step-label { color: var(--success); }
+
+    .mission-desc { font-size: 15.5px; font-weight: 600; margin-bottom: 12px; }
+    .mission-desc code { background-color: #E2E8F0; padding: 1px 6px; font-family: 'Consolas', monospace; font-size: 14px; }
+
+    .sql-editor {
+      width: 100%;
+      min-height: 106px;
+      background-color: var(--bg-code);
+      color: #F8FAFC;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 14.5px;
+      line-height: 1.5;
+      padding: 12px 14px;
+      border: 1px solid var(--border-dark);
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+
+    .card-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .tool-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .feedback-box { display: none; margin-top: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; }
+    .feedback-box.show { display: block; }
+    .feedback-box.ok { background-color: var(--success-bg); border: 1px solid #86EFAC; color: var(--success); }
+    .feedback-box.err { background-color: var(--danger-bg); border: 1px solid #FCA5A5; color: var(--danger); }
+
+    .hint-box, .solution-box { display: none; margin-top: 10px; padding: 10px 14px; font-size: 14px; }
+    .hint-box.show { display: block; background-color: var(--amber-bg); border: 1px solid #FDE68A; color: var(--amber); }
+    .solution-box.show { display: block; background-color: #F1F5F9; border: 1px solid var(--border-light); font-family: 'Consolas', monospace; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CH 06-1 ADVANCED</span>
+      </div>
+      <div class="nav-actions">
+        <span class="progress-pill" id="progressPill">완료: 0 / 6</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <h1 class="doc-title">헬스케어 인덱스 설계 응용 SQL 실습 (총 6단계)</h1>
+    <div class="help-callout">
+      디지털 재활·헬스케어 서비스(<code>patient</code>, <code>rehab_exercise</code>, <code>exercise_log</code>)에 클러스터형·보조 인덱스를 목적에 맞게 설계하고 검증합니다. 부담 없이 한 줄씩 따라 작성해 보세요.
+    </div>
+
+    <section class="setup-panel">
+      <div class="setup-header" onclick="toggleSetup()">
+        <span>[Workbench 실행용] 헬스케어 실습 DB 초기화 SQL 펼쳐보기 / 접기</span>
+        <span id="setupToggleText">펼치기 ▼</span>
+      </div>
+      <div class="setup-body" id="setupBody" style="display:none;">
+        <p style="font-size:14px; color:var(--text-sub);">MySQL Workbench에서 아래 스크립트를 먼저 실행해 실습용 <code>rehab_db</code>를 준비하세요.</p>
+        <pre class="setup-pre" id="setupSql">DROP DATABASE IF EXISTS rehab_db;
+CREATE DATABASE rehab_db;
+USE rehab_db;
+
+CREATE TABLE patient (
+    patient_id   CHAR(10),
+    patient_name VARCHAR(20),
+    email        VARCHAR(50),
+    rehab_part   VARCHAR(10)
+);
+
+CREATE TABLE exercise_log (
+    log_id       INT,
+    patient_id   CHAR(10),
+    avg_rom      FLOAT,
+    pain_score   TINYINT
+);
+
+INSERT INTO patient VALUES ('P002', '이영희', 'lee@rehab.ai', '무릎');
+INSERT INTO patient VALUES ('P001', '김철수', 'kim@rehab.ai', '어깨');
+INSERT INTO patient VALUES ('P003', '박민수', 'park@rehab.ai', '허리');</pre>
+        <button type="button" class="btn btn-sm" onclick="copyText('setupSql', this)">준비 SQL 복사</button>
+      </div>
+    </section>
+
+    <div id="practiceContainer"></div>
+  </main>
+
+  <script>
+    const missions = [
+      {
+        step: "STEP 01",
+        desc: "<code>patient</code> 테이블의 <code>patient_id</code> 열을 기본 키(클러스터형 인덱스)로 지정해 환자 번호순으로 자동 정렬되도록 설정하세요.",
+        starter: "ALTER TABLE patient\n  ADD CONSTRAINT\n      ",
+        hint: "PRIMARY KEY (patient_id);",
+        solution: "ALTER TABLE patient\n  ADD CONSTRAINT\n      PRIMARY KEY (patient_id);",
+        validate: (sql) => /alter\s+table\s+patient\s+add\s+(constraint\s+)?primary\s+key\s*\(\s*patient_id\s*\)\s*;?$/i.test(sql)
+      },
+      {
+        step: "STEP 02",
+        desc: "<code>patient</code> 테이블의 <code>email</code> 열은 중복 가입을 막고 빠르게 검색해야 합니다. 보조 인덱스(<code>UNIQUE</code>)를 추가하세요.",
+        starter: "ALTER TABLE patient\n  ADD CONSTRAINT\n      ",
+        hint: "UNIQUE (email);",
+        solution: "ALTER TABLE patient\n  ADD CONSTRAINT\n      UNIQUE (email);",
+        validate: (sql) => /alter\s+table\s+patient\s+add\s+(constraint\s+)?unique\s*\(\s*email\s*\)\s*;?$/i.test(sql)
+      },
+      {
+        step: "STEP 03",
+        desc: "<code>patient</code> 테이블에 클러스터형 인덱스(<code>PRIMARY</code>)와 보조 인덱스(<code>email</code>)가 모두 잡혔는지 확인하세요.",
+        starter: "",
+        hint: "SHOW INDEX FROM patient;",
+        solution: "SHOW INDEX FROM patient;",
+        validate: (sql) => /show\s+index\s+from\s+patient\s*;?$/i.test(sql)
+      },
+      {
+        step: "STEP 04",
+        desc: "새 환자(<code>'P000'</code>, <code>'최지우'</code>, <code>'choi@rehab.ai'</code>, <code>'목'</code>)를 입력하는 <code>INSERT</code> 문을 작성하세요. (클러스터형 인덱스 덕분에 맨 앞으로 자동 정렬됩니다.)",
+        starter: "INSERT INTO patient VALUES ();",
+        hint: "INSERT INTO patient VALUES ('P000', '최지우', 'choi@rehab.ai', '목');",
+        solution: "INSERT INTO patient VALUES ('P000', '최지우', 'choi@rehab.ai', '목');",
+        validate: (sql) => /insert\s+into\s+patient\s+values\s*\(\s*'P000'\s*,\s*'최지우'\s*,\s*'choi@rehab\.ai'\s*,\s*'목'\s*\)\s*;?$/i.test(sql)
+      },
+      {
+        step: "STEP 05",
+        desc: "쓰기(<code>INSERT</code>)가 매우 빈번한 <code>exercise_log</code> 테이블에는 기본 키 외에 불필요한 인덱스를 두지 않으려 합니다. <code>log_id</code> 열만 <code>PRIMARY KEY</code>로 지정하세요.",
+        starter: "ALTER TABLE exercise_log\n  ADD CONSTRAINT\n      ",
+        hint: "PRIMARY KEY (log_id);",
+        solution: "ALTER TABLE exercise_log\n  ADD CONSTRAINT\n      PRIMARY KEY (log_id);",
+        validate: (sql) => /alter\s+table\s+exercise_log\s+add\s+(constraint\s+)?primary\s+key\s*\(\s*log_id\s*\)\s*;?$/i.test(sql)
+      },
+      {
+        step: "STEP 06",
+        desc: "<code>rehab_exercise</code> 테이블을 새로 만들면서 <code>ex_code CHAR(6) PRIMARY KEY</code>(클러스터형 인덱스)와 <code>ex_name VARCHAR(30) UNIQUE</code>(보조 인덱스)가 자동 생성되도록 작성하세요.",
+        starter: "CREATE TABLE rehab_exercise (\n    \n);",
+        hint: "ex_code CHAR(6) PRIMARY KEY, ex_name VARCHAR(30) UNIQUE",
+        solution: "CREATE TABLE rehab_exercise (\n    ex_code CHAR(6) PRIMARY KEY,\n    ex_name VARCHAR(30) UNIQUE\n);",
+        validate: (sql) => /create\s+table\s+rehab_exercise\s*\(\s*ex_code\s+char\s*\(\s*6\s*\)\s+primary\s+key\s*,\s*ex_name\s+varchar\s*\(\s*30\s*\)\s+unique\s*\)\s*;?$/i.test(sql)
+      }
+    ];
+
+    const STORAGE_KEY = 'ch06_1_advanced_v1';
+    const REQUIRED_ATTEMPTS = 2;
+    let solvedState = new Array(missions.length).fill(false);
+    let attemptCount = new Array(missions.length).fill(0);
+
+    function toggleSetup() {
+      const b = document.getElementById('setupBody');
+      const t = document.getElementById('setupToggleText');
+      if (b.style.display === 'none') { b.style.display = 'block'; t.textContent = '접기 ▲'; }
+      else { b.style.display = 'none'; t.textContent = '펼치기 ▼'; }
+    }
+
+    function copyText(id, btn) {
+      navigator.clipboard.writeText(document.getElementById(id).textContent).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = '복사 완료!';
+        setTimeout(() => btn.textContent = orig, 1200);
+      });
+    }
+
+    function normalizeSql(raw) {
+      return raw.replace(/--.*$/gm, '').replace(/\s+/g, ' ').trim();
+    }
+
+    function saveProgress() {
+      const inputs = missions.map((_, i) => document.getElementById(`input_${i}`)?.value || '');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ solvedState, attemptCount, inputs }));
+    }
+
+    function loadProgress() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!saved) return null;
+        if (Array.isArray(saved.solvedState)) solvedState = saved.solvedState;
+        if (Array.isArray(saved.attemptCount)) attemptCount = saved.attemptCount;
+        return saved.inputs || null;
+      } catch (e) { return null; }
+    }
+
+    function renderPractice() {
+      const savedInputs = loadProgress();
+      const container = document.getElementById('practiceContainer');
+      container.innerHTML = missions.map((m, idx) => {
+        const val = savedInputs ? savedInputs[idx] : (m.starter || '');
+        const isSolved = solvedState[idx];
+        const canSeeSol = isSolved || attemptCount[idx] >= REQUIRED_ATTEMPTS;
+        return `
+          <article class="mission-card ${isSolved ? 'solved' : ''}" id="card_${idx}">
+            <div class="mission-top">
+              <span class="step-label">${m.step}</span>
+              <span id="status_${idx}" style="font-size:13px; font-weight:700; color:${isSolved ? 'var(--success)' : 'var(--text-muted)'};">${isSolved ? '통과 ✔' : '미완료'}</span>
+            </div>
+            <div class="mission-desc">${m.desc}</div>
+            <textarea class="sql-editor" id="input_${idx}" oninput="saveProgress()" placeholder="SQL 문을 입력하세요...">${val}</textarea>
+            <div class="card-toolbar">
+              <div class="tool-group">
+                <button type="button" class="btn btn-primary btn-sm" onclick="checkQuery(${idx})">쿼리 채점</button>
+                <button type="button" class="btn btn-sm" onclick="toggleBox('hint_${idx}')">힌트</button>
+                <button type="button" class="btn btn-sm" id="solBtn_${idx}" ${canSeeSol ? '' : 'disabled'} onclick="toggleBox('sol_${idx}')">${canSeeSol ? '정답 보기' : `정답 보기 (${REQUIRED_ATTEMPTS - attemptCount[idx]}회 남음)`}</button>
+              </div>
+              <button type="button" class="btn btn-sm" onclick="clearInput(${idx})">지우기</button>
+            </div>
+            <div class="feedback-box" id="fb_${idx}"></div>
+            <div class="hint-box" id="hint_${idx}"><strong>[힌트]</strong> ${m.hint}</div>
+            <div class="solution-box" id="sol_${idx}"><strong>[모범 답안]</strong>\n${m.solution}</div>
+          </article>
+        `;
+      }).join('');
+      updateProgress();
+    }
+
+    function updateProgress() {
+      document.getElementById('progressPill').textContent = `완료: ${solvedState.filter(Boolean).length} / ${missions.length}`;
+    }
+
+    function checkQuery(idx) {
+      const normalized = normalizeSql(document.getElementById(`input_${idx}`).value);
+      const fb = document.getElementById(`fb_${idx}`);
+      const card = document.getElementById(`card_${idx}`);
+      const status = document.getElementById(`status_${idx}`);
+      const solBtn = document.getElementById(`solBtn_${idx}`);
+
+      if (!normalized) {
+        fb.className = 'feedback-box show err';
+        fb.textContent = '쿼리를 먼저 입력해 주세요.';
+        return;
+      }
+
+      if (missions[idx].validate(normalized)) {
+        solvedState[idx] = true;
+        card.classList.add('solved');
+        status.textContent = '통과 ✔';
+        status.style.color = 'var(--success)';
+        fb.className = 'feedback-box show ok';
+        fb.textContent = '정확합니다! Workbench에서 직접 실행해 인덱스 구성을 확인해 보세요.';
+        solBtn.disabled = false;
+        solBtn.textContent = '정답 보기';
+      } else {
+        solvedState[idx] = false;
+        attemptCount[idx]++;
+        card.classList.remove('solved');
+        status.textContent = '재확인 필요';
+        status.style.color = 'var(--danger)';
+        const remain = REQUIRED_ATTEMPTS - attemptCount[idx];
+        if (remain <= 0) {
+          solBtn.disabled = false;
+          solBtn.textContent = '정답 보기';
+          fb.className = 'feedback-box show err';
+          fb.textContent = '구문을 다시 확인해 보세요. (정답 보기가 열렸습니다.)';
+        } else {
+          solBtn.textContent = `정답 보기 (${remain}회 남음)`;
+          fb.className = 'feedback-box show err';
+          fb.textContent = '테이블명, 열 이름, 제약 조건을 다시 확인해 보세요.';
+        }
+      }
+      updateProgress();
+      saveProgress();
+    }
+
+    function toggleBox(id) { document.getElementById(id).classList.toggle('show'); }
+
+    function clearInput(idx) {
+      document.getElementById(`input_${idx}`).value = '';
+      document.getElementById(`fb_${idx}`).classList.remove('show');
+      document.getElementById(`card_${idx}`).classList.remove('solved');
+      document.getElementById(`status_${idx}`).textContent = '미완료';
+      document.getElementById(`status_${idx}`).style.color = 'var(--text-muted)';
+      solvedState[idx] = false;
+      updateProgress();
+      saveProgress();
+    }
+
+    function resetAll() {
+      if (!confirm('모든 쿼리와 진행 상태를 초기화할까요?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      solvedState = new Array(missions.length).fill(false);
+      attemptCount = new Array(missions.length).fill(0);
+      renderPractice();
+    }
+
+    renderPractice();
+  </script>
+</body>
+</html>

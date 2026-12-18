@@ -951,7 +951,6 @@
         cta: '실습 시작',
         active: true
       }, 
-      // CH 07 ~ CH 08 (예정 챕터)
       // ================= CH 07-1 (스토어드 프로시저 사용 방법) =================
       {
         group: 'CH 07',
@@ -991,10 +990,11 @@
       },
       // ================= CH 07-2 =================
       {
+        group: 'CH 07',
         chapter: 'CH 07-2',
         quizId: 'ch07-2-quiz',
         typeLabel: '스피드 퀴즈',
-        isQuiz: true,
+        badgeType: 'type-quiz',
         title: '1. 스토어드 함수 & 커서 핵심 문법 스피드 퀴즈',
         desc: 'RETURNS와 RETURN의 차이, DETERMINISTIC 설정, 커서 5단계 라이프사이클과 NOT FOUND 핸들러를 10문항으로 점검합니다.',
         href: './ch07-2-quiz/',
@@ -1002,10 +1002,11 @@
         active: true
       },
       {
+        group: 'CH 07',
         chapter: 'CH 07-2',
         quizId: null,
         typeLabel: 'SQL 실습',
-        isQuiz: false,
+        badgeType: 'type-sql',
         title: '2. 스토어드 함수 & 커서 기초 SQL 실습 (초급 필수)',
         desc: '스토어드 함수 생성·호출·삭제와 커서 선언·열기·반복·닫기 기본 뼈대 및 자주 나는 오류 디버깅을 단계별로 익힙니다.',
         href: './ch07-2-basic/',
@@ -1013,10 +1014,11 @@
         active: true
       },
       {
+        group: 'CH 07',
         chapter: 'CH 07-2',
         quizId: null,
         typeLabel: 'SQL 실습',
-        isQuiz: false,
+        badgeType: 'type-sql',
         title: '3. 헬스케어 환자 데이터 가공 함수 & 커서 SQL 실습 (심화)',
         desc: '환자 BMI/통증 등급 계산 함수와 전체 운동 기록을 순회하며 통계를 누적하는 커서 시나리오를 완성합니다.',
         href: './ch07-2-advanced/',
@@ -1025,10 +1027,11 @@
       },
       // ================= CH 07-3 =================
       {
+        group: 'CH 07',
         chapter: 'CH 07-3',
         quizId: 'ch07-3-quiz',
         typeLabel: '스피드 퀴즈',
-        isQuiz: true,
+        badgeType: 'type-quiz',
         title: '1. 자동 실행 트리거 & OLD/NEW 판별 퀴즈',
         desc: '트리거의 자동 실행 원리와 OLD/NEW 임시 테이블 규칙, TRUNCATE vs DELETE 함정을 10문항으로 점검합니다.',
         href: './ch07-3-quiz/',
@@ -1036,10 +1039,11 @@
         active: true
       },
       {
+        group: 'CH 07',
         chapter: 'CH 07-3',
         quizId: null,
         typeLabel: 'SQL 실습',
-        isQuiz: false,
+        badgeType: 'type-sql',
         title: '2. 자동 실행 트리거 기초 SQL 실습 (초급 필수)',
         desc: 'AFTER DELETE/UPDATE 기본 뼈대, @msg 확인, OLD.* 백업 기록 및 자주 나는 오류 디버깅 2문항을 10단계로 익힙니다.',
         href: './ch07-3-basic/',
@@ -1047,10 +1051,11 @@
         active: true
       },
       {
+        group: 'CH 07',
         chapter: 'CH 07-3',
         quizId: null,
         typeLabel: 'SQL 실습',
-        isQuiz: false,
+        badgeType: 'type-sql',
         title: '3. 헬스케어 환자 이력 백업 트리거 SQL 실습 (심화)',
         desc: 'patient · backup_patient · exercise_log 감사 로그(Audit Log) 트리거와 통증 점수 알림, 안전 삭제 시나리오를 완성합니다.',
         href: './ch07-3-advanced/',

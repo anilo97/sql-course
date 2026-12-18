@@ -32,15 +32,19 @@
       line-height: 1.65;
     }
     .top-nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 24px;
       border-bottom: 2px solid var(--dark);
       background: #FFFFFF;
       position: sticky;
       top: 0;
       z-index: 20;
+    }
+    .nav-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       flex-wrap: wrap;
       gap: 10px;
     }
@@ -192,14 +196,16 @@
 </head>
 <body>
   <nav class="top-nav">
-    <div class="nav-left">
-      <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
-      <span class="chapter-badge">CH 07-2 · STEP 2</span>
-      <strong>스토어드 함수 · 커서 기초 SQL 실습</strong>
-    </div>
-    <div class="nav-right">
-      <span class="progress-pill" id="progressText">완료: 0 / 10</span>
-      <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CH 07-2 · STEP 2</span>
+        <strong>스토어드 함수 · 커서 기초 SQL 실습</strong>
+      </div>
+      <div class="nav-right">
+        <span class="progress-pill" id="progressText">완료: 0 / 10</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
     </div>
   </nav>
 
@@ -210,7 +216,7 @@
     </header>
 
     <details class="ref-box">
-      <summary>[참고] market_db 주요 컬럼 & 스토어드 함수 / 커서 핵심 공식</summary>
+      <summary>[참고] market_db 주요 컬럼 &amp; 스토어드 함수 / 커서 핵심 공식</summary>
       <table class="ref-table">
         <thead><tr><th>구분</th><th>핵심 내용</th></tr></thead>
         <tbody>
@@ -247,9 +253,9 @@
         step: 'STEP 01 (가장 짧은 스토어드 함수 호출하기)',
         isDebug: false,
         desc: '이미 만들어 둔 <code>sumFunc</code> 함수에 <code>100</code>과 <code>200</code>을 넣어 합계를 조회하세요. (스토어드 함수는 <code>CALL</code>이 아니라 <code>SELECT</code>로 호출합니다.)',
-        starter: 'SELECT /* 여기에 sumFunc(100, 200) 호출을 작성하세요 */;',
-        hint: "SELECT sumFunc(100, 200) AS '합계'; 처럼 SELECT 문 안에서 일반 함수처럼 호출하면 됩니다.",
-        solution: "SELECT sumFunc(100, 200) AS '합계';",
+        starter: `SELECT /* 여기에 sumFunc(100, 200) 호출을 작성하세요 */;`,
+        hint: `SELECT sumFunc(100, 200) AS '합계'; 처럼 SELECT 문 안에서 일반 함수처럼 호출하면 됩니다.`,
+        solution: `SELECT sumFunc(100, 200) AS '합계';`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /select\s+sumfunc\s*\(\s*100\s*,\s*200\s*\)/i.test(s);
@@ -260,23 +266,23 @@
         step: 'STEP 02 (두 정수의 합계를 반환하는 함수 완성)',
         isDebug: false,
         desc: '두 정수(<code>num1 INT, num2 INT</code>)를 받아 합계를 돌려주는 <code>sumFunc</code> 함수의 <code>RETURN</code> 문 한 줄을 완성하세요.',
-        starter: 'DELIMITER $$
+        starter: `DELIMITER $$
 CREATE FUNCTION sumFunc(num1 INT, num2 INT)
     RETURNS INT
     DETERMINISTIC
 BEGIN
     -- 여기에 두 수의 합을 반환하는 RETURN 문을 작성하세요
 END $$
-DELIMITER ;',
-        hint: '본문 안에서는 단수형 RETURN 뒤에 num1 + num2; 를 적습니다.',
-        solution: 'DELIMITER $$
+DELIMITER ;`,
+        hint: `본문 안에서는 단수형 RETURN 뒤에 num1 + num2; 를 적습니다.`,
+        solution: `DELIMITER $$
 CREATE FUNCTION sumFunc(num1 INT, num2 INT)
     RETURNS INT
     DETERMINISTIC
 BEGIN
     RETURN num1 + num2;
 END $$
-DELIMITER ;',
+DELIMITER ;`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /create\s+function\s+sumfunc/i.test(s) &&
@@ -289,7 +295,7 @@ DELIMITER ;',
         step: 'STEP 03 (출생 연도로 나이를 계산하는 함수)',
         isDebug: false,
         desc: '출생 연도(<code>bYear</code>)를 받아 <code>YEAR(CURDATE()) - bYear</code> 값을 <code>age</code> 변수에 저장하고 반환하는 <code>calcYearFunc</code> 함수를 완성하세요.',
-        starter: 'DELIMITER $$
+        starter: `DELIMITER $$
 CREATE FUNCTION calcYearFunc(bYear INT)
     RETURNS INT
     DETERMINISTIC
@@ -297,9 +303,9 @@ BEGIN
     DECLARE age INT;
     -- age 변수에 나이를 저장하고 반환하세요
 END $$
-DELIMITER ;',
-        hint: 'SET age = YEAR(CURDATE()) - bYear; 와 RETURN age; 두 줄을 BEGIN ~ END 안에 넣으세요.',
-        solution: 'DELIMITER $$
+DELIMITER ;`,
+        hint: `SET age = YEAR(CURDATE()) - bYear; 와 RETURN age; 두 줄을 BEGIN ~ END 안에 넣으세요.`,
+        solution: `DELIMITER $$
 CREATE FUNCTION calcYearFunc(bYear INT)
     RETURNS INT
     DETERMINISTIC
@@ -308,7 +314,7 @@ BEGIN
     SET age = YEAR(CURDATE()) - bYear;
     RETURN age;
 END $$
-DELIMITER ;',
+DELIMITER ;`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /create\s+function\s+calcyearfunc/i.test(s) &&
@@ -321,10 +327,10 @@ DELIMITER ;',
         step: 'STEP 04 (스토어드 함수 삭제하기)',
         isDebug: false,
         desc: '기존에 생성된 <code>sumFunc</code> 함수가 있다면 삭제하는 SQL 문을 작성하세요. (괄호 <code>()</code>를 붙이지 않도록 주의!)',
-        starter: '-- sumFunc 함수 삭제 (IF EXISTS 포함 권장)
-',
-        hint: 'DROP FUNCTION IF EXISTS sumFunc; 또는 DROP FUNCTION sumFunc; 라고 작성하세요.',
-        solution: 'DROP FUNCTION IF EXISTS sumFunc;',
+        starter: `-- sumFunc 함수 삭제 (IF EXISTS 포함 권장)
+`,
+        hint: `DROP FUNCTION IF EXISTS sumFunc; 또는 DROP FUNCTION sumFunc; 라고 작성하세요.`,
+        solution: `DROP FUNCTION IF EXISTS sumFunc;`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /drop\s+function\s+(if\s+exists\s+)?sumfunc\s*;?$/i.test(s) && !/\(\s*\)/.test(s);
@@ -335,10 +341,10 @@ DELIMITER ;',
         step: 'STEP 05 (반환값을 @변수에 저장하기)',
         isDebug: false,
         desc: '<code>calcYearFunc(1999)</code>의 반환값을 사용자 변수 <code>@age1999</code>에 저장하는 <code>SELECT ... INTO</code> 문장을 작성하세요.',
-        starter: '-- 결과를 @age1999 변수에 저장하세요
-',
-        hint: 'SELECT calcYearFunc(1999) INTO @age1999;',
-        solution: 'SELECT calcYearFunc(1999) INTO @age1999;',
+        starter: `-- 결과를 @age1999 변수에 저장하세요
+`,
+        hint: `SELECT calcYearFunc(1999) INTO @age1999;`,
+        solution: `SELECT calcYearFunc(1999) INTO @age1999;`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /select\s+calcyearfunc\s*\(\s*1999\s*\)\s+into\s+@age1999/i.test(s);
@@ -349,11 +355,11 @@ DELIMITER ;',
         step: 'STEP 06 (테이블 조회에 함수 바로 적용하기)',
         isDebug: false,
         desc: '<code>member</code> 테이블에서 <code>mem_id</code>, <code>mem_name</code>과 함께 <code>calcYearFunc(YEAR(birth_date))</code>로 계산한 나이를 조회하세요.',
-        starter: 'SELECT mem_id, mem_name, /* 여기에 함수 호출 작성 */
-  FROM member;',
-        hint: "SELECT mem_id, mem_name, calcYearFunc(YEAR(birth_date)) AS '나이' FROM member;",
-        solution: "SELECT mem_id, mem_name, calcYearFunc(YEAR(birth_date)) AS '나이'
-  FROM member;",
+        starter: `SELECT mem_id, mem_name, /* 여기에 함수 호출 작성 */
+  FROM member;`,
+        hint: `SELECT mem_id, mem_name, calcYearFunc(YEAR(birth_date)) AS '나이' FROM member;`,
+        solution: `SELECT mem_id, mem_name, calcYearFunc(YEAR(birth_date)) AS '나이'
+  FROM member;`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /select[\s\S]*mem_id[\s\S]*mem_name[\s\S]*calcyearfunc\s*\(\s*year\s*\(\s*birth_date\s*\)\s*\)[\s\S]*from\s+member/i.test(s);
@@ -364,19 +370,19 @@ DELIMITER ;',
         step: 'STEP 07 (커서 선언 + 반복 종료 핸들러 작성)',
         isDebug: false,
         desc: '<code>member</code> 테이블의 <code>mem_weight</code>를 읽는 커서(<code>memberCursor</code>)와, 행이 끝났을 때 <code>endOfRow</code>를 <code>TRUE</code>로 바꾸는 핸들러를 완성하세요.',
-        starter: '-- 1) 커서 선언
+        starter: `-- 1) 커서 선언
 DECLARE memberCursor CURSOR FOR
     SELECT mem_weight FROM member;
 
 -- 2) 더 이상 읽을 행이 없으면(NOT FOUND) endOfRow = TRUE
 DECLARE CONTINUE HANDLER
-    FOR /* 여기에 작성 */;',
-        hint: 'FOR NOT FOUND SET endOfRow = TRUE; 를 채우면 됩니다.',
-        solution: 'DECLARE memberCursor CURSOR FOR
+    FOR /* 여기에 작성 */;`,
+        hint: `FOR NOT FOUND SET endOfRow = TRUE; 를 채우면 됩니다.`,
+        solution: `DECLARE memberCursor CURSOR FOR
     SELECT mem_weight FROM member;
 
 DECLARE CONTINUE HANDLER
-    FOR NOT FOUND SET endOfRow = TRUE;',
+    FOR NOT FOUND SET endOfRow = TRUE;`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /declare\s+membercursor\s+cursor\s+for\s+select\s+mem_weight\s+from\s+member/i.test(s) &&
@@ -388,7 +394,7 @@ DECLARE CONTINUE HANDLER
         step: 'STEP 08 (커서 열기 · FETCH · 닫기 완성)',
         isDebug: false,
         desc: '커서를 열고(<code>OPEN</code>), 반복문 안에서 현재 행을 <code>memWeight</code> 변수에 가져온 뒤(<code>FETCH</code>), 마지막에 닫는(<code>CLOSE</code>) 빈칸을 채우세요.',
-        starter: '-- 3) 커서 열기
+        starter: `-- 3) 커서 열기
 OPEN memberCursor;
 
 cursor_loop: LOOP
@@ -400,9 +406,9 @@ cursor_loop: LOOP
 END LOOP cursor_loop;
 
 -- 5) 커서 닫기
-CLOSE memberCursor;',
-        hint: 'FETCH memberCursor INTO memWeight; 로 현재 행의 몸무게를 변수에 저장합니다.',
-        solution: 'OPEN memberCursor;
+CLOSE memberCursor;`,
+        hint: `FETCH memberCursor INTO memWeight; 로 현재 행의 몸무게를 변수에 저장합니다.`,
+        solution: `OPEN memberCursor;
 
 cursor_loop: LOOP
     FETCH memberCursor INTO memWeight;
@@ -411,7 +417,7 @@ cursor_loop: LOOP
     SET totWeight = totWeight + memWeight;
 END LOOP cursor_loop;
 
-CLOSE memberCursor;',
+CLOSE memberCursor;`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /open\s+membercursor/i.test(s) &&
@@ -424,23 +430,23 @@ CLOSE memberCursor;',
         step: 'DEBUG 09 (RETURNS vs RETURN 혼동 오류 수정)',
         isDebug: true,
         desc: '아래 코드에는 <code>RETURNS</code>와 <code>RETURN</code>이 서로 반대로 적혀 있습니다. 올바르게 고쳐서 통과시켜 보세요.',
-        starter: 'DELIMITER $$
+        starter: `DELIMITER $$
 CREATE FUNCTION doubleFunc(num INT)
     RETURN INT
     DETERMINISTIC
 BEGIN
     RETURNS num * 2;
 END $$
-DELIMITER ;',
-        hint: '선언부에는 복수형 RETURNS INT, 본문 안에는 단수형 RETURN num * 2; 가 와야 합니다.',
-        solution: 'DELIMITER $$
+DELIMITER ;`,
+        hint: `선언부에는 복수형 RETURNS INT, 본문 안에는 단수형 RETURN num * 2; 가 와야 합니다.`,
+        solution: `DELIMITER $$
 CREATE FUNCTION doubleFunc(num INT)
     RETURNS INT
     DETERMINISTIC
 BEGIN
     RETURN num * 2;
 END $$
-DELIMITER ;',
+DELIMITER ;`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /create\s+function\s+doublefunc\s*\(\s*num\s+int\s*\)\s+returns\s+int/i.test(s) &&
@@ -452,9 +458,9 @@ DELIMITER ;',
         step: 'DEBUG 10 (DROP FUNCTION 괄호 오류 수정)',
         isDebug: true,
         desc: '함수를 삭제하려고 실행했는데 문법 오류가 발생했습니다. 잘못된 부분을 고쳐 정상 실행되게 만드세요.',
-        starter: 'DROP FUNCTION calcYearFunc();',
-        hint: 'DROP FUNCTION 뒤에는 함수 이름만 적고 괄호 ()를 지워야 합니다.',
-        solution: 'DROP FUNCTION calcYearFunc;',
+        starter: `DROP FUNCTION calcYearFunc();`,
+        hint: `DROP FUNCTION 뒤에는 함수 이름만 적고 괄호 ()를 지워야 합니다.`,
+        solution: `DROP FUNCTION calcYearFunc;`,
         validate: (raw) => {
           const s = normalizeSql(raw);
           return /drop\s+function\s+(if\s+exists\s+)?calcyearfunc\s*;?$/i.test(s) && !/\(\s*\)/.test(s);
@@ -462,7 +468,12 @@ DELIMITER ;',
       }
     ];
 
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    let state = {};
+    try {
+      state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    } catch (e) {
+      state = {};
+    }
     function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
     function initState() {
@@ -472,7 +483,7 @@ DELIMITER ;',
     }
 
     function updateProgress() {
-      const done = missions.filter((_, i) => state[i]?.passed).length;
+      const done = missions.filter((_, i) => state[i] && state[i].passed).length;
       document.getElementById('progressText').textContent = `완료: ${done} / ${missions.length}`;
     }
 
@@ -576,7 +587,12 @@ DELIMITER ;',
       a.click();
     }
 
-    render();
+    try {
+      render();
+    } catch (err) {
+      document.getElementById('missionList').innerHTML =
+        `<div style="padding:16px;border:1px solid #B91C1C;background:#FEF2F2;color:#991B1B;">렌더 오류: ${err.message}</div>`;
+    }
   </script>
 </body>
 </html>

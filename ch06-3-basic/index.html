@@ -4,48 +4,76 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>[초급 필수] 인덱스의 실제 사용 SQL 실습</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/common.css" />
   <style>
-    .ref-panel { border: 1px solid #cbd5e1; background: #f8fafc; margin: 16px 0; }
-    .ref-panel summary { padding: 12px 16px; font-weight: 700; cursor: pointer; background: #eef2ff; color: #1e3a8a; }
+    :root {
+      --bg-page: #FFFFFF; --bg-subtle: #F8FAFC; --bg-code: #0F172A;
+      --text-main: #0F172A; --text-sub: #334155; --text-muted: #64748B;
+      --border-light: #CBD5E1; --border-dark: #1E293B;
+      --primary: #1D4ED8; --primary-hover: #1E40AF;
+      --success: #15803D; --success-bg: #F0FDF4;
+      --danger: #B91C1C; --danger-bg: #FEF2F2;
+      --amber: #B45309; --amber-bg: #FFFBEB;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans KR', sans-serif; font-size: 16px; line-height: 1.65; color: var(--text-main); background: var(--bg-page); }
+    .top-nav { position: sticky; top: 0; z-index: 100; background: #FFFFFF; border-bottom: 1px solid var(--border-light); }
+    .nav-inner { max-width: 1080px; margin: 0 auto; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .nav-left { display: flex; align-items: center; gap: 14px; }
+    .back-link { color: var(--primary); text-decoration: none; font-weight: 700; font-size: 14.5px; }
+    .chapter-badge { background: #DBEAFE; color: #1E40AF; font-family: 'Consolas', monospace; font-size: 13px; font-weight: 700; padding: 2px 8px; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .progress-pill { font-family: 'Consolas', sans-serif; font-size: 14px; font-weight: 700; background: #EFF6FF; border: 1px solid #BFDBFE; color: var(--primary); padding: 4px 12px; }
+    .page-container { max-width: 1080px; margin: 0 auto; padding: 30px 24px 90px; }
+    .doc-title { font-size: 24px; font-weight: 700; margin-bottom: 10px; }
+    .help-callout { background: var(--bg-subtle); border: 1px solid var(--border-light); border-left: 4px solid var(--primary); padding: 14px 18px; font-size: 15px; color: var(--text-sub); margin-bottom: 20px; }
+    .ref-panel { border: 1px solid #CBD5E1; background: #F8FAFC; margin: 16px 0; }
+    .ref-panel summary { padding: 12px 16px; font-weight: 700; cursor: pointer; background: #EEF2FF; color: #1E3A8A; }
     .ref-body { padding: 14px 16px; font-size: 0.92rem; line-height: 1.55; overflow-x: auto; }
-    .ref-table { width: 100%; border-collapse: collapse; margin-top: 8px; background: #fff; }
-    .ref-table th, .ref-table td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
-    .ref-table th { background: #f1f5f9; }
-    .step-card { border: 1px solid #cbd5e1; background: #fff; padding: 20px; margin: 18px 0; }
-    .step-card.passed { border-left: 5px solid #15803d; background: #f0fdf4; }
-    .step-card.debug { border-top: 3px solid #d97706; }
+    .ref-table { width: 100%; border-collapse: collapse; margin-top: 8px; background: #FFF; }
+    .ref-table th, .ref-table td { border: 1px solid #CBD5E1; padding: 7px 10px; text-align: left; }
+    .ref-table th { background: #F1F5F9; }
+    .step-card { border: 1px solid var(--border-light); border-left: 4px solid var(--border-dark); background: #FFF; padding: 20px 22px; margin: 18px 0; }
+    .step-card.passed { border-left: 5px solid #15803D; background: #F0FDF4; }
+    .step-card.debug { border-top: 3px solid #D97706; }
     .step-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .step-tag { font-size: 0.85rem; font-weight: 700; color: #1d4ed8; }
-    .step-card.debug .step-tag { color: #b45309; }
+    .step-tag { font-size: 0.85rem; font-weight: 700; color: #1D4ED8; }
+    .step-card.debug .step-tag { color: #B45309; }
     .step-status { font-size: 0.85rem; font-weight: 700; }
-    .sql-editor { width: 100%; min-height: 92px; padding: 12px; font-family: Consolas, monospace; font-size: 0.95rem; border: 1px solid #94a3b8; background: #0f172a; color: #f8fafc; margin-top: 10px; resize: vertical; }
+    .sql-editor { width: 100%; min-height: 92px; padding: 12px; font-family: Consolas, monospace; font-size: 0.95rem; border: 1px solid #94A3B8; background: #0F172A; color: #F8FAFC; margin-top: 10px; resize: vertical; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .btn { padding: 8px 14px; border: 1px solid #1e293b; background: #1e293b; color: #fff; cursor: pointer; font-weight: 600; font-family: inherit; font-size: 0.9rem; }
-    .btn.secondary { background: #fff; color: #1e293b; }
+    .btn { padding: 8px 14px; border: 1px solid #1E293B; background: #1E293B; color: #FFF; cursor: pointer; font-weight: 600; font-family: inherit; font-size: 0.9rem; }
+    .btn.secondary { background: #FFF; color: #1E293B; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .msg { margin-top: 10px; padding: 10px 12px; font-size: 0.92rem; display: none; }
-    .msg.ok { display: block; background: #dcfce7; border-left: 4px solid #15803d; color: #14532d; }
-    .msg.err { display: block; background: #fee2e2; border-left: 4px solid #b91c1c; color: #7f1d1d; }
-    .msg.info { display: block; background: #eff6ff; border-left: 4px solid #1d4ed8; color: #1e3a8a; }
-    .sol-pre { background: #1e293b; color: #e2e8f0; padding: 10px 12px; font-family: Consolas, monospace; font-size: 0.9rem; white-space: pre-wrap; margin-top: 6px; }
+    .msg.ok { display: block; background: #DCFCE7; border-left: 4px solid #15803D; color: #14532D; }
+    .msg.err { display: block; background: #FEE2E2; border-left: 4px solid #B91C1C; color: #7F1D1D; }
+    .msg.info { display: block; background: #EFF6FF; border-left: 4px solid #1D4ED8; color: #1E3A8A; }
+    .sol-pre { background: #1E293B; color: #E2E8F0; padding: 10px 12px; font-family: Consolas, monospace; font-size: 0.9rem; white-space: pre-wrap; margin-top: 6px; }
   </style>
 </head>
 <body>
   <nav class="top-nav">
-    <div class="nav-left">
-      <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
-      <span class="chapter-badge">SQL 실습 · 초급 필수</span>
-    </div>
-    <div class="nav-right" style="display:flex;gap:12px;align-items:center;">
-      <span id="progressText" style="font-weight:700;">완료: 0 / 12</span>
-      <button class="btn secondary" id="btnResetAll" type="button">전체 초기화</button>
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CH 06-3 BASIC</span>
+      </div>
+      <div class="nav-actions">
+        <span class="progress-pill" id="progressText">완료: 0 / 12</span>
+        <button class="btn secondary" id="btnResetAll" type="button">전체 초기화</button>
+      </div>
     </div>
   </nav>
 
-  <main class="container">
-    <h1>[초급 필수] 인덱스의 실제 사용 SQL 실습</h1>
-    <p class="subtitle"><code>market_db</code>의 <code>member</code>·<code>buy</code> 테이블을 기준으로 인덱스 생성, 통계 반영, 실행 계획 검증, 안전 제거를 12단계로 익힙니다.</p>
+  <main class="page-container">
+    <h1 class="doc-title">[초급 필수] 인덱스의 실제 사용 SQL 실습</h1>
+    <div class="help-callout">
+      <code>market_db</code>의 <code>member</code>·<code>buy</code> 테이블을 기준으로 인덱스 생성, 통계 반영, 실행 계획 검증, 안전 제거를 12단계로 익힙니다.
+    </div>
 
     <details class="ref-panel">
       <summary>[참고] 실행 계획(EXPLAIN) 주요 값 뜻 &amp; 스키마 요약</summary>

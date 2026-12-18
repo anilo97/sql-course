@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>인덱스의 내부 작동 — 단계별 인터랙티브 설명서</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --subtle: #F8FAFC;
+      --ink: #0F172A;
+      --sub: #334155;
+      --muted: #64748B;
+      --line: #CBD5E1;
+      --dark: #1E293B;
+      --blue: #1D4ED8;
+      --blue-bg: #EFF6FF;
+      --green: #15803D;
+      --green-bg: #F0FDF4;
+      --amber: #B45309;
+      --amber-bg: #FEF3C7;
+      --purple: #6D28D9;
+      --purple-bg: #EDE9FE;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.65;
+      font-size: 16px;
+    }
+
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 28px 20px 80px; }
+
+    header {
+      border-bottom: 2px solid var(--dark);
+      padding-bottom: 16px;
+      margin-bottom: 22px;
+    }
+    .kicker { font-size: 13px; font-weight: 700; color: var(--blue); letter-spacing: 0.02em; }
+    h1 { font-size: 26px; font-weight: 700; margin: 4px 0 6px; }
+    .lead { font-size: 15px; color: var(--sub); }
+
+    /* Step nav */
+    .step-nav {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 720px) { .step-nav { grid-template-columns: 1fr 1fr; } }
+    .step-tab {
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 10px 8px;
+      border: 1px solid var(--line);
+      background: var(--subtle);
+      color: var(--sub);
+      cursor: pointer;
+      text-align: center;
+    }
+    .step-tab.active {
+      background: var(--dark);
+      border-color: var(--dark);
+      color: #FFFFFF;
+    }
+
+    /* Card */
+    .panel {
+      display: none;
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--dark);
+      padding: 24px;
+      background: #FFFFFF;
+    }
+    .panel.active { display: block; }
+    .panel h2 { font-size: 21px; margin-bottom: 6px; }
+    .one-line {
+      background: var(--blue-bg);
+      border-left: 4px solid var(--blue);
+      padding: 10px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #1E3A8A;
+      margin-bottom: 18px;
+    }
+
+    .point-list { margin: 0 0 18px 20px; font-size: 15px; color: var(--sub); }
+    .point-list li { margin-bottom: 6px; }
+
+    /* Visual stage */
+    .stage {
+      border: 1px solid var(--line);
+      background: var(--subtle);
+      padding: 18px;
+      margin: 16px 0;
+    }
+    .ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+    .btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border: 1px solid var(--dark);
+      background: #FFFFFF;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: #E2E8F0; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: #FFFFFF; }
+    .btn-primary:hover:not(:disabled) { background: #1E40AF; }
+
+    /* Tree nodes */
+    .tree-level { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; margin: 10px 0; }
+    .arrow-row { text-align: center; font-size: 14px; font-weight: 700; color: var(--muted); margin: 4px 0; }
+    .node {
+      border: 2px solid var(--dark);
+      background: #FFFFFF;
+      padding: 8px 12px;
+      min-width: 140px;
+      font-family: 'Consolas', 'Noto Sans KR', monospace;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    .node .n-head {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 3px;
+      margin-bottom: 4px;
+    }
+    .node.root { border-color: var(--blue); background: var(--blue-bg); min-width: 240px; text-align: center; }
+    .node.hit { border-color: var(--amber); background: var(--amber-bg); }
+    .node.done { border-color: var(--green); background: var(--green-bg); }
+    .node.new-node { border-color: var(--purple); background: var(--purple-bg); }
+
+    .why-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: #0F172A;
+      color: #F8FAFC;
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+
+    /* Tables */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
+    @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; background: #FFFFFF; }
+    th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; }
+    th { background: #F1F5F9; font-weight: 700; }
+    .sql-pre {
+      background: #0F172A;
+      color: #E2E8F0;
+      font-family: 'Consolas', monospace;
+      font-size: 13px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      margin-top: 12px;
+      line-height: 1.5;
+    }
+
+    .footer-nav {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="kicker">《혼자 공부하는 SQL with AI》 · 6장 2절</div>
+      <h1>인덱스의 내부 작동 — 단계별 설명서</h1>
+      <p class="lead">각 탭을 순서대로 누르며 <strong>루트 → 다음 단계 → 왜 그쪽으로 이동하는지</strong>를 직접 확인하세요.</p>
+    </header>
+
+    <nav class="step-nav">
+      <button class="step-tab active" onclick="goStep(0)">1. 균형 트리 개념</button>
+      <button class="step-tab" onclick="goStep(1)">2. 페이지 분할</button>
+      <button class="step-tab" onclick="goStep(2)">3. 클러스터형 인덱스</button>
+      <button class="step-tab" onclick="goStep(3)">4. 보조 인덱스</button>
+      <button class="step-tab" onclick="goStep(4)">5. 데이터 검색 과정</button>
+    </nav>
+
+    <!-- STEP 1: 균형 트리의 개념 -->
+    <section class="panel active" id="step0">
+      <h2>1. 균형 트리(B-Tree)의 개념</h2>
+      <div class="one-line">핵심: 데이터를 16KB 단위 '페이지'에 나눠 담고, 맨 위 루트(Root) 페이지가 이정표 역할을 합니다.</div>
+      <ul class="point-list">
+        <li><strong>페이지(Page):</strong> MySQL이 데이터를 저장하고 읽는 최소 단위입니다 (기본 <strong>16KB</strong>).</li>
+        <li><strong>균형 트리(B-Tree):</strong> 좌우 높이가 같게 유지되는 뒤집힌 나무 구조입니다.</li>
+        <li><strong>이동 원리:</strong> 모든 검색은 항상 <strong>루트 페이지</strong>에서 시작해, 찾는 값의 범위에 맞는 하위 페이지로 한 번에 점프합니다.</li>
+      </ul>
+
+      <div class="stage">
+        <div class="ctrl">
+          <span><strong>클릭해서 이유 보기:</strong></span>
+          <button class="btn" onclick="explainNode('root')">루트 페이지 (#10)</button>
+          <button class="btn" onclick="explainNode('p1000')">리프 #1000</button>
+          <button class="btn" onclick="explainNode('p1001')">리프 #1001</button>
+          <button class="btn" onclick="explainNode('p1002')">리프 #1002</button>
+        </div>
+        <div class="tree-level">
+          <div class="node root" id="t0-root">
+            <div class="n-head">루트 페이지 (Root · #10)</div>
+            CHA → #1000 &nbsp;|&nbsp; JYP → #1001 &nbsp;|&nbsp; SAN → #1002
+          </div>
+        </div>
+        <div class="arrow-row">↙ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↓ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↘</div>
+        <div class="tree-level">
+          <div class="node" id="t0-p1000"><div class="n-head">리프 페이지 #1000</div>CHA, DAH, JIH, JUN</div>
+          <div class="node" id="t0-p1001"><div class="n-head">리프 페이지 #1001</div>JYP, MIN, MOM, NAY</div>
+          <div class="node" id="t0-p1002"><div class="n-head">리프 페이지 #1002</div>SAN, ZZU</div>
+        </div>
+        <div class="why-box" id="t0-why">위 버튼이나 페이지를 눌러 "왜 이 구조가 빠른지" 확인해 보세요.</div>
+      </div>
+
+      <table>
+        <thead><tr><th>구분</th><th>전체 테이블 검색 (Full Scan)</th><th>인덱스 검색 (B-Tree)</th></tr></thead>
+        <tbody>
+          <tr><td>탐색 방식</td><td>#1000 → #1001 → #1002 순서대로 다 읽음</td><td>루트에서 위치 확인 후 해당 페이지로 즉시 이동</td></tr>
+          <tr><td>읽은 페이지 수</td><td>많음 (예: 3페이지)</td><td>적음 (예: 루트 1 + 리프 1 = 2페이지)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- STEP 2: 페이지 분할 -->
+    <section class="panel" id="step1">
+      <h2>2. 균형 트리의 페이지 분할(Page Split)</h2>
+      <div class="one-line">핵심: 꽉 찬 페이지 중간에 INSERT하면 2개로 쪼개고 루트에 등록합니다. 이것이 쓰기가 느려지는 이유입니다.</div>
+      <ul class="point-list">
+        <li>아래 예시에서는 1개 페이지에 최대 <strong>4건</strong>만 들어간다고 가정합니다.</li>
+        <li><strong>[다음 단계]</strong> 버튼을 눌러 꽉 찬 <code>#1000</code> 페이지에 <code>MMM</code>을 넣는 과정을 확인하세요.</li>
+      </ul>
+
+      <div class="stage">
+        <div class="ctrl">
+          <button class="btn btn-primary" id="spNextBtn" onclick="nextSplit()">다음 단계 (INSERT 진행)</button>
+          <button class="btn" onclick="resetSplit()">처음으로</button>
+          <span id="spBadge" style="font-size:13.5px; font-weight:700; color:var(--blue);">단계 0 / 3</span>
+        </div>
+
+        <div class="tree-level">
+          <div class="node root" id="sp-root">
+            <div class="n-head">루트 페이지 (#10)</div>
+            <span id="sp-root-txt">AAA → #1000 &nbsp;|&nbsp; ZZZ → #1002</span>
+          </div>
+        </div>
+        <div class="arrow-row">↙ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↓ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↘</div>
+        <div class="tree-level">
+          <div class="node" id="sp-p0"><div class="n-head" id="sp-p0-h">리프 #1000 (4/4 꽉 참)</div><span id="sp-p0-t">AAA, CCC, JJJ, NNN</span></div>
+          <div class="node new-node" id="sp-p1" style="display:none;"><div class="n-head">리프 #1001 (새로 분할)</div><span id="sp-p1-t">MMM, NNN</span></div>
+          <div class="node" id="sp-p2"><div class="n-head">리프 #1002 (여유)</div>ZZZ</div>
+        </div>
+        <div class="why-box" id="sp-why">현재 상태: #1000 페이지가 4건으로 가득 차서 'MMM'을 넣을 자리가 없습니다.</div>
+      </div>
+    </section>
+
+    <!-- STEP 3: 클러스터형 인덱스 구성하기 -->
+    <section class="panel" id="step2">
+      <h2>3. 클러스터형 인덱스 구성하기 (PRIMARY KEY)</h2>
+      <div class="one-line">핵심: 별도의 찾아보기 페이지 없이 '실제 데이터 페이지 자체'가 알파벳순으로 재정렬됩니다.</div>
+
+      <div class="stage">
+        <div class="ctrl">
+          <button class="btn" onclick="setCluster(false)">1단계: 인덱스 없음 (입력 순서)</button>
+          <button class="btn btn-primary" onclick="setCluster(true)">2단계: PRIMARY KEY(mem_id) 지정</button>
+        </div>
+        <div class="grid-2" id="clusterView"></div>
+        <div class="why-box" id="clusterWhy"></div>
+      </div>
+
+      <pre class="sql-pre">ALTER TABLE cluster
+  ADD CONSTRAINT PRIMARY KEY (mem_id);
+
+SELECT * FROM cluster;  -- mem_id 오름차순(CHA → DAH → JIH ...) 자동 정렬됨</pre>
+    </section>
+
+    <!-- STEP 4: 보조 인덱스 구성하기 -->
+    <section class="panel" id="step3">
+      <h2>4. 보조 인덱스 구성하기 (UNIQUE)</h2>
+      <div class="one-line">핵심: 본문 데이터 순서는 그대로 두고, 정렬된 '별도의 찾아보기(리프) 페이지'를 새로 만듭니다.</div>
+
+      <div class="stage">
+        <div class="ctrl">
+          <button class="btn" onclick="setSecond(false)">1단계: 인덱스 없음</button>
+          <button class="btn btn-primary" onclick="setSecond(true)">2단계: UNIQUE(mem_id) 지정</button>
+        </div>
+        <div class="grid-2" id="secondView"></div>
+        <div class="why-box" id="secondWhy"></div>
+      </div>
+
+      <pre class="sql-pre">ALTER TABLE second
+  ADD CONSTRAINT UNIQUE (mem_id);
+
+SELECT * FROM second;  -- 본문은 입력 순서(NAY, MOM, JUN ...) 그대로 유지됨</pre>
+    </section>
+
+    <!-- STEP 5: 인덱스에서 데이터 검색하기 -->
+    <section class="panel" id="step4">
+      <h2>5. 인덱스에서 데이터 검색하기 (<code>mem_id = 'NAY'</code>)</h2>
+      <div class="one-line">핵심: 클러스터형은 2페이지, 보조 인덱스는 3페이지를 읽어 클러스터형이 항상 조금 더 빠릅니다.</div>
+
+      <div class="stage">
+        <div class="ctrl">
+          <button class="btn btn-primary" onclick="runSearch('cluster')">클러스터형 경로 보기 (2페이지)</button>
+          <button class="btn" onclick="runSearch('second')">보조 인덱스 경로 보기 (3페이지)</button>
+          <button class="btn" id="srNextBtn" onclick="stepSearch()" disabled>다음 이동 &rarr;</button>
+        </div>
+
+        <div class="tree-level" id="sr-root-row">
+          <div class="node root" id="sr-root"><div class="n-head">① 루트 페이지 (#10)</div><span id="sr-root-txt">경로 버튼을 눌러 시작하세요.</span></div>
+        </div>
+        <div class="arrow-row" id="sr-arrow1">↓</div>
+        <div class="tree-level" id="sr-mid-row" style="display:none;">
+          <div class="node" id="sr-leaf"><div class="n-head">② 인덱스 리프 페이지 (#20)</div>NAY → #1000 + #1번째</div>
+        </div>
+        <div class="arrow-row" id="sr-arrow2" style="display:none;">↓</div>
+        <div class="tree-level">
+          <div class="node" id="sr-data"><div class="n-head" id="sr-data-h">데이터 페이지 (#1001)</div><span id="sr-data-t">NAY | 나연</span></div>
+        </div>
+
+        <div class="why-box" id="sr-why">위에서 [클러스터형 경로 보기] 또는 [보조 인덱스 경로 보기]를 눌러 단계별로 따라가 보세요.</div>
+      </div>
+
+      <table>
+        <thead><tr><th>인덱스 유형</th><th>내부 이동 경로</th><th>총 읽은 페이지 수</th></tr></thead>
+        <tbody>
+          <tr><td><strong>클러스터형 인덱스 (PK)</strong></td><td>루트(1) → 데이터 페이지(2)</td><td><strong>2페이지 (더 빠름)</strong></td></tr>
+          <tr><td><strong>보조 인덱스 (UNIQUE)</strong></td><td>루트(1) → 인덱스 리프(2) → 데이터 페이지(3)</td><td><strong>3페이지</strong></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="footer-nav">
+      <button class="btn" id="prevTabBtn" onclick="moveStep(-1)" disabled>&larr; 이전 주제</button>
+      <button class="btn btn-primary" id="nextTabBtn" onclick="moveStep(1)">다음 주제 &rarr;</button>
+    </div>
+  </div>
+
+  <script>
+    let curStep = 0;
+    function goStep(n) {
+      curStep = n;
+      document.querySelectorAll('.step-tab').forEach((t, i) => t.classList.toggle('active', i === n));
+      document.querySelectorAll('.panel').forEach((p, i) => p.classList.toggle('active', i === n));
+      document.getElementById('prevTabBtn').disabled = (n === 0);
+      document.getElementById('nextTabBtn').disabled = (n === 4);
+    }
+    function moveStep(d) {
+      const next = curStep + d;
+      if (next >= 0 && next <= 4) goStep(next);
+    }
+
+    // --- Step 1: B-Tree ---
+    function explainNode(key) {
+      ['t0-root','t0-p1000','t0-p1001','t0-p1002'].forEach(id => document.getElementById(id).classList.remove('hit'));
+      const box = document.getElementById('t0-why');
+      if (key === 'root') {
+        document.getElementById('t0-root').classList.add('hit');
+        box.textContent = "루트 페이지 (#10): 모든 검색은 여기서 시작합니다.\n각 하위 페이지의 첫 번째 값(CHA, JYP, SAN)만 들고 있어, 찾는 값이 어느 페이지에 있는지 즉시 판단합니다.";
+      } else if (key === 'p1000') {
+        document.getElementById('t0-p1000').classList.add('hit');
+        box.textContent = "리프 #1000: CHA 이상 ~ JYP 미만인 데이터만 모여 있습니다.\n예: 'JIH'를 찾으면 루트에서 JYP보다 작음을 확인하고 곧바로 #1000으로 이동합니다.";
+      } else if (key === 'p1001') {
+        document.getElementById('t0-p1001').classList.add('hit');
+        box.textContent = "리프 #1001: JYP 이상 ~ SAN 미만인 데이터가 모여 있습니다.\n예: 'NAY'를 찾으면 #1000을 건너뛰고 루트에서 바로 #1001로 점프합니다.";
+      } else {
+        document.getElementById('t0-p1002').classList.add('hit');
+        box.textContent = "리프 #1002: SAN 이상인 데이터가 모여 있습니다.\n앞 페이지들을 전혀 읽지 않고 2페이지(루트 + #1002) 만에 검색이 끝납니다.";
+      }
+    }
+
+    // --- Step 2: Page Split ---
+    let spStep = 0;
+    function nextSplit() {
+      spStep++;
+      document.getElementById('spBadge').textContent = `단계 ${spStep} / 3`;
+      const p0 = document.getElementById('sp-p0'), p1 = document.getElementById('sp-p1'), rt = document.getElementById('sp-root');
+      if (spStep === 1) {
+        p0.classList.add('hit');
+        document.getElementById('sp-why').textContent =
+          "① 충돌 감지: 'MMM'은 JJJ와 NNN 사이(#1000)에 들어가야 합니다.\n하지만 #1000이 이미 4/4로 가득 차 있어 그냥 넣을 수 없습니다.";
+      } else if (spStep === 2) {
+        p0.classList.remove('hit');
+        document.getElementById('sp-p0-h').textContent = '리프 #1000 (분할 후 3/4)';
+        document.getElementById('sp-p0-t').textContent = 'AAA, CCC, JJJ';
+        p1.style.display = 'block';
+        document.getElementById('sp-why').textContent =
+          "② 페이지 분할: 새 페이지(#1001)를 만들고 데이터를 절반으로 나눕니다.\n('NNN'을 #1001로 옮기고, 새 데이터 'MMM'을 #1001에 저장)";
+      } else if (spStep === 3) {
+        rt.classList.add('hit');
+        document.getElementById('sp-root-txt').textContent = 'AAA → #1000  |  MMM → #1001  |  ZZZ → #1002';
+        document.getElementById('spNextBtn').disabled = true;
+        document.getElementById('sp-why').textContent =
+          "③ 루트 갱신 완료: 새로 생긴 #1001의 첫 값 'MMM'을 루트 페이지(#10)에 등록했습니다.\n→ 만약 루트까지 꽉 차 있으면 루트도 또 분할됩니다. 이 부담 때문에 INSERT가 느려집니다!";
+      }
+    }
+    function resetSplit() {
+      spStep = 0;
+      document.getElementById('spBadge').textContent = '단계 0 / 3';
+      document.getElementById('spNextBtn').disabled = false;
+      document.getElementById('sp-p0').classList.remove('hit');
+      document.getElementById('sp-root').classList.remove('hit');
+      document.getElementById('sp-p0-h').textContent = '리프 #1000 (4/4 꽉 참)';
+      document.getElementById('sp-p0-t').textContent = 'AAA, CCC, JJJ, NNN';
+      document.getElementById('sp-p1').style.display = 'none';
+      document.getElementById('sp-root-txt').textContent = 'AAA → #1000  |  ZZZ → #1002';
+      document.getElementById('sp-why').textContent = "현재 상태: #1000 페이지가 4건으로 가득 차서 'MMM'을 넣을 자리가 없습니다.";
+    }
+
+    // --- Step 3 & 4 data ---
+    const sample = [
+      ['NAY','나연'], ['MOM','모모'], ['JUN','정연'], ['SAN','사나'],
+      ['JIH','지효'], ['MIN','미나'], ['DAH','다현'], ['CHA','채영'],
+      ['ZZU','쯔위'], ['JYP','진영']
+    ];
+    function renderPagesHtml(rows, title) {
+      let html = `<div><strong style="display:block;margin-bottom:6px;">${title}</strong><table><thead><tr><th>페이지</th><th>mem_id</th><th>mem_name</th></tr></thead><tbody>`;
+      rows.forEach((r, i) => {
+        html += `<tr><td>#${1000 + Math.floor(i/4)}</td><td><strong>${r[0]}</strong></td><td>${r[1]}</td></tr>`;
+      });
+      return html + `</tbody></table></div>`;
+    }
+
+    function setCluster(on) {
+      const view = document.getElementById('clusterView');
+      const why = document.getElementById('clusterWhy');
+      if (!on) {
+        view.innerHTML = renderPagesHtml(sample, '실제 데이터 페이지 (인덱스 없음)') +
+          `<div><strong style="display:block;margin-bottom:6px;">별도 인덱스 페이지</strong><div class="node" style="text-align:center;color:var(--muted);">아직 인덱스가 없습니다.</div></div>`;
+        why.textContent = "인덱스가 없으면 INSERT한 순서(NAY, MOM, JUN...) 그대로 데이터 페이지에 쌓입니다.";
+      } else {
+        const sorted = [...sample].sort((a, b) => a[0].localeCompare(b[0]));
+        view.innerHTML = renderPagesHtml(sorted, '실제 데이터 페이지 (알파벳순 재정렬됨)') +
+          `<div><strong style="display:block;margin-bottom:6px;">루트 페이지 (#10)</strong><div class="node root">CHA → #1000<br>JYP → #1001<br>SAN → #1002</div><p style="font-size:13px;color:var(--sub);margin-top:8px;">별도 리프 페이지가 없고, <strong>데이터 페이지 자체가 리프 역할</strong>을 합니다.</p></div>`;
+        why.textContent = "PRIMARY KEY를 지정하는 순간 실제 데이터 페이지의 행 순서가 mem_id 기준 오름차순(CHA→DAH→JIH...)으로 바뀝니다.";
+      }
+    }
+    setCluster(false);
+
+    function setSecond(on) {
+      const view = document.getElementById('secondView');
+      const why = document.getElementById('secondWhy');
+      if (!on) {
+        view.innerHTML = renderPagesHtml(sample, '실제 데이터 페이지 (인덱스 없음)') +
+          `<div><strong style="display:block;margin-bottom:6px;">별도 찾아보기 페이지</strong><div class="node" style="text-align:center;color:var(--muted);">아직 인덱스가 없습니다.</div></div>`;
+        why.textContent = "인덱스가 없으면 본문 데이터만 입력 순서대로 저장됩니다.";
+      } else {
+        const idxSorted = sample.map((r, i) => [r[0], `#${1000 + Math.floor(i/4)} + #${(i%4)+1}`])
+          .sort((a, b) => a[0].localeCompare(b[0]));
+        let idxTable = `<div><strong style="display:block;margin-bottom:6px;">별도 찾아보기(리프) 페이지 (정렬됨)</strong><table><thead><tr><th>mem_id</th><th>위치 (페이지+오프셋)</th></tr></thead><tbody>`;
+        idxSorted.forEach(r => { idxTable += `<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td></tr>`; });
+        idxTable += `</tbody></table></div>`;
+        view.innerHTML = renderPagesHtml(sample, '실제 데이터 페이지 (입력 순서 그대로!)') + idxTable;
+        why.textContent = "UNIQUE 보조 인덱스는 본문을 건드리지 않습니다. 대신 별도의 찾아보기 페이지에 [키 값 + 페이지 번호 + 위치]를 정렬해 저장합니다.";
+      }
+    }
+    setSecond(false);
+
+    // --- Step 5: Search walkthrough ---
+    let srMode = null, srIdx = 0;
+    function runSearch(mode) {
+      srMode = mode; srIdx = 0;
+      ['sr-root','sr-leaf','sr-data'].forEach(id => document.getElementById(id).classList.remove('hit','done'));
+      document.getElementById('srNextBtn').disabled = false;
+      if (mode === 'cluster') {
+        document.getElementById('sr-mid-row').style.display = 'none';
+        document.getElementById('sr-arrow2').style.display = 'none';
+        document.getElementById('sr-root-txt').textContent = 'CHA→#1000 | JYP→#1001 | SAN→#1002';
+        document.getElementById('sr-data-h').textContent = '② 데이터 페이지 (#1001)';
+        document.getElementById('sr-data-t').textContent = 'JYP, MIN, MOM, NAY(나연)';
+        document.getElementById('sr-why').textContent = "[클러스터형 검색 시작] [다음 이동 →]을 눌러 2단계 경로를 따라가세요.";
+      } else {
+        document.getElementById('sr-mid-row').style.display = 'flex';
+        document.getElementById('sr-arrow2').style.display = 'block';
+        document.getElementById('sr-root-txt').textContent = 'CHA→인덱스#20 | ...';
+        document.getElementById('sr-data-h').textContent = '③ 데이터 페이지 (#1000)';
+        document.getElementById('sr-data-t').textContent = 'NAY(나연), MOM, JUN, SAN';
+        document.getElementById('sr-why').textContent = "[보조 인덱스 검색 시작] [다음 이동 →]을 눌러 3단계 경로를 따라가세요.";
+      }
+    }
+    function stepSearch() {
+      srIdx++;
+      const why = document.getElementById('sr-why');
+      if (srMode === 'cluster') {
+        if (srIdx === 1) {
+          document.getElementById('sr-root').classList.add('hit');
+          why.textContent = "1단계 (루트 #10): 'NAY'는 JYP와 SAN 사이이므로 #1001 페이지로 가야 한다고 판단합니다. (1페이지 읽음)";
+        } else if (srIdx === 2) {
+          document.getElementById('sr-root').classList.remove('hit');
+          document.getElementById('sr-data').classList.add('done');
+          document.getElementById('srNextBtn').disabled = true;
+          why.textContent = "2단계 (데이터 #1001): 바로 실제 데이터 페이지에 도착해 '나연'을 찾았습니다! (총 2페이지 읽음 · 완료)";
+        }
+      } else {
+        if (srIdx === 1) {
+          document.getElementById('sr-root').classList.add('hit');
+          why.textContent = "1단계 (루트 #10): 'NAY'가 적힌 별도의 찾아보기 리프(#20)로 이동합니다. (1페이지 읽음)";
+        } else if (srIdx === 2) {
+          document.getElementById('sr-root').classList.remove('hit');
+          document.getElementById('sr-leaf').classList.add('hit');
+          why.textContent = "2단계 (인덱스 리프 #20): 실제 이름이 아니라 '데이터 #1000의 1번째 위치'라는 주소만 알아냅니다. (2페이지 읽음)";
+        } else if (srIdx === 3) {
+          document.getElementById('sr-leaf').classList.remove('hit');
+          document.getElementById('sr-data').classList.add('done');
+          document.getElementById('srNextBtn').disabled = true;
+          why.textContent = "3단계 (데이터 #1000): 알아낸 주소로 한 번 더 이동해 '나연'을 꺼내옵니다! (총 3페이지 읽음 · 완료)";
+        }
+      }
+    }
+  </script>
+</body>
+</html>

@@ -979,8 +979,25 @@
     ];
 
     // 1) 페이지 로드 시 이전에 선택해 둔 필터가 있으면 복원, 없으면 'ALL'
+    //const FILTER_STORAGE_KEY = 'sql_archive_active_filter';
+    //let activeFilter = sessionStorage.getItem(FILTER_STORAGE_KEY) || 'ALL';
+    // 1) URL 파라미터(?ch=6 또는 ?ch=CH 06)가 있으면 우선 적용, 없으면 sessionStorage 복원
     const FILTER_STORAGE_KEY = 'sql_archive_active_filter';
-    let activeFilter = sessionStorage.getItem(FILTER_STORAGE_KEY) || 'ALL';
+    const urlCh = new URLSearchParams(window.location.search).get('ch');
+    let initialFilter = sessionStorage.getItem(FILTER_STORAGE_KEY) || 'ALL';
+
+    if (urlCh) {
+      const numMatch = urlCh.match(/\d+/);
+      const candidate = numMatch
+        ? `CH ${numMatch[0].padStart(2, '0')}`
+        : urlCh.toUpperCase();
+      if (chapterMeta.some((c) => c.id === candidate)) {
+        initialFilter = candidate;
+        sessionStorage.setItem(FILTER_STORAGE_KEY, candidate);
+      }
+    }
+
+    let activeFilter = initialFilter;
     let selectedQuizId = null;
     let selectedTitle = '';
 

@@ -4,55 +4,81 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>인덱스 실행 계획 &amp; 설계 6원칙 챌린지</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/common.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../supabase-config.js"></script>
   <script src="../assets/js/supabase-service.js"></script>
   <style>
-    .hud { display: flex; gap: 16px; align-items: center; font-weight: 700; font-size: 0.95rem; }
-    .hud .hearts { color: #dc2626; }
-    .ref-panel { border: 1px solid #cbd5e1; background: #f8fafc; margin: 16px 0; }
-    .ref-panel summary { padding: 12px 16px; font-weight: 700; cursor: pointer; background: #eef2ff; color: #1e3a8a; }
+    :root {
+      --bg-page: #FFFFFF; --bg-subtle: #F8FAFC; --bg-code: #0F172A;
+      --text-main: #0F172A; --text-sub: #334155; --text-muted: #64748B;
+      --border-light: #CBD5E1; --border-dark: #1E293B;
+      --primary: #1D4ED8; --primary-hover: #1E40AF;
+      --success: #15803D; --success-bg: #F0FDF4;
+      --danger: #B91C1C; --danger-bg: #FEF2F2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans KR', sans-serif; font-size: 16px; line-height: 1.65; color: var(--text-main); background: var(--bg-page); }
+    .top-nav { position: sticky; top: 0; z-index: 100; background: #FFFFFF; border-bottom: 1px solid var(--border-light); }
+    .nav-inner { max-width: 1080px; margin: 0 auto; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .nav-left { display: flex; align-items: center; gap: 14px; }
+    .back-link { color: var(--primary); text-decoration: none; font-weight: 700; font-size: 14.5px; }
+    .chapter-badge { background: #DBEAFE; color: #1E40AF; font-family: 'Consolas', monospace; font-size: 13px; font-weight: 700; padding: 2px 8px; }
+    .hud { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-weight: 700; font-size: 14px; }
+    .hud-pill { font-family: 'Consolas', 'Noto Sans KR', sans-serif; background: #EFF6FF; border: 1px solid #BFDBFE; color: var(--primary); padding: 4px 10px; }
+    .hud .hearts { color: #DC2626; background: #FEF2F2; border-color: #FECACA; }
+    .page-container { max-width: 1080px; margin: 0 auto; padding: 30px 24px 90px; }
+    .doc-title { font-size: 24px; font-weight: 700; margin-bottom: 10px; }
+    .help-callout { background: var(--bg-subtle); border: 1px solid var(--border-light); border-left: 4px solid var(--primary); padding: 14px 18px; font-size: 15px; color: var(--text-sub); margin-bottom: 20px; }
+    .ref-panel { border: 1px solid var(--border-light); background: var(--bg-subtle); margin: 16px 0 22px; }
+    .ref-panel summary { padding: 12px 16px; font-weight: 700; cursor: pointer; background: #EEF2FF; color: #1E3A8A; }
     .ref-body { padding: 14px 16px; overflow-x: auto; font-size: 0.92rem; line-height: 1.55; }
-    .ref-table { width: 100%; border-collapse: collapse; margin-top: 8px; background: #fff; }
-    .ref-table th, .ref-table td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
-    .ref-table th { background: #f1f5f9; }
-    .quiz-card { border: 1px solid #cbd5e1; padding: 24px; background: #fff; margin-top: 16px; }
-    .q-meta { font-size: 0.85rem; font-weight: 700; color: #1d4ed8; margin-bottom: 8px; }
-    .q-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 12px; }
-    .q-sql { background: #0f172a; color: #e2e8f0; padding: 14px 16px; font-family: Consolas, monospace; font-size: 0.95rem; white-space: pre-wrap; margin-bottom: 16px; }
+    .ref-table { width: 100%; border-collapse: collapse; margin-top: 8px; background: #FFFFFF; }
+    .ref-table th, .ref-table td { border: 1px solid var(--border-light); padding: 8px 10px; text-align: left; }
+    .ref-table th { background: #F1F5F9; }
+    .quiz-card { border: 1px solid var(--border-light); border-left: 4px solid var(--border-dark); padding: 22px 24px; background: #FFFFFF; margin-top: 16px; }
+    .q-meta { font-family: 'Consolas', monospace; font-size: 13.5px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+    .q-title { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+    .q-sql { background: var(--bg-code); color: #E2E8F0; padding: 14px 16px; font-family: Consolas, monospace; font-size: 14px; white-space: pre-wrap; margin-bottom: 16px; border: 1px solid var(--border-dark); }
     .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 680px) { .options { grid-template-columns: 1fr; } }
-    .opt-btn { border: 1px solid #94a3b8; background: #fff; padding: 12px 14px; text-align: left; font-size: 0.95rem; cursor: pointer; font-family: inherit; }
-    .opt-btn:hover:not(:disabled) { background: #eff6ff; border-color: #1d4ed8; }
-    .opt-btn.correct { background: #dcfce7; border-color: #15803d; color: #14532d; font-weight: 700; }
-    .opt-btn.wrong { background: #fee2e2; border-color: #b91c1c; color: #7f1d1d; }
-    .feedback { margin-top: 14px; padding: 12px 14px; border-left: 4px solid #1d4ed8; background: #eff6ff; display: none; font-size: 0.94rem; }
+    .opt-btn { border: 1px solid var(--border-light); border-left: 3px solid var(--border-dark); background: #FFFFFF; padding: 12px 14px; text-align: left; font-size: 14.5px; cursor: pointer; font-family: inherit; }
+    .opt-btn:hover:not(:disabled) { background: #EFF6FF; border-color: var(--primary); }
+    .opt-btn.correct { background: var(--success-bg); border-color: var(--success); color: var(--success); font-weight: 700; }
+    .opt-btn.wrong { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+    .feedback { margin-top: 14px; padding: 12px 14px; border-left: 4px solid var(--primary); background: #EFF6FF; display: none; font-size: 14.5px; }
     .action-row { margin-top: 16px; display: flex; gap: 10px; justify-content: flex-end; }
-    .btn { padding: 9px 16px; border: 1px solid #1e293b; background: #1e293b; color: #fff; cursor: pointer; font-weight: 600; font-family: inherit; }
-    .btn.secondary { background: #fff; color: #1e293b; }
+    .btn { font-family: inherit; font-size: 14px; font-weight: 700; padding: 8px 15px; border: 1px solid var(--border-dark); background: #FFFFFF; color: var(--text-main); cursor: pointer; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .board { margin-top: 24px; border-top: 2px solid #1e293b; padding-top: 16px; }
+    .board { margin-top: 28px; border-top: 2px solid var(--border-dark); padding-top: 18px; }
     .hidden { display: none; }
   </style>
 </head>
 <body>
   <nav class="top-nav">
-    <div class="nav-left">
-      <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
-      <span class="chapter-badge">인덱스 판별 게임</span>
-    </div>
-    <div class="hud">
-      <span class="hearts" id="hudHearts">♥♥♥</span>
-      <span>점수: <strong id="hudScore">0</strong></span>
-      <span>시간: <strong id="hudTime">0</strong>초</span>
-      <button class="btn secondary" id="btnReset" type="button">처음부터</button>
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">CH 06-3 QUIZ</span>
+      </div>
+      <div class="hud">
+        <span class="hud-pill hearts" id="hudHearts">♥♥♥</span>
+        <span class="hud-pill">점수: <strong id="hudScore">0</strong></span>
+        <span class="hud-pill">시간: <strong id="hudTime">0</strong>초</span>
+        <button class="btn" id="btnReset" type="button">처음부터</button>
+      </div>
     </div>
   </nav>
 
-  <main class="container">
-    <h1>인덱스 실행 계획 &amp; 설계 6원칙 챌린지</h1>
-    <p class="subtitle">쿼리를 보고 실행 계획(<code>type</code>) 결과와 인덱스 설계 판단 기준을 클릭으로 빠르게 익히는 워밍업입니다.</p>
+  <main class="page-container">
+    <h1 class="doc-title">인덱스 실행 계획 &amp; 설계 6원칙 챌린지</h1>
+    <div class="help-callout">
+      쿼리를 보고 실행 계획(<code>type</code>) 결과와 인덱스 설계 판단 기준을 클릭으로 빠르게 익히는 판별 게임입니다.
+    </div>
 
     <details class="ref-panel" open>
       <summary>[참고] 실행 계획(EXPLAIN) 주요 값 뜻 &amp; 인덱스 설계 6원칙</summary>
@@ -80,8 +106,8 @@
       <div class="q-title">총 10문제 · 하트 3개로 도전하세요</div>
       <p style="margin-bottom:14px;color:#334155;">닉네임을 입력하면 완료 시 순위표에 기록됩니다. (비워두면 <code>익명</code>으로 저장)</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-        <input type="text" id="nickname" placeholder="닉네임 입력 (예: 홍길동)" style="padding:9px 12px;border:1px solid #94a3b8;font-size:0.95rem;" />
-        <button class="btn" id="btnStart" type="button">챌린지 시작</button>
+        <input type="text" id="nickname" placeholder="닉네임 입력 (예: 홍길동)" style="padding:9px 12px;border:1px solid #94A3B8;font-size:15px;" />
+        <button class="btn btn-primary" id="btnStart" type="button">챌린지 시작</button>
       </div>
     </section>
 
@@ -92,21 +118,21 @@
       <div class="options" id="options"></div>
       <div class="feedback" id="feedback"></div>
       <div class="action-row">
-        <button class="btn" id="btnNext" type="button" disabled>다음 문제 &rarr;</button>
+        <button class="btn btn-primary" id="btnNext" type="button" disabled>다음 문제 &rarr;</button>
       </div>
     </section>
 
     <section id="resultBox" class="quiz-card hidden">
       <div class="q-title" id="resTitle">챌린지 완료!</div>
       <p id="resDesc" style="margin-bottom:14px;"></p>
-      <button class="btn" id="btnRetry" type="button">다시 도전하기</button>
+      <button class="btn btn-primary" id="btnRetry" type="button">다시 도전하기</button>
     </section>
 
     <section class="board">
-      <h2 style="font-size:1.1rem;margin-bottom:8px;">실시간 순위표 (Top 15)</h2>
+      <h2 style="font-size:18px;margin-bottom:10px;">실시간 순위표 (Top 15)</h2>
       <table class="ref-table">
         <thead><tr><th>순위</th><th>닉네임</th><th>점수</th><th>소요 시간</th></tr></thead>
-        <tbody id="leaderBody"><tr><td colspan="4" style="text-align:center;color:#64748b;">불러오는 중...</td></tr></tbody>
+        <tbody id="leaderBody"><tr><td colspan="4" style="text-align:center;color:#64748B;">불러오는 중...</td></tr></tbody>
       </table>
     </section>
   </main>
@@ -197,21 +223,21 @@
     async function loadBoard() {
       const tbody = $('leaderBody');
       if (!window.SqlCourseDB || typeof window.SqlCourseDB.fetchLeaderboard !== 'function') {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748b;">로컬 모드 (순위표 비활성)</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748B;">로컬 모드 (순위표 비활성)</td></tr>';
         return;
       }
       try {
         const res = await window.SqlCourseDB.fetchLeaderboard({ chapterId: CHAPTER_ID, limit: 15, sortBy: 'score' });
         const rows = Array.isArray(res) ? res : (res && res.data ? res.data : []);
         if (!rows.length) {
-          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748b;">아직 기록이 없습니다. 첫 번째 도전자에 도전하세요!</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748B;">아직 기록이 없습니다. 첫 번째 도전자에 도전하세요!</td></tr>';
           return;
         }
         tbody.innerHTML = rows.map((r, i) => `
           <tr><td>${i + 1}</td><td>${r.nickname || '익명'}</td><td>${r.score}점</td><td>${r.elapsed_sec ?? r.elapsedSec ?? 0}초</td></tr>
         `).join('');
       } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748b;">순위표를 불러올 수 없습니다.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748B;">순위표를 불러올 수 없습니다.</td></tr>';
       }
     }
 
@@ -259,13 +285,7 @@
       }
       $('feedback').style.display = 'block';
       renderHud();
-      if (hearts <= 0) {
-        $('btnNext').textContent = '결과 보기';
-      } else if (idx === deck.length - 1) {
-        $('btnNext').textContent = '결과 보기';
-      } else {
-        $('btnNext').textContent = '다음 문제 →';
-      }
+      $('btnNext').textContent = (hearts <= 0 || idx === deck.length - 1) ? '결과 보기' : '다음 문제 →';
       $('btnNext').disabled = false;
     }
 

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>뷰(View) 기초 SQL 실습 (초급 필수)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <style>
+    :root {
+      --bg-page:#FFF; --bg-subtle:#F8FAFC; --bg-code:#0F172A; --text-main:#0F172A; --text-sub:#334155; --text-muted:#64748B;
+      --border-light:#CBD5E1; --border-dark:#1E293B; --primary:#1D4ED8; --success:#15803D; --success-bg:#F0FDF4;
+      --danger:#B91C1C; --danger-bg:#FEF2F2; --amber:#B45309; --amber-bg:#FFFBEB;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'Noto Sans KR',sans-serif;font-size:16.5px;line-height:1.65;color:var(--text-main);background:var(--bg-page);}
+    .top-nav{position:sticky;top:0;z-index:100;background:#FFF;border-bottom:1px solid var(--border-light);}
+    .nav-inner{max-width:1080px;margin:0 auto;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+    .nav-left{display:flex;align-items:center;gap:14px;}
+    .back-link{color:var(--primary);text-decoration:none;font-weight:700;font-size:14.5px;}
+    .chapter-badge{background:#DBEAFE;color:var(--primary);font-family:'Consolas',monospace;font-size:13.5px;font-weight:700;padding:2px 8px;}
+    .nav-actions{display:flex;align-items:center;gap:10px;}
+    .progress-pill{font-family:'Consolas',monospace;font-size:14px;font-weight:700;background:#EFF6FF;border:1px solid #BFDBFE;color:var(--primary);padding:4px 12px;}
+    .btn{font-family:inherit;font-size:14px;font-weight:700;padding:7px 14px;border:1px solid var(--border-dark);background:#FFF;color:var(--text-main);cursor:pointer;}
+    .btn:disabled{opacity:0.45;cursor:not-allowed;}
+    .btn-primary{background:var(--primary);border-color:var(--primary);color:#FFF;}
+    .btn-sm{font-size:13.5px;padding:6px 12px;}
+    .page-container{max-width:1080px;margin:0 auto;padding:32px 24px 90px;}
+    .doc-title{font-size:24px;font-weight:700;margin-bottom:10px;}
+    .help-callout{background:var(--bg-subtle);border:1px solid var(--border-light);border-left:4px solid var(--primary);padding:14px 18px;font-size:15px;color:var(--text-sub);margin-bottom:20px;}
+    .setup-panel{border:1px solid var(--border-light);background:var(--bg-subtle);padding:14px 18px;margin-bottom:28px;}
+    .setup-header{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:700;font-size:15px;}
+    .setup-code{background:var(--bg-code);color:#E2E8F0;padding:12px 14px;font-family:'Consolas',monospace;font-size:13.5px;white-space:pre-wrap;margin-top:10px;overflow-x:auto;}
+    .part-title{font-size:19px;font-weight:700;padding-bottom:8px;border-bottom:2px solid var(--border-dark);margin:34px 0 18px;display:flex;align-items:center;gap:10px;}
+    .part-badge{background:var(--border-dark);color:#FFF;font-size:12.5px;padding:2px 8px;font-family:'Consolas',monospace;}
+    .mission-card{border:1px solid var(--border-light);border-left:4px solid var(--border-dark);background:#FFF;padding:20px 22px;margin-bottom:18px;}
+    .mission-card.solved{border-left-color:var(--success);background:#FAFFFC;}
+    .mission-card.debug-card{border-left-color:var(--danger);}
+    .mission-top{display:flex;justify-content:space-between;margin-bottom:10px;}
+    .step-label{font-family:'Consolas',monospace;font-size:13.5px;font-weight:700;color:var(--primary);}
+    .debug-card .step-label{color:var(--danger);}
+    .mission-desc{font-size:16px;font-weight:600;margin-bottom:12px;}
+    .mission-desc code{background:#E2E8F0;padding:1px 6px;font-family:'Consolas',monospace;font-size:14.5px;}
+    .buggy-box{background:var(--danger-bg);border:1px solid #FCA5A5;padding:10px 14px;font-family:'Consolas',monospace;font-size:14.5px;color:var(--danger);margin-bottom:12px;white-space:pre-wrap;}
+    .sql-editor{width:100%;min-height:108px;background:var(--bg-code);color:#F8FAFC;font-family:'Consolas',monospace;font-size:15px;line-height:1.5;padding:12px 14px;border:1px solid var(--border-dark);resize:vertical;margin-bottom:10px;}
+    .card-toolbar{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+    .tool-group{display:flex;gap:8px;flex-wrap:wrap;}
+    .feedback-box,.hint-box,.solution-box{display:none;margin-top:10px;padding:10px 14px;font-size:14.5px;}
+    .feedback-box.show,.hint-box.show,.solution-box.show{display:block;}
+    .feedback-box.ok{background:var(--success-bg);border:1px solid #86EFAC;color:var(--success);font-weight:600;}
+    .feedback-box.err{background:var(--danger-bg);border:1px solid #FCA5A5;color:var(--danger);font-weight:600;}
+    .hint-box{background:var(--amber-bg);border:1px solid #FDE68A;color:var(--amber);}
+    .solution-box{background:#F1F5F9;border:1px solid var(--border-light);font-family:'Consolas',monospace;white-space:pre-wrap;}
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">VIEW BASIC</span>
+      </div>
+      <div class="nav-actions">
+        <span class="progress-pill" id="progressPill">완료: 0 / 12</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <h1 class="doc-title">뷰(View) 기초 SQL 실습 (총 12단계 · 초급 필수)</h1>
+    <div class="help-callout">
+      단순 뷰 생성·조회·수정·삭제부터 백틱(<code>``</code>) 별칭 조회, <code>WITH CHECK OPTION</code>, <code>CHECK TABLE</code>까지 핵심 뼈대를 훈련합니다. MySQL Workbench에서 직접 실행해 보려면 아래 <strong>사전 준비 쿼리</strong>를 먼저 복사해 실행하세요.
+    </div>
+
+    <section class="setup-panel">
+      <div class="setup-header" onclick="toggleSetup()">
+        <span>[MySQL Workbench 사전 준비] naver_db 테이블 생성 및 샘플 데이터 INSERT 쿼리</span>
+        <span id="setupToggle">펼치기 ▼</span>
+      </div>
+      <div id="setupBody" style="display:none;">
+        <button type="button" class="btn btn-sm" style="margin-top:10px;" onclick="copySetup('setupSql1')">사전 준비 SQL 복사</button>
+        <pre class="setup-code" id="setupSql1">USE naver_db;
+DROP TABLE IF EXISTS buy, member;
+
+CREATE TABLE member (
+    mem_id CHAR(8) NOT NULL PRIMARY KEY,
+    mem_name VARCHAR(10) NOT NULL,
+    mem_weight TINYINT NOT NULL,
+    addr CHAR(2) NOT NULL,
+    phone1 CHAR(3) NULL,
+    phone2 CHAR(8) NULL,
+    height TINYINT UNSIGNED NULL,
+    birth_date DATE NULL
+);
+
+CREATE TABLE buy (
+    num INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
+    mem_id CHAR(8) NOT NULL,
+    prod_name CHAR(6) NOT NULL,
+    group_name CHAR(4) NULL,
+    price INT UNSIGNED NOT NULL,
+    amount SMALLINT UNSIGNED NOT NULL,
+    FOREIGN KEY (mem_id) REFERENCES member(mem_id)
+);
+
+INSERT INTO member VALUES
+    ('NAY','나연',47,'서울','02','11111111',163,'1995-09-20'),
+    ('JEONG','정연',50,'경기','031','22222222',167,'1996-11-01'),
+    ('MOM','모모',49,'경기','031','33333333',163,'1996-11-09'),
+    ('SAN','사나',48,'서울',NULL,NULL,163,'1996-12-29'),
+    ('JIHYO','지효',49,'경남','055','44444444',167,'1997-02-01'),
+    ('TZU','쯔위',51,'경북','054','77777777',172,'1999-06-14');
+
+INSERT INTO buy VALUES
+    (NULL,'MOM','지갑',NULL,30,2),
+    (NULL,'MOM','맥북프로','디지털',1000,1),
+    (NULL,'JIHYO','아이폰','디지털',200,5),
+    (NULL,'MOM','청바지','패션',50,3);</pre>
+      </div>
+    </section>
+
+    <div id="practiceContainer"></div>
+  </main>
+
+  <script>
+    const missions = [
+      { part:"PART 1 · 단순 뷰 생성과 기본 조회 (1~4단계)", step:"STEP 01", isDebug:false,
+        desc:"<code>member</code> 테이블에서 민감 정보를 제외하고 <code>mem_id</code>, <code>mem_name</code>, <code>addr</code>만 보여주는 <code>v_member</code> 뷰를 생성하세요.",
+        starter:"CREATE VIEW v_member\nAS\n    SELECT \n      FROM member;",
+        hint:"SELECT mem_id, mem_name, addr FROM member;",
+        solution:"CREATE VIEW v_member\nAS\n    SELECT mem_id, mem_name, addr\n      FROM member;",
+        validate:(s)=>/create\s+view\s+v_member\s+as\s+select\s+mem_id\s*,\s*mem_name\s*,\s*addr\s+from\s+member/i.test(s)
+      },
+      { part:null, step:"STEP 02", isDebug:false,
+        desc:"방금 만든 <code>v_member</code> 뷰에서 주소(<code>addr</code>)가 <code>'서울'</code> 또는 <code>'경기'</code>인 회원의 <code>mem_name</code>, <code>addr</code>을 조회하세요.",
+        starter:"SELECT mem_name, addr\n  FROM v_member\n WHERE ;",
+        hint:"addr IN ('서울', '경기')",
+        solution:"SELECT mem_name, addr\n  FROM v_member\n WHERE addr IN ('서울', '경기');",
+        validate:(s)=>/select\s+mem_name\s*,\s*addr\s+from\s+v_member\s+where\s+addr\s+in\s*\(\s*'서울'\s*,\s*'경기'\s*\)/i.test(s)
+      },
+      { part:null, step:"STEP 03", isDebug:false,
+        desc:"기존 뷰가 있으면 덮어쓰고 없으면 새로 만드는 문법으로 <code>v_viewtest2</code> 뷰(<code>mem_id</code>, <code>mem_name</code>, <code>addr</code>)를 생성하세요.",
+        starter:" v_viewtest2\nAS\n    SELECT mem_id, mem_name, addr\n      FROM member;",
+        hint:"CREATE OR REPLACE VIEW",
+        solution:"CREATE OR REPLACE VIEW v_viewtest2\nAS\n    SELECT mem_id, mem_name, addr\n      FROM member;",
+        validate:(s)=>/create\s+or\s+replace\s+view\s+v_viewtest2\s+as\s+select\s+mem_id\s*,\s*mem_name\s*,\s*addr\s+from\s+member/i.test(s)
+      },
+      { part:null, step:"STEP 04", isDebug:false,
+        desc:"<code>v_viewtest2</code> 뷰의 열 구조를 확인하는 <code>DESCRIBE</code> 명령어를 작성하세요.",
+        starter:"", hint:"DESCRIBE v_viewtest2;", solution:"DESCRIBE v_viewtest2;",
+        validate:(s)=>/(describe|desc)\s+v_viewtest2/i.test(s)
+      },
+      { part:"PART 2 · 뷰 수정 · 삭제 · 확인 · WITH CHECK OPTION (5~10단계)", step:"STEP 05", isDebug:false,
+        desc:"<code>v_viewtest2</code> 뷰에 연결된 원본 <code>SELECT</code> 소스 코드를 확인하는 명령어를 작성하세요.",
+        starter:"", hint:"SHOW CREATE VIEW v_viewtest2;", solution:"SHOW CREATE VIEW v_viewtest2;",
+        validate:(s)=>/show\s+create\s+view\s+v_viewtest2/i.test(s)
+      },
+      { part:null, step:"STEP 06", isDebug:false,
+        desc:"<code>v_viewtest1</code> 뷰를 삭제하는 명령어를 작성하세요. (원본 테이블은 유지됩니다.)",
+        starter:"", hint:"DROP VIEW v_viewtest1;", solution:"DROP VIEW v_viewtest1;",
+        validate:(s)=>/drop\s+view\s+v_viewtest1/i.test(s)
+      },
+      { part:null, step:"STEP 07", isDebug:false,
+        desc:"<code>v_member</code> 뷰를 통해 아이디가 <code>'MOM'</code>인 회원의 주소(<code>addr</code>)를 <code>'부산'</code>으로 수정하는 <code>UPDATE</code> 문을 작성하세요.",
+        starter:"UPDATE v_member\n   SET \n WHERE ;",
+        hint:"SET addr = '부산' WHERE mem_id = 'MOM'",
+        solution:"UPDATE v_member\n   SET addr = '부산'\n WHERE mem_id = 'MOM';",
+        validate:(s)=>/update\s+v_member\s+set\s+addr\s*=\s*'부산'\s+where\s+mem_id\s*=\s*'MOM'/i.test(s)
+      },
+      { part:null, step:"STEP 08", isDebug:false,
+        desc:"키(<code>height</code>)가 167 이상인 회원만 조회하도록 <code>v_height167</code> 뷰를 만들되, <strong>조건 미달 입력을 막는 옵션</strong>을 함께 붙이세요.",
+        starter:"CREATE OR REPLACE VIEW v_height167\nAS\n    SELECT * FROM member WHERE height >= 167\n    ;",
+        hint:"WITH CHECK OPTION;",
+        solution:"CREATE OR REPLACE VIEW v_height167\nAS\n    SELECT * FROM member WHERE height >= 167\n    WITH CHECK OPTION;",
+        validate:(s)=>/where\s+height\s*>=\s*167\s+with\s+check\s+option/i.test(s)
+      },
+      { part:null, step:"STEP 09", isDebug:false,
+        desc:"기존 <code>v_height167</code> 뷰의 정의를 <code>ALTER VIEW</code>로 수정하여 <code>height &gt;= 167</code>과 <code>WITH CHECK OPTION</code>을 적용하세요.",
+        starter:"ALTER VIEW v_height167\nAS\n    SELECT * FROM member WHERE height >= 167\n    ;",
+        hint:"WITH CHECK OPTION;",
+        solution:"ALTER VIEW v_height167\nAS\n    SELECT * FROM member WHERE height >= 167\n    WITH CHECK OPTION;",
+        validate:(s)=>/alter\s+view\s+v_height167\s+as\s+select\s+\*\s+from\s+member\s+where\s+height\s*>=\s*167\s+with\s+check\s+option/i.test(s)
+      },
+      { part:null, step:"STEP 10", isDebug:false,
+        desc:"<code>v_height167</code> 뷰가 정상 작동하는지(연결된 원본 테이블이 존재하는지) 상태를 점검하는 명령어를 작성하세요.",
+        starter:"", hint:"CHECK TABLE v_height167;", solution:"CHECK TABLE v_height167;",
+        validate:(s)=>/check\s+table\s+v_height167/i.test(s)
+      },
+      { part:"PART 3 · 자주 나는 뷰 오류 디버깅 (11~12단계)", step:"DEBUG 11", isDebug:true,
+        desc:"아래 쿼리는 공백이 포함된 별칭 열을 작은따옴표로 감싸서 실제 데이터가 아닌 글자가 그대로 출력됩니다. 올바른 기호로 고치세요.",
+        buggySql:"SELECT DISTINCT 'Member ID', 'Member Name'\n  FROM v_viewtest1;",
+        hint:"작은따옴표(' ') 대신 백틱(` `)을 사용하세요.",
+        solution:"SELECT DISTINCT `Member ID`, `Member Name`\n  FROM v_viewtest1;",
+        validate:(s)=>/select\s+distinct\s+`member\s+id`\s*,\s*`member\s+name`\s+from\s+v_viewtest1/i.test(s)
+      },
+      { part:null, step:"DEBUG 12", isDebug:true,
+        desc:"아래 <code>v_height167</code> 뷰는 키가 167 미만인 데이터 입력을 막지 못해 논리적 모순이 생깁니다. 차단 옵션을 추가하세요.",
+        buggySql:"CREATE OR REPLACE VIEW v_height167\nAS\n    SELECT * FROM member WHERE height >= 167;",
+        hint:"끝에 WITH CHECK OPTION을 추가하세요.",
+        solution:"CREATE OR REPLACE VIEW v_height167\nAS\n    SELECT * FROM member WHERE height >= 167\n    WITH CHECK OPTION;",
+        validate:(s)=>/with\s+check\s+option/i.test(s)
+      }
+    ];
+
+    const solvedState=new Array(missions.length).fill(false), attemptCount=new Array(missions.length).fill(0);
+    function toggleSetup(){const b=document.getElementById('setupBody'),t=document.getElementById('setupToggle');if(b.style.display==='none'){b.style.display='block';t.textContent='접기 ▲';}else{b.style.display='none';t.textContent='펼치기 ▼';}}
+    function copySetup(id){navigator.clipboard.writeText(document.getElementById(id).textContent);alert('사전 준비 SQL이 복사되었습니다. MySQL Workbench에 붙여넣어 실행하세요.');}
+    function renderPractice(){
+      document.getElementById('practiceContainer').innerHTML=missions.map((m,i)=>`
+        ${m.part?`<h2 class="part-title"><span class="part-badge">SECTION</span>${m.part}</h2>`:''}
+        <article class="mission-card ${m.isDebug?'debug-card':''}" id="card_${i}">
+          <div class="mission-top"><span class="step-label">${m.step}</span><span id="status_${i}" style="font-size:13px;font-weight:700;color:var(--text-muted);">미완료</span></div>
+          <div class="mission-desc">${m.desc}</div>
+          ${m.isDebug?`<div class="buggy-box">[오류/모순 발생 쿼리]\n${m.buggySql}</div>`:''}
+          <textarea class="sql-editor" id="input_${i}" placeholder="SQL 문을 입력하세요...">${m.isDebug?m.buggySql:(m.starter||'')}</textarea>
+          <div class="card-toolbar"><div class="tool-group">
+            <button type="button" class="btn btn-primary btn-sm" onclick="checkQuery(${i})">쿼리 채점</button>
+            <button type="button" class="btn btn-sm" onclick="toggleBox('hint_${i}')">힌트</button>
+            <button type="button" class="btn btn-sm" id="solBtn_${i}" disabled onclick="toggleBox('sol_${i}')">정답 보기 (2회 오답 후 열림)</button>
+          </div><button type="button" class="btn btn-sm" onclick="clearInput(${i})">지우기</button></div>
+          <div class="feedback-box" id="fb_${i}"></div>
+          <div class="hint-box" id="hint_${i}"><strong>[힌트]</strong> ${m.hint}</div>
+          <div class="solution-box" id="sol_${i}"><strong>[모범 답안]</strong>\n${m.solution}</div>
+        </article>`).join('');
+    }
+    function normalizeSql(r){return r.replace(/--.*$/gm,'').replace(/\s+/g,' ').trim();}
+    function checkQuery(i){
+      const s=normalizeSql(document.getElementById(`input_${i}`).value),fb=document.getElementById(`fb_${i}`),card=document.getElementById(`card_${i}`),st=document.getElementById(`status_${i}`),sb=document.getElementById(`solBtn_${i}`);
+      if(!s){fb.className='feedback-box show err';fb.textContent='쿼리를 입력하세요.';return;}
+      if(missions[i].validate(s)){solvedState[i]=true;card.classList.add('solved');st.textContent='통과 ✔';st.style.color='var(--success)';fb.className='feedback-box show ok';fb.textContent='정확합니다!';sb.disabled=false;sb.textContent='정답 보기';}
+      else{solvedState[i]=false;attemptCount[i]++;card.classList.remove('solved');st.textContent='재확인 필요';st.style.color='var(--danger)';const rem=2-attemptCount[i];if(rem<=0){sb.disabled=false;sb.textContent='정답 보기';fb.className='feedback-box show err';fb.textContent='다시 확인해 보세요. (정답 보기가 열렸습니다.)';}else{sb.textContent=`정답 보기 (${rem}회 남음)`;fb.className='feedback-box show err';fb.textContent='키워드와 옵션을 다시 확인해 보세요.';}}
+      document.getElementById('progressPill').textContent=`완료: ${solvedState.filter(Boolean).length} / ${missions.length}`;
+    }
+    function toggleBox(id){document.getElementById(id).classList.toggle('show');}
+    function clearInput(i){document.getElementById(`input_${i}`).value='';document.getElementById(`fb_${i}`).classList.remove('show');document.getElementById(`card_${i}`).classList.remove('solved');solvedState[i]=false;document.getElementById('progressPill').textContent=`완료: ${solvedState.filter(Boolean).length} / ${missions.length}`;}
+    function resetAll(){if(!confirm('전체 초기화할까요?'))return;solvedState.fill(false);attemptCount.fill(0);document.getElementById('progressPill').textContent=`완료: 0 / ${missions.length}`;renderPractice();}
+    renderPractice();
+  </script>
+</body>
+</html>

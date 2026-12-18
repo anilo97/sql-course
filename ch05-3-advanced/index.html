@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>복합 뷰 &amp; 헬스케어 AI 피처 뷰 SQL 실습 (심화)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <style>
+    :root {
+      --bg-page:#FFF; --bg-subtle:#F8FAFC; --bg-code:#0F172A; --text-main:#0F172A; --text-sub:#334155; --text-muted:#64748B;
+      --border-light:#CBD5E1; --border-dark:#1E293B; --primary:#1D4ED8; --success:#15803D; --success-bg:#F0FDF4;
+      --danger:#B91C1C; --danger-bg:#FEF2F2; --amber:#B45309; --amber-bg:#FFFBEB;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'Noto Sans KR',sans-serif;font-size:16.5px;line-height:1.65;color:var(--text-main);background:var(--bg-page);}
+    .top-nav{position:sticky;top:0;z-index:100;background:#FFF;border-bottom:1px solid var(--border-light);}
+    .nav-inner{max-width:1080px;margin:0 auto;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+    .nav-left{display:flex;align-items:center;gap:14px;}
+    .back-link{color:var(--primary);text-decoration:none;font-weight:700;font-size:14.5px;}
+    .chapter-badge{background:#DBEAFE;color:var(--primary);font-family:'Consolas',monospace;font-size:13.5px;font-weight:700;padding:2px 8px;}
+    .nav-actions{display:flex;align-items:center;gap:10px;}
+    .progress-pill{font-family:'Consolas',monospace;font-size:14px;font-weight:700;background:#EFF6FF;border:1px solid #BFDBFE;color:var(--primary);padding:4px 12px;}
+    .btn{font-family:inherit;font-size:14px;font-weight:700;padding:7px 14px;border:1px solid var(--border-dark);background:#FFF;color:var(--text-main);cursor:pointer;}
+    .btn:disabled{opacity:0.45;cursor:not-allowed;}
+    .btn-primary{background:var(--primary);border-color:var(--primary);color:#FFF;}
+    .btn-sm{font-size:13.5px;padding:6px 12px;}
+    .page-container{max-width:1080px;margin:0 auto;padding:32px 24px 90px;}
+    .doc-title{font-size:24px;font-weight:700;margin-bottom:10px;}
+    .help-callout{background:var(--bg-subtle);border:1px solid var(--border-light);border-left:4px solid var(--primary);padding:14px 18px;font-size:15px;color:var(--text-sub);margin-bottom:20px;}
+    .setup-panel{border:1px solid var(--border-light);background:var(--bg-subtle);padding:14px 18px;margin-bottom:28px;}
+    .setup-header{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:700;font-size:15px;}
+    .setup-code{background:var(--bg-code);color:#E2E8F0;padding:12px 14px;font-family:'Consolas',monospace;font-size:13.5px;white-space:pre-wrap;margin-top:10px;overflow-x:auto;}
+    .part-title{font-size:19px;font-weight:700;padding-bottom:8px;border-bottom:2px solid var(--border-dark);margin:34px 0 18px;display:flex;align-items:center;gap:10px;}
+    .part-badge{background:var(--border-dark);color:#FFF;font-size:12.5px;padding:2px 8px;font-family:'Consolas',monospace;}
+    .mission-card{border:1px solid var(--border-light);border-left:4px solid var(--border-dark);background:#FFF;padding:20px 22px;margin-bottom:18px;}
+    .mission-card.solved{border-left-color:var(--success);background:#FAFFFC;}
+    .mission-top{display:flex;justify-content:space-between;margin-bottom:10px;}
+    .step-label{font-family:'Consolas',monospace;font-size:13.5px;font-weight:700;color:var(--primary);}
+    .mission-desc{font-size:16px;font-weight:600;margin-bottom:12px;}
+    .mission-desc code{background:#E2E8F0;padding:1px 6px;font-family:'Consolas',monospace;font-size:14.5px;}
+    .sql-editor{width:100%;min-height:112px;background:var(--bg-code);color:#F8FAFC;font-family:'Consolas',monospace;font-size:15px;line-height:1.5;padding:12px 14px;border:1px solid var(--border-dark);resize:vertical;margin-bottom:10px;}
+    .card-toolbar{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+    .tool-group{display:flex;gap:8px;flex-wrap:wrap;}
+    .feedback-box,.hint-box,.solution-box{display:none;margin-top:10px;padding:10px 14px;font-size:14.5px;}
+    .feedback-box.show,.hint-box.show,.solution-box.show{display:block;}
+    .feedback-box.ok{background:var(--success-bg);border:1px solid #86EFAC;color:var(--success);font-weight:600;}
+    .feedback-box.err{background:var(--danger-bg);border:1px solid #FCA5A5;color:var(--danger);font-weight:600;}
+    .hint-box{background:var(--amber-bg);border:1px solid #FDE68A;color:var(--amber);}
+    .solution-box{background:#F1F5F9;border:1px solid var(--border-light);font-family:'Consolas',monospace;white-space:pre-wrap;}
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">VIEW ADVANCED</span>
+      </div>
+      <div class="nav-actions">
+        <span class="progress-pill" id="progressPill">완료: 0 / 6</span>
+        <button type="button" class="btn" onclick="resetAll()">전체 초기화</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <h1 class="doc-title">복합 뷰 &amp; 헬스케어 AI 피처 뷰 SQL 실습 (총 6단계)</h1>
+    <div class="help-callout">
+      2개 테이블을 묶는 <strong>쉬운 복합 뷰</strong>로 <code>JOIN</code>을 한 번만 작성해 두고, 이후 <code>SELECT * FROM 뷰_이름</code> 한 줄로 간편하게 데이터를 뽑는 패턴을 익힙니다. 아래 사전 준비 SQL로 Workbench에서 바로 실행·확인할 수 있습니다.
+    </div>
+
+    <section class="setup-panel">
+      <div class="setup-header" onclick="toggleSetup()">
+        <span>[MySQL Workbench 실행 확인용] 헬스케어 테이블(patient · exercise_log) 생성 및 데이터 INSERT</span>
+        <span id="setupToggle">펼치기 ▼</span>
+      </div>
+      <div id="setupBody" style="display:none;">
+        <button type="button" class="btn btn-sm" style="margin-top:10px;" onclick="copySetup('setupSql2')">헬스케어 DB 준비 SQL 복사</button>
+        <pre class="setup-code" id="setupSql2">USE naver_db;
+DROP TABLE IF EXISTS exercise_log, patient;
+
+CREATE TABLE patient (
+    patient_id CHAR(8) NOT NULL PRIMARY KEY,
+    name VARCHAR(20) NOT NULL,
+    birth_date DATE NULL,
+    rehab_part VARCHAR(20) NOT NULL
+);
+
+CREATE TABLE exercise_log (
+    log_id INT AUTO_INCREMENT PRIMARY KEY,
+    patient_id CHAR(8) NOT NULL,
+    exercise_name VARCHAR(30) NOT NULL,
+    avg_rom FLOAT NOT NULL,
+    pain_score TINYINT UNSIGNED NOT NULL,
+    FOREIGN KEY (patient_id) REFERENCES patient(patient_id)
+);
+
+INSERT INTO patient VALUES
+    ('P001','김민수','1985-04-12','어깨'),
+    ('P002','이지은','1992-11-23','무릎'),
+    ('P003','박서준','1978-07-05','허리');
+
+INSERT INTO exercise_log VALUES
+    (NULL,'P001','숄더 프레스',145.5,3),
+    (NULL,'P001','사이드 레이즈',150.0,2),
+    (NULL,'P002','스쿼트',92.0,5),
+    (NULL,'P003','브릿지',110.5,4);</pre>
+      </div>
+    </section>
+
+    <div id="practiceContainer"></div>
+  </main>
+
+  <script>
+    const missions = [
+      { part:"PART 1 · 쇼핑몰 복합 뷰(v_memberbuy) 만들기 (1~2단계)", step:"STEP 01",
+        desc:"<code>buy</code>(별칭 B)와 <code>member</code>(별칭 M)를 <code>INNER JOIN</code> 하여 <code>B.mem_id</code>, <code>M.mem_name</code>, <code>B.prod_name</code>, <code>M.addr</code>을 보여주는 <code>v_memberbuy</code> 복합 뷰를 생성하세요.",
+        starter:"CREATE OR REPLACE VIEW v_memberbuy\nAS\n    SELECT B.mem_id, M.mem_name, B.prod_name, M.addr\n      FROM buy B\n           INNER JOIN member M\n           ON ;",
+        hint:"ON B.mem_id = M.mem_id",
+        solution:"CREATE OR REPLACE VIEW v_memberbuy\nAS\n    SELECT B.mem_id, M.mem_name, B.prod_name, M.addr\n      FROM buy B\n           INNER JOIN member M\n           ON B.mem_id = M.mem_id;",
+        validate:(s)=>/create\s+or\s+replace\s+view\s+v_memberbuy/i.test(s)&&/inner\s+join\s+member\s+m/i.test(s)&&/on\s+(b\.mem_id\s*=\s*m\.mem_id|m\.mem_id\s*=\s*b\.mem_id)/i.test(s)
+      },
+      { part:null, step:"STEP 02",
+        desc:"이제 복잡한 <code>JOIN</code> 없이 방금 만든 <code>v_memberbuy</code> 뷰에서 회원 이름이 <code>'모모'</code>인 구매 내역만 조회하세요.",
+        starter:"SELECT * FROM v_memberbuy\n WHERE ;",
+        hint:"WHERE mem_name = '모모';",
+        solution:"SELECT * FROM v_memberbuy\n WHERE mem_name = '모모';",
+        validate:(s)=>/select\s+\*\s+from\s+v_memberbuy\s+where\s+mem_name\s*=\s*'모모'/i.test(s)
+      },
+      { part:"PART 2 · 헬스케어 보안 뷰 & AI 학습 피처 복합 뷰 (3~6단계)", step:"STEP 03",
+        desc:"<code>patient</code> 테이블에서 생년월일(<code>birth_date</code>)을 가리고 <code>patient_id</code>, <code>name</code>, <code>rehab_part</code>만 공개하는 <strong>보안용 단순 뷰</strong> <code>v_patient_public</code>을 생성하세요.",
+        starter:"CREATE OR REPLACE VIEW v_patient_public\nAS\n    SELECT \n      FROM patient;",
+        hint:"SELECT patient_id, name, rehab_part FROM patient;",
+        solution:"CREATE OR REPLACE VIEW v_patient_public\nAS\n    SELECT patient_id, name, rehab_part\n      FROM patient;",
+        validate:(s)=>/create\s+or\s+replace\s+view\s+v_patient_public\s+as\s+select\s+patient_id\s*,\s*name\s*,\s*rehab_part\s+from\s+patient/i.test(s)
+      },
+      { part:null, step:"STEP 04",
+        desc:"<code>exercise_log</code>(별칭 L)와 <code>patient</code>(별칭 P)를 <code>patient_id</code>로 <code>INNER JOIN</code> 하여 <code>L.log_id</code>, <code>P.rehab_part</code>, <code>L.exercise_name</code>, <code>L.avg_rom</code>, <code>L.pain_score</code>를 담는 <strong>AI 학습용 복합 뷰</strong> <code>v_rehab_features</code>를 생성하세요.",
+        starter:"CREATE OR REPLACE VIEW v_rehab_features\nAS\n    SELECT L.log_id, P.rehab_part, L.exercise_name, L.avg_rom, L.pain_score\n      FROM exercise_log L\n           INNER JOIN patient P\n           ON ;",
+        hint:"ON L.patient_id = P.patient_id",
+        solution:"CREATE OR REPLACE VIEW v_rehab_features\nAS\n    SELECT L.log_id, P.rehab_part, L.exercise_name, L.avg_rom, L.pain_score\n      FROM exercise_log L\n           INNER JOIN patient P\n           ON L.patient_id = P.patient_id;",
+        validate:(s)=>/create\s+or\s+replace\s+view\s+v_rehab_features/i.test(s)&&/inner\s+join\s+patient\s+p/i.test(s)&&/on\s+(l\.patient_id\s*=\s*p\.patient_id|p\.patient_id\s*=\s*l\.patient_id)/i.test(s)
+      },
+      { part:null, step:"STEP 05",
+        desc:"파이썬(Pandas)에서 불러온다고 가정하고, <code>v_rehab_features</code> 뷰에서 <code>rehab_part</code>가 <code>'어깨'</code>인 데이터만 전체 열(<code>*</code>) 조회하세요.",
+        starter:"SELECT * FROM v_rehab_features\n WHERE ;",
+        hint:"WHERE rehab_part = '어깨';",
+        solution:"SELECT * FROM v_rehab_features\n WHERE rehab_part = '어깨';",
+        validate:(s)=>/select\s+\*\s+from\s+v_rehab_features\s+where\s+rehab_part\s*=\s*'어깨'/i.test(s)
+      },
+      { part:null, step:"STEP 06",
+        desc:"<code>v_rehab_features</code> 뷰가 정상적으로 작동하는지 상태를 점검하는 <code>CHECK TABLE</code> 명령어를 작성하세요.",
+        starter:"", hint:"CHECK TABLE v_rehab_features;", solution:"CHECK TABLE v_rehab_features;",
+        validate:(s)=>/check\s+table\s+v_rehab_features/i.test(s)
+      }
+    ];
+
+    const solvedState=new Array(missions.length).fill(false), attemptCount=new Array(missions.length).fill(0);
+    function toggleSetup(){const b=document.getElementById('setupBody'),t=document.getElementById('setupToggle');if(b.style.display==='none'){b.style.display='block';t.textContent='접기 ▲';}else{b.style.display='none';t.textContent='펼치기 ▼';}}
+    function copySetup(id){navigator.clipboard.writeText(document.getElementById(id).textContent);alert('헬스케어 DB 준비 SQL이 복사되었습니다. MySQL Workbench에 붙여넣어 실행하세요.');}
+    function renderPractice(){
+      document.getElementById('practiceContainer').innerHTML=missions.map((m,i)=>`
+        ${m.part?`<h2 class="part-title"><span class="part-badge">SECTION</span>${m.part}</h2>`:''}
+        <article class="mission-card" id="card_${i}">
+          <div class="mission-top"><span class="step-label">${m.step}</span><span id="status_${i}" style="font-size:13px;font-weight:700;color:var(--text-muted);">미완료</span></div>
+          <div class="mission-desc">${m.desc}</div>
+          <textarea class="sql-editor" id="input_${i}" placeholder="SQL 문을 입력하세요...">${m.starter||''}</textarea>
+          <div class="card-toolbar"><div class="tool-group">
+            <button type="button" class="btn btn-primary btn-sm" onclick="checkQuery(${i})">쿼리 채점</button>
+            <button type="button" class="btn btn-sm" onclick="toggleBox('hint_${i}')">힌트</button>
+            <button type="button" class="btn btn-sm" id="solBtn_${i}" disabled onclick="toggleBox('sol_${i}')">정답 보기 (2회 오답 후 열림)</button>
+          </div><button type="button" class="btn btn-sm" onclick="clearInput(${i})">지우기</button></div>
+          <div class="feedback-box" id="fb_${i}"></div>
+          <div class="hint-box" id="hint_${i}"><strong>[힌트]</strong> ${m.hint}</div>
+          <div class="solution-box" id="sol_${i}"><strong>[모범 답안]</strong>\n${m.solution}</div>
+        </article>`).join('');
+    }
+    function normalizeSql(r){return r.replace(/--.*$/gm,'').replace(/\s+/g,' ').trim();}
+    function checkQuery(i){
+      const s=normalizeSql(document.getElementById(`input_${i}`).value),fb=document.getElementById(`fb_${i}`),card=document.getElementById(`card_${i}`),st=document.getElementById(`status_${i}`),sb=document.getElementById(`solBtn_${i}`);
+      if(!s){fb.className='feedback-box show err';fb.textContent='쿼리를 입력하세요.';return;}
+      if(missions[i].validate(s)){solvedState[i]=true;card.classList.add('solved');st.textContent='통과 ✔';st.style.color='var(--success)';fb.className='feedback-box show ok';fb.textContent='정확합니다! 복합 뷰 구성이 완벽합니다.';sb.disabled=false;sb.textContent='정답 보기';}
+      else{solvedState[i]=false;attemptCount[i]++;card.classList.remove('solved');st.textContent='재확인 필요';st.style.color='var(--danger)';const rem=2-attemptCount[i];if(rem<=0){sb.disabled=false;sb.textContent='정답 보기';fb.className='feedback-box show err';fb.textContent='다시 확인해 보세요. (정답 보기가 열렸습니다.)';}else{sb.textContent=`정답 보기 (${rem}회 남음)`;fb.className='feedback-box show err';fb.textContent='JOIN 조건과 뷰 이름을 다시 확인해 보세요.';}}
+      document.getElementById('progressPill').textContent=`완료: ${solvedState.filter(Boolean).length} / ${missions.length}`;
+    }
+    function toggleBox(id){document.getElementById(id).classList.toggle('show');}
+    function clearInput(i){document.getElementById(`input_${i}`).value='';document.getElementById(`fb_${i}`).classList.remove('show');document.getElementById(`card_${i}`).classList.remove('solved');solvedState[i]=false;document.getElementById('progressPill').textContent=`완료: ${solvedState.filter(Boolean).length} / ${missions.length}`;}
+    function resetAll(){if(!confirm('전체 초기화할까요?'))return;solvedState.fill(false);attemptCount.fill(0);document.getElementById('progressPill').textContent=`완료: 0 / ${missions.length}`;renderPractice();}
+    renderPractice();
+  </script>
+</body>
+</html>

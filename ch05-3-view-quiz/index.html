@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>뷰(View) 작동 원리 &amp; 함정 판별 게임</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/common.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../supabase-config.js"></script>
+  <script src="../assets/js/supabase-service.js"></script>
+  <style>
+    :root {
+      --bg-page: #FFFFFF; --bg-subtle: #F8FAFC; --bg-code: #0F172A;
+      --text-main: #0F172A; --text-sub: #334155; --text-muted: #64748B;
+      --border-light: #CBD5E1; --border-dark: #1E293B;
+      --primary: #1D4ED8; --primary-hover: #1E40AF;
+      --success: #15803D; --success-bg: #F0FDF4;
+      --danger: #B91C1C; --danger-bg: #FEF2F2;
+      --amber: #B45309; --amber-bg: #FFFBEB;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16.5px; line-height: 1.6; color: var(--text-main); background: var(--bg-page); }
+    .top-nav { position: sticky; top: 0; z-index: 100; background: #FFF; border-bottom: 1px solid var(--border-light); }
+    .nav-inner { max-width: 1040px; margin: 0 auto; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .nav-left { display: flex; align-items: center; gap: 14px; }
+    .back-link { color: var(--primary); text-decoration: none; font-weight: 700; font-size: 14.5px; }
+    .chapter-badge { background: #DBEAFE; color: var(--primary); font-family: 'Consolas', monospace; font-size: 13.5px; font-weight: 700; padding: 2px 8px; }
+    .hud-bar { display: flex; align-items: center; gap: 16px; font-family: 'Consolas', monospace; font-size: 15px; font-weight: 700; }
+    .hud-hearts { color: #DC2626; letter-spacing: 2px; font-size: 18px; }
+    .hud-score { color: var(--primary); }
+    .hud-combo { color: var(--amber); }
+    .hud-timer { background: #EFF6FF; border: 1px solid #BFDBFE; color: var(--primary); padding: 2px 10px; }
+    .page-container { max-width: 1040px; margin: 0 auto; padding: 28px 24px 80px; }
+    .doc-title { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+    .help-callout { background: var(--bg-subtle); border: 1px solid var(--border-light); border-left: 4px solid var(--primary); padding: 12px 16px; font-size: 15px; color: var(--text-sub); margin-bottom: 18px; }
+    .ref-panel { border: 1px solid var(--border-light); background: var(--bg-subtle); padding: 14px 18px; margin-bottom: 20px; }
+    .ref-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 700; font-size: 15px; }
+    .ref-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-light); font-size: 14px; }
+    .ref-body table { width: 100%; border-collapse: collapse; margin-top: 6px; background: #FFF; }
+    .ref-body th, .ref-body td { border: 1px solid var(--border-light); padding: 6px 10px; text-align: left; }
+    .ref-body th { background: #F1F5F9; font-weight: 700; }
+    .start-panel { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--bg-subtle); border: 1px solid var(--border-light); padding: 16px 20px; margin-bottom: 24px; }
+    .start-panel label { font-weight: 700; font-size: 15.5px; }
+    .start-panel input[type="text"] { font-family: inherit; font-size: 16px; padding: 8px 12px; border: 1px solid var(--border-light); width: 210px; }
+    .btn { font-family: inherit; font-size: 15px; font-weight: 700; padding: 9px 18px; border: 1px solid var(--border-dark); background: #FFF; color: var(--text-main); cursor: pointer; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #FFF; }
+    .btn-success { background: var(--success); border-color: var(--success); color: #FFF; }
+    .game-arena { display: none; border: 2px solid var(--border-dark); background: #FFF; margin-bottom: 32px; }
+    .game-arena.active { display: block; }
+    .stage-header { background: var(--bg-code); color: #FFF; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .stage-badge { font-family: 'Consolas', monospace; font-size: 14px; font-weight: 700; background: #2563EB; padding: 3px 10px; }
+    .stage-mission-box { padding: 18px 20px; background: var(--amber-bg); border-bottom: 1px solid #FDE68A; }
+    .mission-label { font-size: 13px; font-weight: 700; color: var(--amber); margin-bottom: 4px; }
+    .mission-text { font-size: 17px; font-weight: 700; }
+    .context-sql { margin-top: 12px; background: var(--bg-code); color: #E2E8F0; padding: 12px 15px; font-family: 'Consolas', monospace; font-size: 14px; border-left: 4px solid #F59E0B; white-space: pre-wrap; }
+    .workspace { padding: 20px; }
+    .zone-title { font-size: 14.5px; font-weight: 700; color: var(--text-sub); margin-bottom: 10px; }
+    .choice-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px; }
+    .choice-card { text-align: left; background: var(--bg-subtle); border: 1px solid var(--border-dark); border-left: 5px solid var(--primary); padding: 13px 16px; font-family: 'Consolas', 'Noto Sans KR', monospace; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .choice-card.chosen-ok { background: var(--success-bg); border-color: var(--success); border-left-color: var(--success); color: var(--success); }
+    .choice-card.chosen-err { background: var(--danger-bg); border-color: var(--danger); border-left-color: var(--danger); color: var(--danger); }
+    .console-box { display: none; margin-top: 18px; border-top: 2px solid var(--border-dark); padding-top: 16px; }
+    .console-box.show { display: block; }
+    .console-msg { padding: 12px 16px; font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+    .console-msg.ok { background: var(--success-bg); border: 1px solid #86EFAC; color: var(--success); }
+    .console-msg.err { background: var(--danger-bg); border: 1px solid #FCA5A5; color: var(--danger); }
+    .gameover-panel { display: none; border: 2px solid var(--border-dark); background: var(--bg-subtle); padding: 24px; margin-bottom: 32px; }
+    .gameover-panel.show { display: block; }
+    .gameover-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+    .leaderboard-section { border-top: 2px solid var(--border-dark); padding-top: 24px; }
+    .lb-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+    th, td { border: 1px solid var(--border-light); padding: 8px 12px; text-align: left; }
+    th { background: var(--bg-subtle); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+        <span class="chapter-badge">VIEW QUIZ</span>
+      </div>
+      <div class="hud-bar">
+        <span class="hud-hearts" id="hudHearts">♥♥♥</span>
+        <span class="hud-score" id="hudScore">0 PTS</span>
+        <span class="hud-combo" id="hudCombo">0 COMBO</span>
+        <span class="hud-timer" id="hudTimer">00:00</span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="page-container">
+    <h1 class="doc-title">뷰(View) 작동 원리 &amp; 함정 판별 게임</h1>
+    <div class="help-callout">
+      뷰의 실체, 단순 뷰와 복합 뷰의 차이, 백틱(<code>``</code>) 별칭 조회, <code>WITH CHECK OPTION</code>, <code>CHECK TABLE</code> 진단법을 10스테이지로 가볍게 점검합니다.
+    </div>
+
+    <section class="ref-panel">
+      <div class="ref-header" onclick="toggleRef()">
+        <span>[참고 공식 / 기준 데이터] 뷰(View) 핵심 요약표 펼쳐보기 / 접기</span>
+        <span id="refToggleText">펼치기 ▼</span>
+      </div>
+      <div class="ref-body" id="refBody" style="display: none;">
+        <table>
+          <thead><tr><th>키워드</th><th>역할 및 핵심 주의사항</th></tr></thead>
+          <tbody>
+            <tr><td>단순 뷰 / 복합 뷰</td><td>1개 테이블(보안 강화) vs 2개 이상 테이블 JOIN(쿼리 단순화)</td></tr>
+            <tr><td><code>CREATE OR REPLACE VIEW</code></td><td>동일한 이름의 뷰가 있으면 덮어쓰고, 없으면 새로 생성</td></tr>
+            <tr><td><code>ALTER VIEW</code> / <code>DROP VIEW</code></td><td>뷰 수정 / 뷰 삭제 (원본 테이블은 유지됨)</td></tr>
+            <tr><td>공백 별칭 조회</td><td>별칭에 공백이 있으면 <code>SELECT</code> 시 백틱(<code>`열 이름`</code>) 필수</td></tr>
+            <tr><td><code>WITH CHECK OPTION</code></td><td>뷰의 <code>WHERE</code> 조건에 어긋나는 데이터의 입력·수정을 차단</td></tr>
+            <tr><td><code>CHECK TABLE</code></td><td>원본 테이블 삭제 등으로 뷰가 깨졌는지 상태 진단</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="start-panel" id="startPanel">
+      <label for="playerName">플레이어 이름</label>
+      <input type="text" id="playerName" placeholder="예: 홍길동" />
+      <button type="button" class="btn btn-primary" onclick="startGame()">챌린지 시작 (10스테이지)</button>
+    </div>
+
+    <section class="game-arena" id="gameArena">
+      <div class="stage-header">
+        <span class="stage-badge" id="stageBadge">STAGE 1 / 10</span>
+        <span id="stageCategory" style="font-size:14px;color:#CBD5E1;">뷰 원리</span>
+      </div>
+      <div class="stage-mission-box">
+        <div class="mission-label">[뷰(View) 시나리오]</div>
+        <div class="mission-text" id="missionText"></div>
+        <pre class="context-sql" id="contextSql"></pre>
+      </div>
+      <div class="workspace">
+        <div class="zone-title">가장 정확한 설명 또는 SQL 구문을 선택하세요 (오답 시 라이프 -1)</div>
+        <div class="choice-grid" id="choiceGrid"></div>
+        <div class="console-box" id="consoleBox">
+          <div class="console-msg" id="consoleMsg"></div>
+          <div style="text-align:right;">
+            <button type="button" class="btn btn-success" id="nextStageBtn" style="display:none;" onclick="nextStage()">다음 스테이지로 &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="gameover-panel" id="gameoverPanel">
+      <div class="gameover-title" id="gameoverTitle"></div>
+      <p id="gameoverDesc" style="margin-bottom:12px;font-size:16px;"></p>
+      <p id="dbSaveStatus" style="font-size:14.5px;color:var(--text-sub);margin-bottom:16px;"></p>
+      <button type="button" class="btn btn-primary" onclick="startGame()">다시 도전하기</button>
+      <button type="button" class="btn" onclick="location.reload()">처음 화면으로</button>
+    </section>
+
+    <section class="leaderboard-section">
+      <div class="lb-header">
+        <h2 style="font-size:19px;font-weight:700;">실시간 명예의 전당 (TOP 15)</h2>
+        <button type="button" class="btn" style="font-size:13.5px;padding:6px 12px;" onclick="loadLeaderboard()">새로고침</button>
+      </div>
+      <table>
+        <thead><tr><th style="width:70px;">순위</th><th>이름</th><th style="width:130px;">최종 점수</th><th style="width:120px;">클리어</th><th style="width:120px;">소요 시간</th></tr></thead>
+        <tbody id="leaderboardBody"><tr><td colspan="5">순위 데이터를 불러오는 중...</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const CHAPTER_ID = 'ch05-3-view-quiz';
+    const stages = [
+      { category: "뷰의 실체", mission: "뷰(View)가 실제 데이터를 저장하는 방식에 대한 올바른 설명은?", code: "SELECT * FROM v_member;",
+        options: [
+          { id:"a", text:"실제 데이터를 복사해 저장하지 않고, 내부 SELECT 문을 원본 테이블에 실시간 실행해 보여준다.", ok:true, msg:"정확합니다! 뷰는 바탕화면 바로 가기 아이콘과 같은 가상의 테이블입니다." },
+          { id:"b", text:"원본 테이블의 데이터를 똑같이 복사해 별도 파일로 저장하므로 원본이 바뀌어도 갱신되지 않는다.", ok:false, msg:"원본 테이블이 바뀌면 뷰를 조회할 때도 항상 최신 데이터가 보입니다." },
+          { id:"c", text:"DROP VIEW로 뷰를 삭제하면 연결된 원본 테이블도 함께 삭제된다.", ok:false, msg:"뷰를 삭제해도 원본 테이블에는 아무런 영향이 없습니다." }
+        ]},
+      { category: "단순 뷰 vs 복합 뷰", mission: "buy와 member 테이블을 INNER JOIN 하여 만든 v_memberbuy 뷰는 어떤 종류이며 주된 목적은?", code: "CREATE VIEW v_memberbuy AS SELECT ... FROM buy INNER JOIN member ON ...;",
+        options: [
+          { id:"a", text:"복합 뷰 — 복잡한 JOIN 쿼리를 숨기고 한 줄로 단순하게 조회하기 위해 사용한다.", ok:true, msg:"정답입니다! 2개 이상의 테이블을 묶으면 복합 뷰이며 쿼리 단순화에 매우 유용합니다." },
+          { id:"b", text:"단순 뷰 — 하나의 테이블에서 민감한 열을 가리기 위해 사용한다.", ok:false, msg:"1개 테이블과 연결된 뷰가 단순 뷰(보안 강화 목적)입니다." },
+          { id:"c", text:"클러스터 뷰 — 기본 키 자동 정렬을 위해 사용한다.", ok:false, msg:"그런 뷰 분류는 없으며, 2개 이상 테이블 결합은 복합 뷰입니다." }
+        ]},
+      { category: "공백이 포함된 별칭 조회", mission: "별칭에 공백이 포함된 뷰 열('Member ID')을 SELECT로 조회할 때 반드시 감싸야 하는 기호는?", code: "SELECT DISTINCT [기호]Member ID[기호] FROM v_viewtest1;",
+        options: [
+          { id:"a", text:"백틱 (`Member ID`)", ok:true, msg:"정확합니다! 생성할 때는 따옴표, 조회할 때는 백틱(``)으로 감싸야 합니다." },
+          { id:"b", text:"작은따옴표 ('Member ID')", ok:false, msg:"SELECT 절에서 작은따옴표로 감싸면 열 값이 아니라 그냥 'Member ID'라는 글자가 출력됩니다." },
+          { id:"c", text:"대괄호 ([Member ID])", ok:false, msg:"MySQL에서는 공백 있는 식별자에 백틱(``)을 사용합니다." }
+        ]},
+      { category: "뷰를 통한 INSERT 실패 원인", mission: "v_member 뷰에 mem_id, mem_name, addr만 포함되어 있을 때 INSERT INTO v_member VALUES ('BTS', '방탄소년단', '경기');가 실패하는 이유는?", code: "Error: Field 'mem_weight' doesn't have a default value",
+        options: [
+          { id:"a", text:"원본 테이블의 mem_weight 열이 NOT NULL인데 뷰에 빠져 있고 DEFAULT 값도 없기 때문이다.", ok:true, msg:"정답입니다! NOT NULL 열이 누락된 뷰에는 INSERT 할 수 없습니다." },
+          { id:"b", text:"뷰에는 어떤 경우에도 INSERT를 할 수 없기 때문이다.", ok:false, msg:"단순 뷰에서 NOT NULL 조건을 모두 만족하면 INSERT는 가능합니다." },
+          { id:"c", text:"'방탄소년단'이 5글자라서 문법 오류가 났기 때문이다.", ok:false, msg:"mem_name은 VARCHAR(10)이므로 글자 수 문제가 아닙니다." }
+        ]},
+      { category: "WITH CHECK OPTION의 역할", mission: "height >= 167 조건의 v_height167 뷰에 162.2 데이터를 INSERT 할 때, 논리적 모순을 막고 에러(1369)로 차단하는 옵션은?", code: "CREATE OR REPLACE VIEW v_height167 AS SELECT * FROM member WHERE height >= 167 [ ??? ];",
+        options: [
+          { id:"a", text:"WITH CHECK OPTION", ok:true, msg:"완벽합니다! 뷰의 WHERE 조건에 맞지 않는 데이터의 입력·수정을 원천 차단합니다." },
+          { id:"b", text:"ON UPDATE CASCADE", ok:false, msg:"CASCADE는 외래 키 연쇄 수정/삭제 옵션입니다." },
+          { id:"c", text:"AUTO_INCREMENT", ok:false, msg:"자동 증가 번호 부여 속성입니다." }
+        ]},
+      { category: "CREATE OR REPLACE VIEW", mission: "같은 이름의 뷰가 이미 존재하면 덮어쓰고, 없으면 새로 생성하는 명령어는?", code: "[ ??? ] v_viewtest2 AS SELECT mem_id, mem_name, addr FROM member;",
+        options: [
+          { id:"a", text:"CREATE OR REPLACE VIEW", ok:true, msg:"정확합니다! 이미 있는 뷰 이름 에러를 걱정할 필요 없이 항상 최신 정의로 만듭니다." },
+          { id:"b", text:"ALTER OR DROP VIEW", ok:false, msg:"존재하지 않는 문법입니다." },
+          { id:"c", text:"INSERT VIEW", ok:false, msg:"뷰 생성은 CREATE 계열 명령어를 사용합니다." }
+        ]},
+      { category: "소스 코드 확인 명령어", mission: "이미 만들어 둔 v_viewtest2 뷰가 내부적으로 어떤 SELECT 문으로 정의되어 있는지 다시 확인하는 명령어는?", code: "[ ??? ] v_viewtest2;",
+        options: [
+          { id:"a", text:"SHOW CREATE VIEW", ok:true, msg:"정답입니다! SHOW CREATE VIEW 뷰_이름; 으로 원본 쿼리를 확인할 수 있습니다." },
+          { id:"b", text:"DESCRIBE", ok:false, msg:"DESCRIBE는 열 구조만 보여주며 내부 SELECT 문이나 PK 정보는 나오지 않습니다." },
+          { id:"c", text:"CHECK TABLE", ok:false, msg:"CHECK TABLE은 뷰의 정상 작동(오류 여부)을 진단할 때 씁니다." }
+        ]},
+      { category: "CHECK TABLE의 Msg_type", mission: "CHECK TABLE v_height167; 실행 시 Msg_type에 error, note, status 등 여러 줄이 나오는 이유는?", code: "Table | Op | Msg_type | Msg_text",
+        options: [
+          { id:"a", text:"방금 실행한 1회 검사 결과를 원인(error/note)과 최종 판정(status)으로 나누어 한 줄씩 보여주기 때문이다.", ok:true, msg:"정확합니다! 과거 히스토리가 아니라 방금 실행한 검사의 상세 보고서입니다." },
+          { id:"b", text:"과거에 실행했던 CHECK TABLE 히스토리가 모두 누적되어 출력되기 때문이다.", ok:false, msg:"누적 히스토리는 하단 Action Output 창에서 확인할 수 있습니다." },
+          { id:"c", text:"뷰에 연결된 회원 수가 3명이기 때문이다.", ok:false, msg:"데이터 행 수와는 무관합니다." }
+        ]},
+      { category: "DESCRIBE 뷰의 특징", mission: "DESCRIBE v_viewtest2;를 실행했을 때 일반 테이블과 다른 점은?", code: "DESCRIBE v_viewtest2;",
+        options: [
+          { id:"a", text:"열 이름과 데이터 형식은 나오지만, 원본 테이블의 PRIMARY KEY(PRI) 정보는 표시되지 않는다.", ok:true, msg:"정답입니다! 뷰는 가상 테이블이므로 기본 키 정보가 DESCRIBE에 나타나지 않습니다." },
+          { id:"b", text:"모든 열이 무조건 VARCHAR로 바뀌어 표시된다.", ok:false, msg:"원본 테이블의 데이터 형식은 그대로 표시됩니다." },
+          { id:"c", text:"아무런 정보도 출력되지 않고 에러가 난다.", ok:false, msg:"정상적으로 열 목록이 출력됩니다." }
+        ]},
+      { category: "AI 개발자 실무 활용", mission: "파이썬(Pandas)에서 여러 테이블을 조인한 AI 학습용 피처 데이터를 매번 깔끔하게 불러오기 위한 가장 좋은 전략은?", code: "df = pd.read_sql('SELECT * FROM v_rehab_features', conn)",
+        options: [
+          { id:"a", text:"DB에 복합 뷰(v_rehab_features)를 만들어 두고 파이썬에서는 SELECT * FROM 뷰 한 줄로 조회한다.", ok:true, msg:"최종 클리어! 복잡한 JOIN과 보안 필터링을 DB 뷰로 캡슐화하면 파이썬 코드가 매우 깔끔해집니다." },
+          { id:"b", text:"조인할 때마다 원본 테이블을 복사해 새로운 물리 테이블을 매일 만든다.", ok:false, msg:"저장 공간이 낭비되고 원본 데이터 변경 시 동기화가 깨집니다." },
+          { id:"c", text:"모든 개인정보 열을 포함해 전체 테이블을 다 불러온다.", ok:false, msg:"보안상 민감 정보를 제외한 뷰를 통해 필요한 열만 가져오는 것이 안전합니다." }
+        ]}
+    ];
+
+    let playerName="", currentIdx=0, hearts=3, score=0, combo=0, cleared=0, solved=false, timerInterval=null, elapsedSec=0;
+    function toggleRef(){ const b=document.getElementById('refBody'),t=document.getElementById('refToggleText'); if(b.style.display==='none'){b.style.display='block';t.textContent='접기 ▲';}else{b.style.display='none';t.textContent='펼치기 ▼';}}
+    function updateHud(){ document.getElementById('hudHearts').textContent='♥'.repeat(hearts)+'♡'.repeat(3-hearts); document.getElementById('hudScore').textContent=`${score} PTS`; document.getElementById('hudCombo').textContent=`${combo} COMBO`; }
+    function startGame(){
+      const input=document.getElementById('playerName').value.trim();
+      if(!input){alert('플레이어 이름을 입력해 주세요.');return;}
+      playerName=input; currentIdx=0; hearts=3; score=0; combo=0; cleared=0; elapsedSec=0; updateHud();
+      document.getElementById('startPanel').style.display='none';
+      document.getElementById('gameoverPanel').classList.remove('show');
+      document.getElementById('gameArena').classList.add('active');
+      clearInterval(timerInterval); const st=Date.now();
+      timerInterval=setInterval(()=>{ elapsedSec=Math.floor((Date.now()-st)/1000); document.getElementById('hudTimer').textContent=`${String(Math.floor(elapsedSec/60)).padStart(2,'0')}:${String(elapsedSec%60).padStart(2,'0')}`; },250);
+      loadStage(0);
+    }
+    function loadStage(idx){
+      currentIdx=idx; solved=false; const st=stages[idx];
+      document.getElementById('stageBadge').textContent=`STAGE ${idx+1} / ${stages.length}`;
+      document.getElementById('stageCategory').textContent=st.category;
+      document.getElementById('missionText').textContent=st.mission;
+      document.getElementById('contextSql').textContent=st.code;
+      const sh=[...st.options].sort(()=>Math.random()-0.5);
+      document.getElementById('choiceGrid').innerHTML=sh.map((o,i)=>`<button type="button" class="choice-card" id="opt_${o.id}" onclick="selectOption('${o.id}')">[${i+1}] ${o.text}</button>`).join('');
+      document.getElementById('consoleBox').classList.remove('show');
+      document.getElementById('nextStageBtn').style.display='none';
+    }
+    function selectOption(optId){
+      if(solved)return; const st=stages[currentIdx]; const c=st.options.find(o=>o.id===optId); const btn=document.getElementById(`opt_${optId}`);
+      const cb=document.getElementById('consoleBox'),cm=document.getElementById('consoleMsg'); cb.classList.add('show');
+      if(c.ok){ solved=true; cleared++; combo++; const pts=100+(combo-1)*30; score+=pts; updateHud(); btn.classList.add('chosen-ok'); document.querySelectorAll('.choice-card').forEach(b=>b.disabled=true); cm.className='console-msg ok'; cm.textContent=`통과! (+${pts} PTS) — ${c.msg}`; const nb=document.getElementById('nextStageBtn'); nb.style.display='inline-block'; nb.textContent=currentIdx===stages.length-1?'최종 결과 확인하기':'다음 스테이지로 →'; }
+      else { hearts--; combo=0; updateHud(); btn.classList.add('chosen-err'); btn.disabled=true; cm.className='console-msg err'; cm.textContent=`오답! (라이프 -1) — ${c.msg}`; if(hearts<=0){document.querySelectorAll('.choice-card').forEach(b=>b.disabled=true); finishGame(false);} }
+    }
+    function nextStage(){ if(currentIdx+1<stages.length)loadStage(currentIdx+1); else finishGame(true); }
+    async function finishGame(isClear){
+      clearInterval(timerInterval); document.getElementById('gameArena').classList.remove('active'); document.getElementById('gameoverPanel').classList.add('show');
+      const bonus=isClear?hearts*50+Math.max(0,300-elapsedSec):0; score+=bonus; updateHud();
+      document.getElementById('gameoverTitle').textContent=isClear?`축하합니다! ${playerName}님, 뷰 마스터!`:`게임 오버! ${playerName}님`;
+      document.getElementById('gameoverDesc').textContent=`클리어: ${cleared} / ${stages.length} | 최종 점수: ${score} PTS | 소요 시간: ${elapsedSec}초`;
+      if(window.SqlCourseDB && typeof window.SqlCourseDB.submitScore==='function'){
+        try{ await window.SqlCourseDB.submitScore({chapterId:CHAPTER_ID,nickname:playerName,score,totalQuestions:cleared,elapsedSec}); document.getElementById('dbSaveStatus').textContent='명예의 전당에 저장되었습니다.'; loadLeaderboard(); }catch(e){ document.getElementById('dbSaveStatus').textContent='저장 오류: '+e.message; }
+      }
+    }
+    async function loadLeaderboard(){
+      const tb=document.getElementById('leaderboardBody');
+      if(!window.SqlCourseDB||typeof window.SqlCourseDB.fetchLeaderboard!=='function'){tb.innerHTML='<tr><td colspan="5">순위표 연동 스크립트가 없습니다.</td></tr>';return;}
+      try{ const d=await window.SqlCourseDB.fetchLeaderboard({chapterId:CHAPTER_ID,limit:15,sortBy:'score'}); if(!d||!d.length){tb.innerHTML='<tr><td colspan="5">아직 기록이 없습니다.</td></tr>';return;} tb.innerHTML=d.map((r,i)=>{const s=Math.floor(Number(r.elapsed_sec||0));return `<tr><td><strong>${i+1}위</strong></td><td>${String(r.nickname||'').replace(/</g,'&lt;')}</td><td><strong>${r.score} PTS</strong></td><td>${r.total_questions} / 10</td><td>${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}</td></tr>`;}).join(''); }catch(e){tb.innerHTML=`<tr><td colspan="5">조회 오류: ${e.message}</td></tr>`;}
+    }
+    loadLeaderboard();
+  </script>
+</body>
+</html>

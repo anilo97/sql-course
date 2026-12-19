@@ -3,271 +3,176 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CH 07-3 자동 실행 트리거 기초 SQL 실습</title>
+  <title>[초급 필수] 자동 실행 트리거 기초 SQL 실습</title>
   <link rel="stylesheet" href="../assets/css/common.css" />
   <style>
-    .progress-bar-wrap {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-weight: 700;
-      font-size: 14.5px;
-    }
-    .progress-pill {
-      background-color: #DBEAFE;
-      color: var(--primary, #1D4ED8);
-      padding: 3px 10px;
-      font-family: 'Consolas', monospace;
-    }
-    .mission-card {
-      border: 1px solid var(--border-light, #CBD5E1);
-      border-top: 3px solid var(--border-dark, #1E293B);
-      background-color: #FFFFFF;
-      padding: 20px 22px;
-      margin-bottom: 20px;
-    }
-    .mission-card.solved {
-      border-top-color: var(--success, #15803D);
-      background-color: #F0FDF4;
-    }
-    .mission-header {
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    .top-nav {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
       flex-wrap: wrap;
-      gap: 8px;
-    }
-    .step-badge {
-      font-family: 'Consolas', monospace;
-      font-size: 13.5px;
-      font-weight: 700;
-      background-color: #E2E8F0;
-      color: #0F172A;
-      padding: 2px 8px;
-    }
-    .step-badge.debug {
-      background-color: #FEE2E2;
-      color: #991B1B;
-    }
-    .status-badge {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-muted, #64748B);
-    }
-    .status-badge.ok { color: var(--success, #15803D); }
-    .mission-desc {
-      font-size: 16px;
-      margin-bottom: 12px;
-      color: var(--text-main, #0F172A);
-    }
-    .mission-hint {
-      font-size: 14px;
-      color: var(--text-sub, #334155);
-      background-color: var(--bg-subtle, #F8FAFC);
-      border-left: 3px solid var(--primary, #1D4ED8);
-      padding: 8px 12px;
-      margin-bottom: 12px;
-    }
-    .bug-code {
-      background-color: #0F172A;
-      color: #FCA5A5;
-      font-family: 'Consolas', monospace;
-      font-size: 14px;
-      padding: 12px 14px;
-      margin-bottom: 12px;
-      white-space: pre-wrap;
-    }
-    textarea.sql-input {
+      gap: 12px;
       width: 100%;
-      min-height: 110px;
-      font-family: 'Consolas', 'Monaco', monospace;
-      font-size: 14.5px;
-      line-height: 1.55;
-      padding: 12px;
-      border: 1px solid var(--border-dark, #1E293B);
-      background-color: #FFFFFF;
-      resize: vertical;
-      margin-bottom: 10px;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 20px;
     }
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    .feedback {
-      margin-top: 10px;
-      padding: 10px 14px;
-      font-size: 14.5px;
-      display: none;
-    }
-    .feedback.ok { display: block; background-color: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
-    .feedback.err { display: block; background-color: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
-    .answer-box {
-      display: none;
-      margin-top: 10px;
-      background-color: #0F172A;
-      color: #E2E8F0;
-      padding: 12px 14px;
-      font-family: 'Consolas', monospace;
-      font-size: 14px;
-      white-space: pre-wrap;
-    }
+    .nav-left, .nav-right { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .container { width: 100%; max-width: 1080px; margin: 0 auto; padding: 24px 20px 72px; }
+    .ref-panel { border: 1px solid #cbd5e1; background: #f8fafc; margin: 16px 0; max-width: 100%; }
+    .ref-panel summary { padding: 12px 16px; font-weight: 700; cursor: pointer; background: #eef2ff; color: #1e3a8a; }
+    .ref-body { padding: 14px 16px; font-size: 0.92rem; line-height: 1.55; overflow-x: auto; max-width: 100%; }
+    .step-card { border: 1px solid #cbd5e1; background: #fff; padding: 20px; margin: 18px 0; max-width: 100%; }
+    .step-card.passed { border-left: 5px solid #15803d; background: #f0fdf4; }
+    .step-card.debug { border-top: 3px solid #d97706; }
+    .step-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .step-tag { font-size: 0.85rem; font-weight: 700; color: #1d4ed8; }
+    .step-card.debug .step-tag { color: #b45309; }
+    .step-status { font-size: 0.85rem; font-weight: 700; }
+    .sql-editor { width: 100%; max-width: 100%; min-height: 105px; padding: 12px; font-family: Consolas, monospace; font-size: 0.95rem; border: 1px solid #94a3b8; background: #0f172a; color: #f8fafc; margin-top: 10px; resize: vertical; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .btn { padding: 8px 14px; border: 1px solid #1e293b; background: #1e293b; color: #fff; cursor: pointer; font-weight: 600; font-family: inherit; font-size: 0.9rem; }
+    .btn.secondary { background: #fff; color: #1e293b; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .msg { margin-top: 10px; padding: 10px 12px; font-size: 0.92rem; display: none; max-width: 100%; overflow-wrap: anywhere; }
+    .msg.ok { display: block; background: #dcfce7; border-left: 4px solid #15803d; color: #14532d; }
+    .msg.err { display: block; background: #fee2e2; border-left: 4px solid #b91c1c; color: #7f1d1d; }
+    .msg.info { display: block; background: #eff6ff; border-left: 4px solid #1d4ed8; color: #1e3a8a; }
+    .sol-pre { background: #1e293b; color: #e2e8f0; padding: 10px 12px; font-family: Consolas, monospace; font-size: 0.9rem; white-space: pre-wrap; overflow-x: auto; max-width: 100%; margin-top: 6px; }
   </style>
 </head>
 <body>
-
   <nav class="top-nav">
-    <div class="nav-inner">
-      <div class="nav-left">
-        <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
-        <span class="chapter-badge">CH 07-3 BASIC</span>
-      </div>
-      <div class="progress-bar-wrap">
-        <span class="progress-pill" id="progressPill">완료: 0 / 10</span>
-        <button type="button" class="btn btn-sm" onclick="resetAll()">전체 초기화</button>
-      </div>
+    <div class="nav-left">
+      <a href="../index.html" class="back-link">&larr; 실습 아카이브 목록</a>
+      <span class="chapter-badge">CH 07-3 · 초급 필수</span>
+    </div>
+    <div class="nav-right">
+      <span id="progressText" style="font-weight:700;">완료: 0 / 10</span>
+      <button class="btn secondary" id="btnResetAll" type="button">전체 초기화</button>
     </div>
   </nav>
 
-  <main class="page-container">
-    <header class="doc-header">
-      <h1 class="doc-title">2. 자동 실행 트리거 기초 SQL 실습 (초급 필수 10단계)</h1>
-      <div class="help-callout">
-        <code>AFTER DELETE</code> / <code>AFTER UPDATE</code> 기본 뼈대, <code>@msg</code> 변수 확인, <code>OLD.*</code> 백업 기록, <code>CURDATE()</code>·<code>CURRENT_USER()</code> 활용 및 자주 나는 오류 디버깅 2문항을 실습합니다. (오답 2회 시 [정답 보기] 버튼이 열립니다.)
-      </div>
-    </header>
+  <main class="container">
+    <h1>[초급 필수] 자동 실행 트리거 기초 SQL 실습</h1>
+    <p class="subtitle"><code>AFTER DELETE</code> / <code>AFTER UPDATE</code> 기본 뼈대, <code>@msg</code> 변수 확인, <code>OLD.*</code> 백업 기록, <code>CURDATE()</code>·<code>CURRENT_USER()</code> 활용 및 <code>DEBUG</code> 오류 수정까지 10단계로 차근차근 익힙니다.</p>
 
-    <div id="missionList"></div>
+    <details class="ref-panel">
+      <summary>[참고] 자동 실행 트리거 기본 뼈대 &amp; OLD / NEW 참조 요약</summary>
+      <div class="ref-body">
+        <p><strong>주요 키워드:</strong> <code>OLD.열</code>(수정/삭제 전 값), <code>NEW.열</code>(삽입/수정 후 값), <code>CURDATE()</code>, <code>CURRENT_USER()</code>, <code>DROP TRIGGER 트리거명;</code></p>
+        <pre class="sol-pre">DELIMITER $$
+CREATE TRIGGER 트리거_이름
+    AFTER DELETE
+    ON 테이블_이름
+    FOR EACH ROW
+BEGIN
+    -- 자동 실행할 SQL 문장
+END $$
+DELIMITER ;</pre>
+      </div>
+    </details>
+
+    <div id="list"></div>
   </main>
 
   <script>
     const STORAGE_KEY = 'ch07_3_basic_state_v1';
-
     const MISSIONS = [
       {
-        step: "STEP 1 · 실습용 테이블 생성",
+        step: "STEP 01 · 실습용 테이블 생성",
         desc: "<code>id INT</code>, <code>txt VARCHAR(10)</code> 열을 가진 <code>trigger_table</code>을 생성하세요.",
+        starter: "CREATE TABLE trigger_table (\n    \n);",
         hint: "CREATE TABLE 테이블명 (열 정의...);",
-        regex: /CREATE\s+TABLE\s+trigger_table\s*\(\s*id\s+INT\s*,\s*txt\s+VARCHAR\s*\(\s*10\s*\)\s*\)\s*;?/i,
-        answer: `CREATE TABLE trigger_table (
-    id INT,
-    txt VARCHAR(10)
-);`
+        solution: "CREATE TABLE trigger_table (\n    id INT,\n    txt VARCHAR(10)\n);",
+        validate: s => /create\s+table\s+trigger_table\s*\(\s*id\s+int\s*,\s*txt\s+varchar\s*\(\s*10\s*\)\s*\)/i.test(s)
       },
       {
-        step: "STEP 2 · AFTER DELETE 트리거 뼈대 작성",
+        step: "STEP 02 · AFTER DELETE 트리거 뼈대 작성",
         desc: "<code>trigger_table</code>에서 행이 삭제된 직후(<code>AFTER DELETE</code>) <code>@msg</code> 변수에 <code>'회원이 삭제됨'</code>을 저장하는 <code>myTrigger</code> 트리거를 작성하세요.",
+        starter: "DELIMITER $$\nCREATE TRIGGER myTrigger\n    AFTER DELETE\n    ON trigger_table\n    FOR EACH ROW\nBEGIN\n    \nEND $$\nDELIMITER ;",
         hint: "DELIMITER $$ ~ CREATE TRIGGER myTrigger AFTER DELETE ON trigger_table FOR EACH ROW BEGIN SET @msg = '회원이 삭제됨'; END $$",
-        regex: /CREATE\s+TRIGGER\s+myTrigger[\s\S]*AFTER\s+DELETE[\s\S]*ON\s+trigger_table[\s\S]*FOR\s+EACH\s+ROW[\s\S]*BEGIN[\s\S]*SET\s+@msg\s*=\s*'회원이\s*삭제됨'\s*;[\s\S]*END/i,
-        answer: `DELIMITER $$
-CREATE TRIGGER myTrigger
-    AFTER DELETE
-    ON trigger_table
-    FOR EACH ROW
-BEGIN
-    SET @msg = '회원이 삭제됨';
-END $$
-DELIMITER ;`
+        solution: "DELIMITER $$\nCREATE TRIGGER myTrigger\n    AFTER DELETE\n    ON trigger_table\n    FOR EACH ROW\nBEGIN\n    SET @msg = '회원이 삭제됨';\nEND $$\nDELIMITER ;",
+        validate: s => /create\s+trigger\s+mytrigger[\s\S]*after\s+delete[\s\S]*on\s+trigger_table[\s\S]*for\s+each\s+row[\s\S]*begin[\s\S]*set\s+@msg\s*=\s*'회원이\s*삭제됨'\s*;[\s\S]*end/i.test(s)
       },
       {
-        step: "STEP 3 · 사용자 변수 초기화",
+        step: "STEP 03 · 사용자 변수 초기화",
         desc: "트리거 작동 테스트를 위해 <code>@msg</code> 변수를 빈 문자열(<code>''</code>)로 초기화하세요.",
+        starter: "SET @msg = ;",
         hint: "SET @변수명 = '';",
-        regex: /SET\s+@msg\s*=\s*''\s*;?/i,
-        answer: "SET @msg = '';"
+        solution: "SET @msg = '';",
+        validate: s => /^set\s+@msg\s*=\s*''$/i.test(s)
       },
       {
-        step: "STEP 4 · 트리거 작동 확인 (DELETE 실행)",
+        step: "STEP 04 · 트리거 작동 확인 (DELETE 실행)",
         desc: "<code>trigger_table</code>에서 <code>id</code>가 <code>4</code>인 행을 삭제해 트리거를 작동시키세요.",
+        starter: "DELETE FROM trigger_table\n WHERE ;",
         hint: "DELETE FROM trigger_table WHERE id = 4;",
-        regex: /DELETE\s+FROM\s+trigger_table\s+WHERE\s+id\s*=\s*4\s*;?/i,
-        answer: `DELETE FROM trigger_table
- WHERE id = 4;`
+        solution: "DELETE FROM trigger_table\n WHERE id = 4;",
+        validate: s => /^delete\s+from\s+trigger_table\s+where\s+id\s*=\s*4$/i.test(s)
       },
       {
-        step: "STEP 5 · 변수 값 조회",
+        step: "STEP 05 · 변수 값 조회",
         desc: "트리거가 자동으로 저장한 <code>@msg</code> 값을 <code>SELECT</code> 문으로 확인하세요.",
+        starter: "SELECT ",
         hint: "SELECT @msg;",
-        regex: /SELECT\s+@msg\s*;?/i,
-        answer: "SELECT @msg;"
+        solution: "SELECT @msg;",
+        validate: s => /^select\s+@msg$/i.test(s)
       },
       {
-        step: "STEP 6 · 백업 테이블에 수정 이력 트리거 (OLD.*)",
+        step: "STEP 06 · 백업 테이블에 수정 이력 트리거 (OLD.*)",
         desc: "<code>singer</code> 테이블에서 데이터가 수정된 직후(<code>AFTER UPDATE</code>) <code>OLD.mem_id</code>, <code>OLD.mem_name</code>, <code>'수정'</code>, <code>CURDATE()</code>, <code>CURRENT_USER()</code>를 <code>backup_singer</code>에 넣는 <code>singer_updateTrg</code> 트리거를 작성하세요.",
+        starter: "DELIMITER $$\nCREATE TRIGGER singer_updateTrg\n    AFTER UPDATE\n    ON singer\n    FOR EACH ROW\nBEGIN\n    \nEND $$\nDELIMITER ;",
         hint: "INSERT INTO backup_singer VALUES (OLD.mem_id, OLD.mem_name, '수정', CURDATE(), CURRENT_USER());",
-        regex: /CREATE\s+TRIGGER\s+singer_updateTrg[\s\S]*AFTER\s+UPDATE[\s\S]*ON\s+singer[\s\S]*FOR\s+EACH\s+ROW[\s\S]*INSERT\s+INTO\s+backup_singer[\s\S]*OLD\.mem_id[\s\S]*OLD\.mem_name[\s\S]*CURDATE\s*\(\s*\)[\s\S]*CURRENT_USER\s*\(\s*\)/i,
-        answer: `DELIMITER $$
-CREATE TRIGGER singer_updateTrg
-    AFTER UPDATE
-    ON singer
-    FOR EACH ROW
-BEGIN
-    INSERT INTO backup_singer VALUES (OLD.mem_id, OLD.mem_name, '수정', CURDATE(), CURRENT_USER());
-END $$
-DELIMITER ;`
+        solution: "DELIMITER $$\nCREATE TRIGGER singer_updateTrg\n    AFTER UPDATE\n    ON singer\n    FOR EACH ROW\nBEGIN\n    INSERT INTO backup_singer VALUES (OLD.mem_id, OLD.mem_name, '수정', CURDATE(), CURRENT_USER());\nEND $$\nDELIMITER ;",
+        validate: s => /create\s+trigger\s+singer_updatetrg[\s\S]*after\s+update[\s\S]*on\s+singer[\s\S]*for\s+each\s+row[\s\S]*insert\s+into\s+backup_singer[\s\S]*old\.mem_id[\s\S]*old\.mem_name[\s\S]*curdate\s*\(\s*\)[\s\S]*current_user\s*\(\s*\)/i.test(s)
       },
       {
-        step: "STEP 7 · 삭제 백업 트리거 작성",
+        step: "STEP 07 · 삭제 백업 트리거 작성",
         desc: "<code>singer</code> 테이블에서 행이 삭제된 직후(<code>AFTER DELETE</code>) <code>OLD.mem_id</code>, <code>OLD.mem_name</code>, <code>'삭제'</code>, <code>CURDATE()</code>, <code>CURRENT_USER()</code>를 <code>backup_singer</code>에 저장하는 <code>singer_deleteTrg</code>를 작성하세요.",
+        starter: "DELIMITER $$\nCREATE TRIGGER singer_deleteTrg\n    AFTER DELETE\n    ON singer\n    FOR EACH ROW\nBEGIN\n    \nEND $$\nDELIMITER ;",
         hint: "AFTER DELETE ON singer FOR EACH ROW ...",
-        regex: /CREATE\s+TRIGGER\s+singer_deleteTrg[\s\S]*AFTER\s+DELETE[\s\S]*ON\s+singer[\s\S]*FOR\s+EACH\s+ROW[\s\S]*INSERT\s+INTO\s+backup_singer[\s\S]*OLD\.mem_id[\s\S]*OLD\.mem_name[\s\S]*'삭제'[\s\S]*CURDATE\s*\(\s*\)[\s\S]*CURRENT_USER\s*\(\s*\)/i,
-        answer: `DELIMITER $$
-CREATE TRIGGER singer_deleteTrg
-    AFTER DELETE
-    ON singer
-    FOR EACH ROW
-BEGIN
-    INSERT INTO backup_singer VALUES (OLD.mem_id, OLD.mem_name, '삭제', CURDATE(), CURRENT_USER());
-END $$
-DELIMITER ;`
+        solution: "DELIMITER $$\nCREATE TRIGGER singer_deleteTrg\n    AFTER DELETE\n    ON singer\n    FOR EACH ROW\nBEGIN\n    INSERT INTO backup_singer VALUES (OLD.mem_id, OLD.mem_name, '삭제', CURDATE(), CURRENT_USER());\nEND $$\nDELIMITER ;",
+        validate: s => /create\s+trigger\s+singer_deletetrg[\s\S]*after\s+delete[\s\S]*on\s+singer[\s\S]*for\s+each\s+row[\s\S]*insert\s+into\s+backup_singer[\s\S]*old\.mem_id[\s\S]*old\.mem_name[\s\S]*'삭제'[\s\S]*curdate\s*\(\s*\)[\s\S]*current_user\s*\(\s*\)/i.test(s)
       },
       {
-        step: "STEP 8 · 등록된 트리거 삭제",
+        step: "STEP 08 · 등록된 트리거 삭제",
         desc: "테스트가 끝난 <code>myTrigger</code>를 데이터베이스에서 삭제하세요.",
+        starter: "DROP TRIGGER ",
         hint: "DROP TRIGGER 트리거명;",
-        regex: /DROP\s+TRIGGER\s+(IF\s+EXISTS\s+)?myTrigger\s*;?/i,
-        answer: "DROP TRIGGER myTrigger;"
+        solution: "DROP TRIGGER myTrigger;",
+        validate: s => /^drop\s+trigger\s+(?:if\s+exists\s+)?mytrigger$/i.test(s)
       },
       {
-        step: "STEP 9 · [디버깅 1] FOR EACH ROW 누락 오류 수정",
+        step: "DEBUG 09 · FOR EACH ROW 누락 오류 수정",
         isDebug: true,
-        bugCode: `CREATE TRIGGER trg_chk
-    AFTER DELETE ON trigger_table
-BEGIN
-    SET @msg = '삭제 완료';
-END;`,
-        desc: "위 트리거 코드에서 빠진 필수 구문(<code>FOR EACH ROW</code>)을 추가해 정상 코드로 수정하세요.",
+        desc: "아래 트리거 코드에서 빠진 필수 구문(<code>FOR EACH ROW</code>)을 추가해 정상 코드로 수정하세요.",
+        starter: "CREATE TRIGGER trg_chk\n    AFTER DELETE ON trigger_table\nBEGIN\n    SET @msg = '삭제 완료';\nEND;",
         hint: "ON trigger_table 다음 줄에 FOR EACH ROW를 넣으세요.",
-        regex: /CREATE\s+TRIGGER\s+trg_chk[\s\S]*AFTER\s+DELETE[\s\S]*ON\s+trigger_table[\s\S]*FOR\s+EACH\s+ROW[\s\S]*BEGIN[\s\S]*SET\s+@msg\s*=\s*'삭제\s*완료'\s*;[\s\S]*END/i,
-        answer: `CREATE TRIGGER trg_chk
-    AFTER DELETE ON trigger_table
-    FOR EACH ROW
-BEGIN
-    SET @msg = '삭제 완료';
-END;`
+        solution: "CREATE TRIGGER trg_chk\n    AFTER DELETE ON trigger_table\n    FOR EACH ROW\nBEGIN\n    SET @msg = '삭제 완료';\nEND;",
+        validate: s => /create\s+trigger\s+trg_chk[\s\S]*after\s+delete[\s\S]*on\s+trigger_table[\s\S]*for\s+each\s+row[\s\S]*begin[\s\S]*set\s+@msg\s*=\s*'삭제\s*완료'\s*;[\s\S]*end/i.test(s)
       },
       {
-        step: "STEP 10 · [디버깅 2] DELETE 트리거의 NEW. 오용 수정",
+        step: "DEBUG 10 · DELETE 트리거의 NEW. 오용 수정",
         isDebug: true,
-        bugCode: `CREATE TRIGGER trg_del_err
-    AFTER DELETE ON trigger_table
-    FOR EACH ROW
-BEGIN
-    SET @del_id = NEW.id;
-END;`,
         desc: "DELETE 트리거에서는 <code>NEW</code> 테이블을 쓸 수 없습니다. 삭제 전 ID를 참조하도록 수정하세요.",
+        starter: "CREATE TRIGGER trg_del_err\n    AFTER DELETE ON trigger_table\n    FOR EACH ROW\nBEGIN\n    SET @del_id = NEW.id;\nEND;",
         hint: "NEW.id 를 OLD.id 로 수정하세요.",
-        regex: /CREATE\s+TRIGGER\s+trg_del_err[\s\S]*AFTER\s+DELETE[\s\S]*ON\s+trigger_table[\s\S]*FOR\s+EACH\s+ROW[\s\S]*SET\s+@del_id\s*=\s*OLD\.id\s*;[\s\S]*END/i,
-        answer: `CREATE TRIGGER trg_del_err
-    AFTER DELETE ON trigger_table
-    FOR EACH ROW
-BEGIN
-    SET @del_id = OLD.id;
-END;`
+        solution: "CREATE TRIGGER trg_del_err\n    AFTER DELETE ON trigger_table\n    FOR EACH ROW\nBEGIN\n    SET @del_id = OLD.id;\nEND;",
+        validate: s => /create\s+trigger\s+trg_del_err[\s\S]*after\s+delete[\s\S]*on\s+trigger_table[\s\S]*for\s+each\s+row[\s\S]*set\s+@del_id\s*=\s*old\.id\s*;[\s\S]*end/i.test(s)
       }
     ];
+
+    function normalizeSql(raw) {
+      return raw
+        .replace(/--.*$/gm, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/;+\s*$/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
 
     let state = {};
     try {
@@ -275,86 +180,89 @@ END;`
     } catch (e) {
       state = {};
     }
-
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
-      const doneCount = MISSIONS.filter((_, i) => state[i]?.solved).length;
-      document.getElementById('progressPill').textContent = `완료: ${doneCount} / ${MISSIONS.length}`;
+    }
+    function updateProgress() {
+      const done = MISSIONS.filter((_, i) => state[i]?.passed).length;
+      document.getElementById('progressText').textContent = `완료: ${done} / ${MISSIONS.length}`;
     }
 
     function render() {
-      const container = document.getElementById('missionList');
-      container.innerHTML = MISSIONS.map((m, i) => {
-        const s = state[i] || { code: '', solved: false, wrongCount: 0 };
-        const showAnswerBtn = s.wrongCount >= 2 || s.solved;
-        return `
-          <section class="mission-card ${s.solved ? 'solved' : ''}" id="card_${i}">
-            <div class="mission-header">
-              <span class="step-badge ${m.isDebug ? 'debug' : ''}">${m.step}</span>
-              <span class="status-badge ${s.solved ? 'ok' : ''}" id="status_${i}">${s.solved ? '✅ 통과' : '⬜ 미완료'}</span>
-            </div>
-            <p class="mission-desc">${m.desc}</p>
-            ${m.bugCode ? `<div class="bug-code">${m.bugCode}</div>` : ''}
-            <div class="mission-hint"><strong>힌트:</strong> ${m.hint}</div>
-            <textarea class="sql-input" id="input_${i}" placeholder="여기에 SQL을 입력하세요..." oninput="onInput(${i})">${s.code || ''}</textarea>
-            <div class="btn-row">
-              <button type="button" class="btn btn-primary" onclick="check(${i})">채점하기</button>
-              <button type="button" class="btn" id="ansBtn_${i}" style="display:${showAnswerBtn ? 'inline-block' : 'none'};" onclick="toggleAnswer(${i})">정답 보기</button>
-            </div>
-            <div class="feedback" id="fb_${i}"></div>
-            <div class="answer-box" id="ans_${i}">${m.answer}</div>
-          </section>
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+      MISSIONS.forEach((m, i) => {
+        if (!state[i]) state[i] = { code: m.starter, tries: 0, passed: false };
+        const st = state[i];
+        const card = document.createElement('section');
+        card.className = 'step-card' + (st.passed ? ' passed' : '') + (m.isDebug ? ' debug' : '');
+        const unlockSol = st.passed || st.tries >= 2;
+        card.innerHTML = `
+          <div class="step-head">
+            <span class="step-tag">${m.step}</span>
+            <span class="step-status">${st.passed ? '완료 ✔' : (st.tries ? `오답 ${st.tries}회` : '미완료')}</span>
+          </div>
+          <p>${m.desc}</p>
+          <textarea class="sql-editor" id="ed-${i}" spellcheck="false">${st.code}</textarea>
+          <div class="btn-row">
+            <button class="btn" data-act="check" data-i="${i}">쿼리 채점</button>
+            <button class="btn secondary" data-act="hint" data-i="${i}">힌트</button>
+            <button class="btn secondary" data-act="sol" data-i="${i}" ${unlockSol ? '' : 'disabled'}>정답 보기 (2회 오답 후 열림)</button>
+            <button class="btn secondary" data-act="clear" data-i="${i}">지우기</button>
+          </div>
+          <div class="msg" id="msg-${i}"></div>
         `;
-      }).join('');
-      saveState();
+        list.appendChild(card);
+        card.querySelector(`#ed-${i}`).addEventListener('input', e => {
+          state[i].code = e.target.value;
+          saveState();
+        });
+      });
+      list.querySelectorAll('button[data-act]').forEach(btn => {
+        btn.addEventListener('click', () => handleAction(btn.dataset.act, Number(btn.dataset.i)));
+      });
+      updateProgress();
     }
 
-    function onInput(i) {
-      if (!state[i]) state[i] = { code: '', solved: false, wrongCount: 0 };
-      state[i].code = document.getElementById(`input_${i}`).value;
-      saveState();
-    }
-
-    function check(i) {
-      const val = document.getElementById(`input_${i}`).value.trim();
-      const fb = document.getElementById(`fb_${i}`);
-      if (!state[i]) state[i] = { code: val, solved: false, wrongCount: 0 };
-      state[i].code = val;
-
-      if (MISSIONS[i].regex.test(val)) {
-        state[i].solved = true;
-        fb.className = 'feedback ok';
-        fb.textContent = '정답입니다! 핵심 구문이 정확하게 작성되었습니다.';
-        document.getElementById(`card_${i}`).classList.add('solved');
-        document.getElementById(`status_${i}`).className = 'status-badge ok';
-        document.getElementById(`status_${i}`).textContent = '✅ 통과';
-        document.getElementById(`ansBtn_${i}`).style.display = 'inline-block';
-      } else {
-        state[i].wrongCount = (state[i].wrongCount || 0) + 1;
-        fb.className = 'feedback err';
-        fb.textContent = `오답입니다. (${state[i].wrongCount}회) 키워드, 테이블명, OLD/NEW 참조를 다시 확인해 보세요.`;
-        if (state[i].wrongCount >= 2) {
-          document.getElementById(`ansBtn_${i}`).style.display = 'inline-block';
+    function handleAction(act, i) {
+      const m = MISSIONS[i];
+      const msg = document.getElementById(`msg-${i}`);
+      if (act === 'hint') {
+        msg.className = 'msg info';
+        msg.textContent = '힌트: ' + m.hint;
+      } else if (act === 'clear') {
+        state[i].code = '';
+        document.getElementById(`ed-${i}`).value = '';
+        msg.className = 'msg';
+        saveState();
+      } else if (act === 'sol') {
+        msg.className = 'msg info';
+        msg.innerHTML = '<strong>모범 정답:</strong><pre class="sol-pre">' + m.solution + '</pre>';
+      } else if (act === 'check') {
+        const sql = normalizeSql(document.getElementById(`ed-${i}`).value);
+        if (m.validate(sql)) {
+          state[i].passed = true;
+          msg.className = 'msg ok';
+          msg.textContent = '정답입니다! 잘 작성하셨습니다.';
+        } else {
+          state[i].tries += 1;
+          msg.className = 'msg err';
+          msg.textContent = `다시 확인해 보세요. (오답 ${state[i].tries}회${state[i].tries >= 2 ? ' · 이제 [정답 보기]를 열 수 있습니다.' : ''})`;
         }
+        saveState();
+        render();
       }
-      saveState();
     }
 
-    function toggleAnswer(i) {
-      const box = document.getElementById(`ans_${i}`);
-      box.style.display = box.style.display === 'block' ? 'none' : 'block';
-    }
-
-    function resetAll() {
-      if (!confirm('모든 작성 내용과 완료 기록을 초기화하시겠습니까?')) return;
-      state = {};
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch (e) {}
-      render();
-    }
+    document.getElementById('btnResetAll').addEventListener('click', () => {
+      if (confirm('모든 진행 기록과 입력 코드를 초기화할까요?')) {
+        state = {};
+        saveState();
+        render();
+      }
+    });
 
     render();
   </script>

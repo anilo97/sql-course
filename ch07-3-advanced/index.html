@@ -135,20 +135,20 @@
         desc: "환자 이력 백업을 위한 <code>backup_patient</code> 테이블을 생성하세요. (열: <code>patient_id INT</code>, <code>name VARCHAR(20)</code>, <code>mod_type CHAR(4)</code>, <code>mod_date DATE</code>, <code>mod_user VARCHAR(30)</code>)",
         hint: "CREATE TABLE backup_patient (...);",
         regex: /CREATE\s+TABLE\s+backup_patient[\s\S]*patient_id\s+INT[\s\S]*name\s+VARCHAR\s*\(\s*20\s*\)[\s\S]*mod_type\s+CHAR\s*\(\s*4\s*\)[\s\S]*mod_date\s+DATE[\s\S]*mod_user\s+VARCHAR\s*\(\s*30\s*\)/i,
-        answer: "CREATE TABLE backup_patient (
+        answer: `CREATE TABLE backup_patient (
     patient_id INT,
     name VARCHAR(20),
     mod_type CHAR(4),
     mod_date DATE,
     mod_user VARCHAR(30)
-);"
+);`
       },
       {
         step: "STEP 2 · 환자 정보 수정(UPDATE) 자동 백업 트리거",
         desc: "<code>patient</code> 테이블이 수정된 직후(<code>AFTER UPDATE</code>) 변경 전 환자 정보(<code>OLD.patient_id</code>, <code>OLD.name</code>)와 <code>'수정'</code>, <code>CURDATE()</code>, <code>CURRENT_USER()</code>를 <code>backup_patient</code>에 기록하는 <code>trg_patient_update</code> 트리거를 작성하세요.",
         hint: "INSERT INTO backup_patient VALUES (OLD.patient_id, OLD.name, '수정', CURDATE(), CURRENT_USER());",
         regex: /CREATE\s+TRIGGER\s+trg_patient_update[\s\S]*AFTER\s+UPDATE[\s\S]*ON\s+patient[\s\S]*FOR\s+EACH\s+ROW[\s\S]*INSERT\s+INTO\s+backup_patient[\s\S]*OLD\.patient_id[\s\S]*OLD\.name[\s\S]*'수정'[\s\S]*CURDATE\s*\(\s*\)[\s\S]*CURRENT_USER\s*\(\s*\)/i,
-        answer: "DELIMITER $$
+        answer: `DELIMITER $$
 CREATE TRIGGER trg_patient_update
     AFTER UPDATE
     ON patient
@@ -156,14 +156,14 @@ CREATE TRIGGER trg_patient_update
 BEGIN
     INSERT INTO backup_patient VALUES (OLD.patient_id, OLD.name, '수정', CURDATE(), CURRENT_USER());
 END $$
-DELIMITER ;"
+DELIMITER ;`
       },
       {
         step: "STEP 3 · 환자 삭제(DELETE) 자동 백업 트리거",
         desc: "<code>patient</code> 테이블에서 환자가 삭제된 직후(<code>AFTER DELETE</code>) <code>OLD.patient_id</code>, <code>OLD.name</code>, <code>'삭제'</code>, <code>CURDATE()</code>, <code>CURRENT_USER()</code>를 기록하는 <code>trg_patient_delete</code> 트리거를 작성하세요.",
         hint: "AFTER DELETE ON patient FOR EACH ROW ...",
         regex: /CREATE\s+TRIGGER\s+trg_patient_delete[\s\S]*AFTER\s+DELETE[\s\S]*ON\s+patient[\s\S]*FOR\s+EACH\s+ROW[\s\S]*INSERT\s+INTO\s+backup_patient[\s\S]*OLD\.patient_id[\s\S]*OLD\.name[\s\S]*'삭제'[\s\S]*CURDATE\s*\(\s*\)[\s\S]*CURRENT_USER\s*\(\s*\)/i,
-        answer: "DELIMITER $$
+        answer: `DELIMITER $$
 CREATE TRIGGER trg_patient_delete
     AFTER DELETE
     ON patient
@@ -171,14 +171,14 @@ CREATE TRIGGER trg_patient_delete
 BEGIN
     INSERT INTO backup_patient VALUES (OLD.patient_id, OLD.name, '삭제', CURDATE(), CURRENT_USER());
 END $$
-DELIMITER ;"
+DELIMITER ;`
       },
       {
         step: "STEP 4 · 고위험 통증 점수 알림 트리거 (NEW.pain_score)",
         desc: "<code>exercise_log</code>에 새 운동 기록이 추가된 직후(<code>AFTER INSERT</code>), <code>NEW.pain_score &gt;= 8</code>이면 <code>@alert_msg</code> 변수에 <code>'위험: 고강도 통증 감지'</code>를 저장하는 <code>trg_pain_alert</code> 트리거를 작성하세요.",
         hint: "IF NEW.pain_score >= 8 THEN SET @alert_msg = '위험: 고강도 통증 감지'; END IF;",
         regex: /CREATE\s+TRIGGER\s+trg_pain_alert[\s\S]*AFTER\s+INSERT[\s\S]*ON\s+exercise_log[\s\S]*FOR\s+EACH\s+ROW[\s\S]*IF\s+NEW\.pain_score\s*>=\s*8\s+THEN[\s\S]*SET\s+@alert_msg\s*=\s*'위험:\s*고강도\s*통증\s*감지'\s*;[\s\S]*END\s+IF/i,
-        answer: "DELIMITER $$
+        answer: `DELIMITER $$
 CREATE TRIGGER trg_pain_alert
     AFTER INSERT
     ON exercise_log
@@ -188,7 +188,7 @@ BEGIN
         SET @alert_msg = '위험: 고강도 통증 감지';
     END IF;
 END $$
-DELIMITER ;"
+DELIMITER ;`
       },
       {
         step: "STEP 5 · 트리거 작동 보장 안전 삭제 (TRUNCATE 대신 DELETE)",
@@ -206,10 +206,17 @@ DELIMITER ;"
       }
     ];
 
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    let state = {};
+    try {
+      state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    } catch (e) {
+      state = {};
+    }
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
       const doneCount = MISSIONS.filter((_, i) => state[i]?.solved).length;
       document.getElementById('progressPill').textContent = `완료: ${doneCount} / ${MISSIONS.length}`;
     }
@@ -279,7 +286,9 @@ DELIMITER ;"
     function resetAll() {
       if (!confirm('모든 작성 내용과 완료 기록을 초기화하시겠습니까?')) return;
       state = {};
-      localStorage.removeItem(STORAGE_KEY);
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
       render();
     }
 

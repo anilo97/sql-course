@@ -151,17 +151,17 @@
         desc: "<code>id INT</code>, <code>txt VARCHAR(10)</code> 열을 가진 <code>trigger_table</code>을 생성하세요.",
         hint: "CREATE TABLE 테이블명 (열 정의...);",
         regex: /CREATE\s+TABLE\s+trigger_table\s*\(\s*id\s+INT\s*,\s*txt\s+VARCHAR\s*\(\s*10\s*\)\s*\)\s*;?/i,
-        answer: "CREATE TABLE trigger_table (
+        answer: `CREATE TABLE trigger_table (
     id INT,
     txt VARCHAR(10)
-);"
+);`
       },
       {
         step: "STEP 2 · AFTER DELETE 트리거 뼈대 작성",
         desc: "<code>trigger_table</code>에서 행이 삭제된 직후(<code>AFTER DELETE</code>) <code>@msg</code> 변수에 <code>'회원이 삭제됨'</code>을 저장하는 <code>myTrigger</code> 트리거를 작성하세요.",
         hint: "DELIMITER $$ ~ CREATE TRIGGER myTrigger AFTER DELETE ON trigger_table FOR EACH ROW BEGIN SET @msg = '회원이 삭제됨'; END $$",
         regex: /CREATE\s+TRIGGER\s+myTrigger[\s\S]*AFTER\s+DELETE[\s\S]*ON\s+trigger_table[\s\S]*FOR\s+EACH\s+ROW[\s\S]*BEGIN[\s\S]*SET\s+@msg\s*=\s*'회원이\s*삭제됨'\s*;[\s\S]*END/i,
-        answer: "DELIMITER $$
+        answer: `DELIMITER $$
 CREATE TRIGGER myTrigger
     AFTER DELETE
     ON trigger_table
@@ -169,7 +169,7 @@ CREATE TRIGGER myTrigger
 BEGIN
     SET @msg = '회원이 삭제됨';
 END $$
-DELIMITER ;"
+DELIMITER ;`
       },
       {
         step: "STEP 3 · 사용자 변수 초기화",
@@ -183,8 +183,8 @@ DELIMITER ;"
         desc: "<code>trigger_table</code>에서 <code>id</code>가 <code>4</code>인 행을 삭제해 트리거를 작동시키세요.",
         hint: "DELETE FROM trigger_table WHERE id = 4;",
         regex: /DELETE\s+FROM\s+trigger_table\s+WHERE\s+id\s*=\s*4\s*;?/i,
-        answer: "DELETE FROM trigger_table
- WHERE id = 4;"
+        answer: `DELETE FROM trigger_table
+ WHERE id = 4;`
       },
       {
         step: "STEP 5 · 변수 값 조회",
@@ -198,7 +198,7 @@ DELIMITER ;"
         desc: "<code>singer</code> 테이블에서 데이터가 수정된 직후(<code>AFTER UPDATE</code>) <code>OLD.mem_id</code>, <code>OLD.mem_name</code>, <code>'수정'</code>, <code>CURDATE()</code>, <code>CURRENT_USER()</code>를 <code>backup_singer</code>에 넣는 <code>singer_updateTrg</code> 트리거를 작성하세요.",
         hint: "INSERT INTO backup_singer VALUES (OLD.mem_id, OLD.mem_name, '수정', CURDATE(), CURRENT_USER());",
         regex: /CREATE\s+TRIGGER\s+singer_updateTrg[\s\S]*AFTER\s+UPDATE[\s\S]*ON\s+singer[\s\S]*FOR\s+EACH\s+ROW[\s\S]*INSERT\s+INTO\s+backup_singer[\s\S]*OLD\.mem_id[\s\S]*OLD\.mem_name[\s\S]*CURDATE\s*\(\s*\)[\s\S]*CURRENT_USER\s*\(\s*\)/i,
-        answer: "DELIMITER $$
+        answer: `DELIMITER $$
 CREATE TRIGGER singer_updateTrg
     AFTER UPDATE
     ON singer
@@ -206,14 +206,14 @@ CREATE TRIGGER singer_updateTrg
 BEGIN
     INSERT INTO backup_singer VALUES (OLD.mem_id, OLD.mem_name, '수정', CURDATE(), CURRENT_USER());
 END $$
-DELIMITER ;"
+DELIMITER ;`
       },
       {
         step: "STEP 7 · 삭제 백업 트리거 작성",
         desc: "<code>singer</code> 테이블에서 행이 삭제된 직후(<code>AFTER DELETE</code>) <code>OLD.mem_id</code>, <code>OLD.mem_name</code>, <code>'삭제'</code>, <code>CURDATE()</code>, <code>CURRENT_USER()</code>를 <code>backup_singer</code>에 저장하는 <code>singer_deleteTrg</code>를 작성하세요.",
         hint: "AFTER DELETE ON singer FOR EACH ROW ...",
         regex: /CREATE\s+TRIGGER\s+singer_deleteTrg[\s\S]*AFTER\s+DELETE[\s\S]*ON\s+singer[\s\S]*FOR\s+EACH\s+ROW[\s\S]*INSERT\s+INTO\s+backup_singer[\s\S]*OLD\.mem_id[\s\S]*OLD\.mem_name[\s\S]*'삭제'[\s\S]*CURDATE\s*\(\s*\)[\s\S]*CURRENT_USER\s*\(\s*\)/i,
-        answer: "DELIMITER $$
+        answer: `DELIMITER $$
 CREATE TRIGGER singer_deleteTrg
     AFTER DELETE
     ON singer
@@ -221,7 +221,7 @@ CREATE TRIGGER singer_deleteTrg
 BEGIN
     INSERT INTO backup_singer VALUES (OLD.mem_id, OLD.mem_name, '삭제', CURDATE(), CURRENT_USER());
 END $$
-DELIMITER ;"
+DELIMITER ;`
       },
       {
         step: "STEP 8 · 등록된 트리거 삭제",
@@ -233,46 +233,53 @@ DELIMITER ;"
       {
         step: "STEP 9 · [디버깅 1] FOR EACH ROW 누락 오류 수정",
         isDebug: true,
-        bugCode: "CREATE TRIGGER trg_chk
+        bugCode: `CREATE TRIGGER trg_chk
     AFTER DELETE ON trigger_table
 BEGIN
     SET @msg = '삭제 완료';
-END;",
+END;`,
         desc: "위 트리거 코드에서 빠진 필수 구문(<code>FOR EACH ROW</code>)을 추가해 정상 코드로 수정하세요.",
         hint: "ON trigger_table 다음 줄에 FOR EACH ROW를 넣으세요.",
         regex: /CREATE\s+TRIGGER\s+trg_chk[\s\S]*AFTER\s+DELETE[\s\S]*ON\s+trigger_table[\s\S]*FOR\s+EACH\s+ROW[\s\S]*BEGIN[\s\S]*SET\s+@msg\s*=\s*'삭제\s*완료'\s*;[\s\S]*END/i,
-        answer: "CREATE TRIGGER trg_chk
+        answer: `CREATE TRIGGER trg_chk
     AFTER DELETE ON trigger_table
     FOR EACH ROW
 BEGIN
     SET @msg = '삭제 완료';
-END;"
+END;`
       },
       {
         step: "STEP 10 · [디버깅 2] DELETE 트리거의 NEW. 오용 수정",
         isDebug: true,
-        bugCode: "CREATE TRIGGER trg_del_err
+        bugCode: `CREATE TRIGGER trg_del_err
     AFTER DELETE ON trigger_table
     FOR EACH ROW
 BEGIN
     SET @del_id = NEW.id;
-END;",
+END;`,
         desc: "DELETE 트리거에서는 <code>NEW</code> 테이블을 쓸 수 없습니다. 삭제 전 ID를 참조하도록 수정하세요.",
         hint: "NEW.id 를 OLD.id 로 수정하세요.",
         regex: /CREATE\s+TRIGGER\s+trg_del_err[\s\S]*AFTER\s+DELETE[\s\S]*ON\s+trigger_table[\s\S]*FOR\s+EACH\s+ROW[\s\S]*SET\s+@del_id\s*=\s*OLD\.id\s*;[\s\S]*END/i,
-        answer: "CREATE TRIGGER trg_del_err
+        answer: `CREATE TRIGGER trg_del_err
     AFTER DELETE ON trigger_table
     FOR EACH ROW
 BEGIN
     SET @del_id = OLD.id;
-END;"
+END;`
       }
     ];
 
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    let state = {};
+    try {
+      state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    } catch (e) {
+      state = {};
+    }
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
       const doneCount = MISSIONS.filter((_, i) => state[i]?.solved).length;
       document.getElementById('progressPill').textContent = `완료: ${doneCount} / ${MISSIONS.length}`;
     }
@@ -343,7 +350,9 @@ END;"
     function resetAll() {
       if (!confirm('모든 작성 내용과 완료 기록을 초기화하시겠습니까?')) return;
       state = {};
-      localStorage.removeItem(STORAGE_KEY);
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
       render();
     }
 

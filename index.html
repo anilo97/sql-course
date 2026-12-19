@@ -48,7 +48,7 @@
       margin-top: 6px;
     }
 
-    /* 챕터 필터 바: 다수 챕터(CH 02 ~ CH 08) 줄바꿈 및 반응형 최적화 */
+    /* 챕터 필터 바: 다수 챕터(CH 02 ~ CH 07) 줄바꿈 및 반응형 최적화 */
     .filter-bar {
       display: flex;
       flex-wrap: wrap;
@@ -395,7 +395,7 @@
       <p class="hub-subtitle">
         교재 《혼자 공부하는 SQL with AI》 기반 헬스케어 도메인 SQL 실습 및 스피드 퀴즈 목록입니다.
       </p>
-      <!-- 챕터 필터 바 (CH 02 ~ CH 08 전체 포함) -->
+      <!-- 챕터 필터 바 (CH 02 ~ CH 07 전체 포함) -->
       <nav class="filter-bar" id="filterBar" aria-label="챕터별 필터"></nav>
     </header>
 
@@ -440,8 +440,7 @@
       { id: 'CH 04', label: 'CH 04 · SQL 고급 문법' },
       { id: 'CH 05', label: 'CH 05 · 테이블과 뷰' },
       { id: 'CH 06', label: 'CH 06 · 인덱스' },
-      { id: 'CH 07', label: 'CH 07 · 스토어드 프로시저' },
-      { id: 'CH 08', label: 'CH 08 · SQL과 파이썬 연결' }
+      { id: 'CH 07', label: 'CH 07 · 스토어드 프로시저' }
     ];
 
     const curriculumItems = [
@@ -929,28 +928,7 @@
         cta: '실습 시작',
         active: true
       },
-      {
-        chapter: 'CH 06-3',
-        quizId: null,
-        typeLabel: 'SQL 실습',
-        isQuiz: false,
-        title: '2. 인덱스의 실제 사용 기초 SQL 실습 (초급 필수)',
-        desc: 'SHOW INDEX, CREATE INDEX, ANALYZE TABLE, EXPLAIN 검증, 안전한 FK→PK 삭제를 12단계로 익힙니다.',
-        href: './ch06-3-basic/',
-        cta: '실습 시작',
-        active: true
-      },
-      {
-        chapter: 'CH 06-3',
-        quizId: null,
-        typeLabel: 'SQL 실습',
-        isQuiz: false,
-        title: '3. 헬스케어 인덱스 최적화 SQL 실습 (심화)',
-        desc: 'rehab_db 준비 쿼리로 Workbench에서 직접 실행하며 통증 점수 인덱스와 열 가공 오류 수정을 실습합니다.',
-        href: './ch06-3-advanced/',
-        cta: '실습 시작',
-        active: true
-      }, 
+
       // ================= CH 07-1 (스토어드 프로시저 사용 방법) =================
       {
         group: 'CH 07',
@@ -988,6 +966,7 @@
         cta: '실습 시작',
         active: true
       },
+
       // ================= CH 07-2 =================
       {
         group: 'CH 07',
@@ -1025,6 +1004,7 @@
         cta: '실습 시작',
         active: true
       },
+
       // ================= CH 07-3 =================
       {
         group: 'CH 07',
@@ -1061,38 +1041,29 @@
         href: './ch07-3-advanced/',
         cta: '실습 시작',
         active: true
-      },
-      {
-        group: 'CH 08',
-        chapter: 'CH 08',
-        quizId: null,
-        typeLabel: '준비 중',
-        badgeType: '',
-        title: 'SQL과 파이썬 연결 (PyMySQL · 데이터 입력 및 조회)',
-        desc: '파이썬(Python)과 MySQL을 연동해 코드에서 직접 DB 테이블에 데이터를 적재하고 조회 결과를 추출하는 파이프라인을 구축합니다.',
-        href: null,
-        cta: '준비 중',
-        active: false
       }
     ];
 
-    // 1) 페이지 로드 시 이전에 선택해 둔 필터가 있으면 복원, 없으면 'ALL'
-    //const FILTER_STORAGE_KEY = 'sql_archive_active_filter';
-    //let activeFilter = sessionStorage.getItem(FILTER_STORAGE_KEY) || 'ALL';
-    // 1) URL 파라미터(?ch=6 또는 ?ch=CH 06)가 있으면 우선 적용, 없으면 sessionStorage 복원
+    // 1) URL 파라미터(?ch=6 또는 ?ch=CH 06)가 있으면 우선 적용, 없으면 sessionStorage 복원 (유효하지 않은 값은 ALL로 폴백)
     const FILTER_STORAGE_KEY = 'sql_archive_active_filter';
+    const validChapterIds = new Set(chapterMeta.map((c) => c.id));
     const urlCh = new URLSearchParams(window.location.search).get('ch');
-    let initialFilter = sessionStorage.getItem(FILTER_STORAGE_KEY) || 'ALL';
+    const savedFilter = sessionStorage.getItem(FILTER_STORAGE_KEY);
+    let initialFilter = validChapterIds.has(savedFilter) ? savedFilter : 'ALL';
 
     if (urlCh) {
       const numMatch = urlCh.match(/\d+/);
       const candidate = numMatch
         ? `CH ${numMatch[0].padStart(2, '0')}`
         : urlCh.toUpperCase();
-      if (chapterMeta.some((c) => c.id === candidate)) {
+      if (validChapterIds.has(candidate)) {
         initialFilter = candidate;
         sessionStorage.setItem(FILTER_STORAGE_KEY, candidate);
       }
+    }
+
+    if (initialFilter === 'ALL') {
+      sessionStorage.setItem(FILTER_STORAGE_KEY, 'ALL');
     }
 
     let activeFilter = initialFilter;
@@ -1120,8 +1091,8 @@
     }
 
     function setFilter(groupId) {
-      activeFilter = groupId;
-      sessionStorage.setItem(FILTER_STORAGE_KEY, groupId);
+      activeFilter = validChapterIds.has(groupId) ? groupId : 'ALL';
+      sessionStorage.setItem(FILTER_STORAGE_KEY, activeFilter);
       renderFilterBar();
       renderChapters();
     }
